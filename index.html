@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="416f03cf38"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="dc71980190"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -879,11 +879,14 @@ const operariosOpts = () => (S.data.config.get('operarios')?.lista || []).map(o 
 const TANQUES_DEF = [{ nombre: 'Tanque 5000', capacidad: 5000 }, { nombre: 'Tanque 2000', capacidad: 2000 }];
 const tanques = () => { const t = S.data.config.get('tanques')?.lista; return Array.isArray(t) ? t : TANQUES_DEF; };
 const destinoOpts = () => [...tanques().map(t => [t.nombre, `${t.nombre} (${F.l(t.capacidad)})`]), ['cuba', 'Directa a fabricación (cubas)']];
-const destinoTxt = r => !r?.destino ? '' : r.destino === 'cuba' ? 'directa a cubas' : r.destino;
+const destinoTxt = r => !r?.destino ? '' : r.destino !== 'cuba' ? r.destino : (r.cubas || []).length ? `cuba${r.cubas.length > 1 ? 's' : ''} ${r.cubas.map(cubaCorta).join(', ')}` : 'directa a cubas';
+const cubaCorta = id => { const c = D.cubas.get(id); return c ? String(c.numero || c.nombre) : '?'; };
+/* Todas las cubas en activo, por número */
+const cubasTodas = () => [...D.cubas.values()].filter(c => !c.inactivo).sort(by(c => num(c.numero) || 999)).map(c => [c.id, `${c.numero ? 'Cuba ' + c.numero : c.nombre}${num(c.capacidad) ? ' (' + F.l(c.capacidad) + ')' : ''}`]);
 /* Acidez normal de la leche según el tipo */
 const ACIDEZ = { cabra: [16, 17], vaca: [15, 16] };
 const loteOcupado = id => D.lotes.has(id) || !!S.data.historico.get('idx')?.lotes?.includes?.(id);
-const recepPendOpts = (incluir) => { const dv = DV(); return [...D.recepciones.values()].filter(r => !r.anulada && r.estado === 'aceptada' && ((dv.leche[r.id] || 0) > 0.5 || r.id === incluir)).sort(by('fecha')).map(r => { const p = D.proveedores.get(r.proveedorId); return [r.id, `${aliasProv(p)} ${LETRA_DIA[diaSem(r.fecha)]} · ${F.d(r.fecha)} · quedan ${F.l(dv.leche[r.id] || 0)}${r.destino && r.destino !== 'cuba' ? ' · ' + r.destino : ''} · ${r.id}`]; }); };
+const recepPendOpts = (incluir) => { const dv = DV(); return [...D.recepciones.values()].filter(r => !r.anulada && r.estado === 'aceptada' && ((dv.leche[r.id] || 0) > 0.5 || r.id === incluir)).sort(by('fecha')).map(r => { const p = D.proveedores.get(r.proveedorId); return [r.id, `${aliasProv(p)} ${LETRA_DIA[diaSem(r.fecha)]} · ${F.d(r.fecha)} · quedan ${F.l(dv.leche[r.id] || 0)}${r.destino && (r.destino !== 'cuba' || r.cubas?.length) ? ' · ' + destinoTxt(r) : ''} · ${r.id}`]; }); };
 /* Leche que queda en cada tanque (entradas metidas en ese tanque y aún sin elaborar) */
 function tanquesHtml(dv) {
   const T = tanques(); if (!T.length) return '';
@@ -951,6 +954,7 @@ ACT.nuevaRecepcion = (_id, pre = {}) => {
       { k: 'litros', l: 'Litros recibidos', t: 'number', req: 1, min: 0.01 },
       { k: 'temp', l: 'Temperatura (°C)', t: 'number', req: 1 },
       { k: 'destino', l: '¿Dónde se mete la leche?', t: 'select', opts: destinoOpts, req: 1 },
+      { k: 'cubas', l: '¿En qué cuba? (marca una o varias)', t: 'multi', opts: cubasTodas, show: v => v.destino === 'cuba' },
       { k: 'operario', l: 'Operario', t: 'select', opts: operariosOpts },
       { k: 's1', l: 'Controles', t: 'section' },
       { k: 'analisis_antibioticos', l: 'Inhibidores', t: 'select', opts: [['neg', 'Negativo'], ['pos', 'POSITIVO'], ['nr', 'No realizado']], req: 1 },
@@ -985,7 +989,7 @@ ACT.nuevaRecepcion = (_id, pre = {}) => {
       const T = {}; for (const k in v) if (k.startsWith('transp_')) T[k.slice(7)] = v[k];
       let incid = v.incidencias || '';
       if (num(c.tempMaxRecepcion) && num(v.temp) > num(c.tempMaxRecepcion) && v.estado === 'aceptada') incid = (incid ? incid + ' · ' : '') + `Temperatura ${v.temp} °C > ${c.tempMaxRecepcion} °C`;
-      await put('recepciones', id, { fecha: f, proveedorId: v.proveedorId, tipoLeche: v.tipoLeche, litros, temp: num(v.temp), destino: v.destino || '', operario: v.operario, albaran: v.albaran, analisis: A, transporte: T, estado: v.estado, incidencias: incid }, 'recepción', `${litros} l de ${p?.nombre}`);
+      await put('recepciones', id, { fecha: f, proveedorId: v.proveedorId, tipoLeche: v.tipoLeche, litros, temp: num(v.temp), destino: v.destino || '', ...(v.destino === 'cuba' && (v.cubas || []).length ? { cubas: v.cubas } : {}), operario: v.operario, albaran: v.albaran, analisis: A, transporte: T, estado: v.estado, incidencias: incid }, 'recepción', `${litros} l de ${p?.nombre}`);
       if (v.estado === 'aceptada') await addMov({ fecha: f, ambito: 'leche', tipo: 'recepcion', litros, comp: { [id]: litros }, ref: { col: 'recepciones', id } });
       else await put('calidad', newId('Q'), { tipo: 'nc', fecha: f, area: 'Recepción de leche', ref: { col: 'recepciones', id }, descripcion: `Leche rechazada de ${p?.nombre} (${litros} l): ${incid}`, producto: 'Leche', cantidad: litros + ' l', estado: 'abierta' }, 'no conformidad');
       toast(`Recepción ${id} registrada${v.estado === 'rechazada' ? ' (rechazada)' : ''}`);
@@ -1159,6 +1163,15 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
     title: edit ? 'Corregir fabricación ' + edit.id : 'Nueva fabricación', values: { fecha: hoy(), ubicId: camara, segunReceta: true, origen: [{}], ...pre },
     fields, submit: edit ? 'Guardar corrección' : 'Registrar fabricación y crear lote', liveInput: true,
     onInput(v, form) {
+      // Al elegir la cuba, si hay leche recibida directamente en ella, se pone sola
+      if (!edit && v.cubaId && v._cub !== v.cubaId) {
+        v._cub = v.cubaId; const O = v.origen || [];
+        if (O.every(o => (!o.recepcionId && !num(o.litros)) || o._auto)) {
+          let cab = num(D.cubas.get(v.cubaId)?.capacidad) || Infinity; const dv = DV(); const filas = [];
+          for (const r of [...D.recepciones.values()].filter(r => !r.anulada && r.estado === 'aceptada' && (r.cubas || []).includes(v.cubaId) && (dv.leche[r.id] || 0) > 0.5 && r.fecha.slice(0, 10) <= (v.fecha || hoy())).sort(by('fecha'))) { const l = r2(Math.min(dv.leche[r.id], cab)); if (l > 0) { filas.push({ recepcionId: r.id, litros: l, _auto: true }); cab -= l; } }
+          if (filas.length || O.some(o => o._auto)) { v.origen = filas.length ? filas : [{}]; form.dispatchEvent(new CustomEvent('redraw', { detail: 'origen' })); }
+        }
+      }
       const lt = litrosV(v); let cambio = false;
       if (v.variedadId && v._vi !== v.variedadId) { v.formatos = formatosProd(v.variedadId).map(f => ({ nombre: f.nombre, cantidad: '' })); form.dispatchEvent(new CustomEvent('redraw', { detail: 'formatos' })); v._vi = v.variedadId; if ((v.ingredientes || []).every(i => !i.materialId || i._auto)) { const pre = recetaInicial(v.variedadId, lt); if (pre.length) { v.ingredientes = pre; cambio = true; } } }
       else if (lt !== v._lt) { for (const row of v.ingredientes || []) if (row._auto) { const antes = row.cantidad; recalc(row, lt, v.variedadId); if (row.cantidad !== antes) cambio = true; } }
@@ -4225,6 +4238,7 @@ En **Recepción leche → + Nueva recepción** apuntas cada entrada: ganadero, t
 **Dónde se mete**: elige el tanque (de 5.000 o de 2.000 litros) o «directo a cuba» si va directamente a fabricar. La app recuerda la última opción.
 **Acidez**: la de cabra debe estar entre 16 y 17 °D y la de vaca entre 15 y 16 °D. Si te sales, la app avisa y lo anota como incidencia. Hay que poner el valor medido: la app no se lo inventa.
 Si la leche se **rechaza**, hay que escribir el motivo.
+Si la leche va **directa a cuba**, marca en qué cuba o cubas se mete (salen todas las que hay). Al fabricar, eligiendo esa cuba, la leche sale ya puesta.
 En **Leche sin elaborar** ves los litros que quedan en tanques; en **Hoja del mes**, el resumen diario.
 Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail conectado, al abrir la app un administrador; también se pueden meter a mano con **📄 Meter informe en PDF** en la Hoja del mes. Lo que escribas a mano manda sobre el informe; los precios de la leche solo los ven los administradores.` },
   { id: 'fabricar', t: 'Fabricar: nueva fabricación', p: ['fabricar', 'fabricación', 'cuba', 'lote', 'operario', 'quesos', 'formatos', 'cassoleta', 'muestra'], x: `
