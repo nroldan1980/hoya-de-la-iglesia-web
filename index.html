@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="2149ac5adf"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="861a831091"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -628,7 +628,7 @@ function formModal({ title, fields, values = {}, submit = 'Guardar', onSubmit, o
     if (sc) (async () => {
       const tr = sc.closest('tr[data-i]'); const lines = tr && tr.closest('[data-lines]');
       const f = lines ? fields.find(x => x.k === lines.dataset.k) : fields.find(x => x.k === sc.dataset.scan); const c = lines ? f.cols.find(x => x.k === sc.dataset.scan) : f;
-      const code = await leerCodigo({ titulo: 'Escanear: ' + (c.l || '').replace(/ \*$/, ''), ayuda: c.scanAyuda || '' }); if (!code || !document.body.contains(form)) return;
+      const code = await leerCodigo({ titulo: 'Escanear: ' + (c.l || '').replace(/ \*$/, ''), ayuda: c.scanAyuda || '', etiqueta: c.k === 'loteProv' }); if (!code || !document.body.contains(form)) return;
       read();
       if (tr) {
         const i = +tr.dataset.i; const row = vals[f.k][i];
@@ -1867,6 +1867,7 @@ function loteProvLeido(row, c) {
   const g = gs1(row.loteProv); const mat = matPorGtin(g.gtin);
   if (g.gtin && (mat || !g.soloProducto || g.gtin.length >= 12)) { row._gtin = g.gtin; if (mat) row.materialId = mat.id; }
   if (g.cad) row.caducidad = g.cad;
+  const pz = piezasEntrada(D.materiales.get(row.materialId), g.piezas); if (pz && !num(row.cantidad)) Object.assign(row, pz);
   if (g.lote) row.loteProv = g.lote;
   else if (g.soloProducto && row._gtin) { row.loteProv = ''; toast(mat ? `Es el código del producto (${mat.nombre}). Ahora escanea o escribe el LOTE.` : 'Ese es el código del producto, no el del lote. Elige el ingrediente (la próxima vez lo reconoceré) y escanea o escribe el lote.', 'warn'); }
 }
@@ -1901,7 +1902,7 @@ ACT.nuevaCompra = (_id, pre) => {
         await put('matlotes', mlId, { materialId: l.materialId, proveedorId: v.proveedorId, loteProv: l.loteProv, caducidad: l.caducidad, cantidad: cant, precio: f ? num(l.precio) / f : 0, ...(ud === 'compra' && fc !== 1 ? { cantidadCompra: num(l.cantidad), unidadCompra: m.unidadCompra, precioCompra: num(l.precio) } : ud === 'l' || ud === 'kg' ? { cantidadCompra: num(l.cantidad), unidadCompra: ud, precioCompra: num(l.precio) } : /^g\d+$/.test(ud || '') ? { cantidadCompra: num(l.cantidad), unidadCompra: 'garrafa', tamCompra: f, precioCompra: num(l.precio) } : {}), fecha: v.fecha }, 'lote ingrediente', l.loteProv);
         await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'mat', tipo: 'entrada', matLoteId: mlId, materialId: l.materialId, cantidad: cant, ref: { col: 'matlotes', id: mlId } });
       }
-      toast(`${L.length} lote${L.length > 1 ? 's' : ''} dado${L.length > 1 ? 's' : ''} de alta`);
+      toast(`${L.length} lote${L.length > 1 ? 's' : ''} dado${L.length > 1 ? 's' : ''} de alta. Está en Stock → Ingredientes y envases`);
     }
   });
 };
@@ -3857,6 +3858,18 @@ function cargarZXing() {
   if (!_zxP) _zxP = (async () => { for (const u of ZX_URLS) { try { await cargarScript(u); if (window.ZXing?.MultiFormatReader) return true; } catch { } } _zxP = null; return false; })();
   return _zxP;
 }
+/* ZXing en versión rápida (WebAssembly): lee los cuadrados de los sobres aunque estén arrugados o con brillos. Si no carga, se usa el otro */
+const ZXW_URL = 'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/';
+let _zxwP = null;
+function cargarZXW() {
+  if (!_zxwP) _zxwP = (async () => { await cargarScript(ZXW_URL + 'iife/reader/index.js'); const Z = window.ZXingWASM; if (!Z?.readBarcodes) throw new Error('sin lector'); const base = window.__zxwBase || ZXW_URL + 'reader/'; await Z.prepareZXingModule({ overrides: { locateFile: p => base + p }, fireImmediately: true }); return Z; })().catch(() => { _zxwP = null; return null; });
+  return _zxwP;
+}
+async function leerCodigoWasm(img) {
+  const Z = await cargarZXW(); if (!Z) return null;
+  for (const o of [{ max: 2600 }, { crop: 0.6, max: 2000 }, { max: 1200 }]) { try { const { cv, w, h } = lienzo(img, o); const r = await Z.readBarcodes(cv.getContext('2d').getImageData(0, 0, w, h), { tryHarder: true, textMode: 'Plain', maxNumberOfSymbols: 3, formats: ['DataMatrix', 'QRCode', 'Code128', 'EAN-13', 'UPC-A', 'Code39'] }); const v = r.filter(x => x.isValid !== false && x.text); const b = v.find(x => gs1(x.text).lote) || v[0]; if (b) return b.text; } catch (e) { console.warn('lector', e); } }
+  return null;
+}
 async function abrirImagen(file) {
   const url = URL.createObjectURL(file);
   try { const img = new Image(); img.src = url; await img.decode(); return img; }
@@ -3879,7 +3892,7 @@ function lienzo(img, { crop = 1, max = 1600, rot = 0 } = {}) {
 }
 function zxLeer(L, w, h) {
   const Z = window.ZXing; const hints = new Map();
-  const fm = ['DATA_MATRIX', 'QR_CODE', 'CODE_128', 'EAN_13', 'EAN_8', 'CODE_39', 'ITF', 'UPC_A', 'UPC_E'].map(n => Z.BarcodeFormat[n]).filter(x => x !== undefined);
+  const fm = ['DATA_MATRIX', 'QR_CODE', 'CODE_128', 'EAN_13', 'CODE_39', 'UPC_A'] /* sin EAN-8 ni ITF: se inventaban números en los dibujos */.map(n => Z.BarcodeFormat[n]).filter(x => x !== undefined);
   hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, fm); hints.set(Z.DecodeHintType.TRY_HARDER, true);
   for (const Bin of [Z.HybridBinarizer, Z.GlobalHistogramBinarizer].filter(Boolean)) {
     try { const r = new Z.MultiFormatReader(); r.setHints(hints); const res = r.decode(new Z.BinaryBitmap(new Bin(new Z.RGBLuminanceSource(L, w, h))), hints); const t = res?.getText?.() ?? res?.text; if (t) return t; } catch { }
@@ -3893,6 +3906,7 @@ async function leerFoto(file, aviso = () => { }) {
   const bd = await nativoDetector();
   if (bd) for (const o of [{ max: 2000 }, { crop: 0.5, max: 1400 }]) { try { const r = await bd.detect(lienzo(img, o).cv); if (r[0]?.rawValue) return r[0].rawValue; } catch { } }
   aviso('Leyendo la foto…');
+  const cw = await leerCodigoWasm(img); if (cw) return cw;
   if (await cargarZXing()) {
     for (const o of INTENTOS_FOTO) { const { L, w, h } = lienzo(img, o); const t = zxLeer(L, w, h); if (t) return t; await new Promise(r => setTimeout(r, 0)); }
   } else aviso('No se ha podido cargar el lector de fotos (¿sin internet?). Prueba otra vez o escribe el lote a mano.');
@@ -3901,7 +3915,7 @@ async function leerFoto(file, aviso = () => { }) {
 }
 const camaraPermitida = () => { try { if (!navigator.mediaDevices?.getUserMedia) return false; const fp = document.permissionsPolicy || document.featurePolicy; return fp ? fp.allowsFeature('camera') : true; } catch { return false; } };
 /* Abre el lector y devuelve lo leído (o null si se cancela) */
-function leerCodigo({ titulo = 'Escanear código', ayuda = '' } = {}) {
+function leerCodigo({ titulo = 'Escanear código', ayuda = '', etiqueta = false } = {}) {
   return new Promise(res => {
     let fin = false, parar = () => { };
     const cam = camaraPermitida();
@@ -3920,7 +3934,9 @@ function leerCodigo({ titulo = 'Escanear código', ayuda = '' } = {}) {
     m.querySelectorAll('input[type=file]').forEach(fi => fi.addEventListener('change', async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       msg.textContent = 'Leyendo la foto…'; msg.classList.remove('err');
-      const r = await leerFoto(f, t => { msg.textContent = t; });
+      let r = await leerFoto(f, t => { msg.textContent = t; });
+      // Envase de ingrediente con el código estropeado: se saca el lote del texto de la etiqueta
+      if (etiqueta && !(r && gs1(r).lote)) try { const o = await leerEtiquetaFoto(f, t => { msg.textContent = t; }); if (o?.lote) r = `(10)${o.lote}${o.caducidad ? '(17)' + o.caducidad.slice(2).replace(/-/g, '') : ''}${o.piezas ? '(30)' + o.piezas : ''}`; } catch (e) { console.warn(e); }
       if (r) acabar(r); else { msg.classList.add('err'); msg.textContent = 'No he podido leer el código de esa foto. Haz otra más de cerca (que el código ocupe casi toda la foto), recta y sin brillos, o escribe el lote arriba.'; }
     }));
     if (cam) (async () => {
@@ -4013,7 +4029,7 @@ async function codigoNoEncontrado(c) {
     const que = `${mat ? `<b>${esc(mat.nombre)}</b>` : 'Un ingrediente'}${g.lote ? ` · lote <b>${esc(g.lote)}</b>` : ''}${g.cad ? ` · caduca ${F.d(g.cad)}` : ''}`;
     if (await confirmar(`${que}<br>Este lote todavía no está dado de alta. ¿Le doy entrada ahora?`, 'Dar entrada')) {
       const prev = mat && [...D.matlotes.values()].filter(x => x.materialId === mat.id).sort(by('fecha', -1))[0];
-      ACT.nuevaCompra(null, { proveedorId: prev?.proveedorId || '', lineas: [{ materialId: mat?.id || '', loteProv: g.lote || '', caducidad: g.cad || '', _gtin: g.gtin || '' }] });
+      ACT.nuevaCompra(null, { proveedorId: prev?.proveedorId || '', lineas: [{ materialId: mat?.id || '', loteProv: g.lote || '', caducidad: g.cad || '', _gtin: g.gtin || '', ...(piezasEntrada(mat, g.piezas) || {}) }] });
     }
     return;
   }
@@ -4149,6 +4165,7 @@ Lee las etiquetas de lote de la app, las de la báscula y los códigos de los pr
 Con el móvil se puede hacer una foto del código, pero la cámara en directo no funciona dentro de claude.ai: para el día a día es mejor un lector 2D.` },
   { id: 'compras', t: 'Ingredientes y envases (entradas de lotes)', p: ['ingrediente', 'cuajo', 'fermento', 'envase', 'proveedor', 'compra', 'garrafa', 'litros', 'etiqueta', 'foto', 'leer', 'texto', 'lote', 'caducidad'], x: `
 En **Proveedores y lotes → 📦 Entrada de ingredientes** apuntas lo que llega con su lote de proveedor y caducidad. Si escaneas la etiqueta, la app rellena el lote y aprende el código del producto para la próxima vez.
+**Sobres de fermento**: si el cuadrado está arrugado o roto, la app lee el lote y la caducidad del texto del sobre. Si lees la etiqueta de la **caja**, entran todos los sobres que trae (p. ej. 50).
 **Productos sin código de barras** (cuajo, cloruro cálcico, ácido láctico…): pulsa **📷 Leer etiqueta sin código** y haz una foto a la etiqueta. La app lee el texto y saca el ingrediente, el lote, la caducidad y el tamaño (5 l, 25 l…). Antes de añadirlo te lo enseña para que lo revises y corrijas. Cada vez que lo confirmas aprende cómo se llama ese producto en su etiqueta. Foto de cerca, recta y con luz; la primera vez tarda un poco más porque prepara el lector.
 Al dar entrada eliges en qué viene: por ejemplo el cuajo y el cloruro cálcico llegan en **garrafas de 5 l**, pero se gastan en ml (= cc). Puedes apuntar 3 garrafas o 15 litros: la app lo pasa sola a ml. En el stock verás las dos cosas, por ejemplo **20.000 ml (= 20 l = 4 garrafas de 5 l)**: es lo mismo dicho de tres formas, está bien.
 Para corregir lo que queda, usa **Ajuste de inventario de ingrediente** y elige en qué lo has contado (garrafas, litros o ml). Si un producto llega en otro tamaño de garrafa (5 l o 25 l), elígelo en la columna «En».
@@ -4525,7 +4542,7 @@ function fechasEtiqueta(t) {
   const add = (i, y, m, d) => { if (ok(y, m, d)) out.push({ i, f: d ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : finMes(y, m) }); };
   let r;
   // Danisco/Choozit: «31 / DEC - 12 / 2027»
-  const reDan = /\b(\d{1,2})\s*\/\s*[A-Z]{3,4}\s*[-–—]\s*(\d{1,2})\s*\/\s*(20\d\d)\b/g; t = t.replace(reDan, (todo, d, m, y, i) => { add(i, +y, +m, +d); return ' '.repeat(todo.length); });
+  const reDan = /\b(\d{1,2})\s*[\/I]\s*[A-Z]{3,4}\s*[-–—]\s*(\d{1,2})\s*[\/I]\s*(20\d\d)\b/g; t = t.replace(reDan, (todo, d, m, y, i) => { add(i, +y, +m, +d); return ' '.repeat(todo.length); });
   const reISO = /\b(20\d\d)[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/g; while ((r = reISO.exec(t))) add(r.index, +r[1], +r[2], +r[3]);
   const reDMY = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})\b/g; while ((r = reDMY.exec(t))) add(r.index, anio4(r[3]), +r[2], +r[1]);
   const reMY = /(?<![\d\/\-.])(\d{1,2})[\/\-.](20\d\d|\d{2})(?![\d\/\-.])/g; while ((r = reMY.exec(t))) if (!out.some(o => Math.abs(o.i - r.index) < 6)) add(r.index, anio4(r[2]), +r[1], 0);
@@ -4539,8 +4556,8 @@ function analizarEtiqueta(texto) {
   // Lote: «LOTE: 12345», «LOT 24A17», «L: 2405», «BATCH 77-B», «Nº LOTE …»
   const mL = t.match(/\b(?:N[O°º]?\s*(?:DE\s*)?LOTE|LOTE|LOT(?:E|\.)?|BATCH(?:\s*NO?\.?)?|CHARGE)\s*(?:N[O°º.]*)?\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\/.]{1,24})/) || t.match(/(?:^|\s)L\s*[:.]+\s*([A-Z0-9][A-Z0-9\-\/.]{1,24})/);
   // Fermentos Danisco/Choozit: el lote son 10 cifras separadas («449 510 8867»); se guarda junto, igual que en el código cuadrado
-  const mD = /\b(4\d\d) ?(\d{3}) ?(\d{4})\b/.exec(t); const dan = mD && /CHOOZIT|DANISCO|\bLYO\b|\bDCU\b|BATCH|\bLOT\b/.test(t);
-  if (dan) o.lote = mD[1] + mD[2] + mD[3];
+  const mD = /\b4(?: ?\d){9}\b/.exec(t); const dan = mD && /CHOOZIT|DANISCO|\bLYO\b|\bDCU\b|BATCH|\bLOT\b/.test(t);
+  if (dan) o.lote = mD[0].replace(/ /g, '');
   else if (mL && /\d/.test(mL[1])) o.lote = mL[1].replace(/[.\-\/]+$/, '');
   // Si no se ha leído la palabra «Lote»: un número de 7 a 10 cifras solo en su línea
   if (!o.lote) { const sola = t.split('\n').map(l => l.trim()).filter(l => /^\d{7,10}$/.test(l)); if (sola.length === 1) o.lote = sola[0]; }
@@ -4569,6 +4586,8 @@ function analizarEtiqueta(texto) {
   // Proveedor
   for (const p of D.proveedores.values()) { if ((p.tipos || []).every(x => x === 'leche')) continue; const ws = sinAcET(p.nombre).split(/[^A-Z0-9]+/).filter(w => w.length >= 4 && !['SOCIEDAD', 'LIMITADA', 'ANONIMA'].includes(w)); if (ws.length && ws.some(tiene)) { o.proveedorId = p.id; break; } }
   // Tamaño del envase: «5 L», «25 LITROS», «1000 ML», «25 KG»
+  // Cajas: «50 pcs/carton» = 50 sobres
+  const mP = t.match(/\b(\d{1,4})\s*(?:PCS|PIECES|POUCHES|SACHETS|SOBRES|UNIDADES|UDS)\b/); if (mP && +mP[1] > 0) o.piezas = +mP[1];
   // Primero el «Contenido»: en la dosis también salen litros («1 litro por cada 4.000»)
   const mV = t.match(/CONTENIDO(?:\s+NETO)?\s*[:.]?\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(LITROS?|LTS?|L|ML|CC|KILOGRAMOS?|KG|KILOS?|GRAMOS?|G|GR)\b/) || t.match(/\b(\d{1,4}(?:[.,]\d{1,3})?)\s*(LITROS?|LTS?|L|ML|CC|KG|KILOS?|G|GR)\b/);
   if (mV) { const n = num(mV[1].replace(',', '.')); const u = mV[2]; const ml = /^L/.test(u) ? n * 1000 : /ML|CC/.test(u) ? n : 0; const g = /^K/.test(u) ? n * 1000 : /^G/.test(u) ? n : 0; if (n > 0) o.envase = ml ? { ml, txt: `${F.n(n)} ${/^L/.test(u) ? 'l' : 'ml'}` } : { g, txt: `${F.n(n)} ${/^K/.test(u) ? 'kg' : 'g'}` }; }
@@ -4584,6 +4603,12 @@ function udDeEnvase(m, env) {
   if (['l', 'kg'].includes(m.unidad)) return (us.find(x => x[2] === q / 1000) || [''])[0];
   return '';
 }
+/* Caja con N sobres: en qué cantidad y unidad entra (50 sobres, o 1 caja si el ingrediente se compra por cajas de 50) */
+function piezasEntrada(m, p) {
+  p = num(p); if (!(p > 1 && p <= 2000)) return null; if (!m) return { cantidad: p, ud: 'gasto' };
+  const f = factorMat(m); if (/CAJA|CARTON/i.test(m.unidadCompra || '') && f > 1) return f === p ? { cantidad: 1, ud: 'compra' } : { cantidad: p, ud: 'gasto' };
+  return { cantidad: p, ud: ['ml', 'g', 'l', 'kg'].includes(m.unidad) && m.unidadCompra && m.unidadCompra !== m.unidad ? 'compra' : 'gasto' };
+}
 /* Palabras propias de la etiqueta para reconocer el ingrediente la próxima vez */
 function palabrasDistintivas(texto, o) {
   const fuera = new Set([o.lote].filter(Boolean).map(sinAcET));
@@ -4598,14 +4623,33 @@ function fotoParaOCR(img) {
   const k = hi > lo ? 255 / (hi - lo) : 1; for (let i = 0, j = 0; i < L.length; i++, j += 4) { const v = Math.max(0, Math.min(255, (L[i] - lo) * k)); d[j] = d[j + 1] = d[j + 2] = v; }
   cx.putImageData(id, 0, 0); return cv;
 }
+/* Quita sombras y brillos: compara cada punto con la luz que hay a su alrededor (sobres de plástico arrugados) */
+function fotoSinSombras(img) {
+  const { cv, L, w, h } = lienzo(img, { max: 2000 }); const cx = cv.getContext('2d'); const id = cx.getImageData(0, 0, w, h); const d = id.data;
+  const W = w + 1, I = new Float64Array(W * (h + 1)); for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += L[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + s; } }
+  const R = Math.max(12, Math.round(Math.max(w, h) / 50));
+  for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1); const m = (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((y1 - y0) * (x1 - x0)); const v = Math.max(0, Math.min(255, (L[y * w + x] / Math.max(1, m) - 0.55) * 255 / 0.35)); const j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = v; } }
+  cx.putImageData(id, 0, 0); return cv;
+}
 let _ocrP = null;
-async function ocrTexto(file, aviso) {
-  const img = await abrirImagen(file); if (!img) throw new Error('No se ha podido abrir la foto');
+async function ocrTexto(file, aviso, img = null, prep = fotoParaOCR) {
+  img = img || await abrirImagen(file); if (!img) throw new Error('No se ha podido abrir la foto');
   if (window.__ocrPrueba) return window.__ocrPrueba(file);
   if (!window.Tesseract) { aviso('Preparando el lector de texto (la primera vez tarda un poco)…'); await cargarScript(OCR_URL); }
   if (!_ocrP) _ocrP = Tesseract.createWorker(['spa', 'eng'], 1, { logger: m => { if (m.status === 'recognizing text') aviso(`Leyendo la etiqueta… ${Math.round((m.progress || 0) * 100)} %`); } }).catch(e => { _ocrP = null; throw e; });
   const w = await _ocrP; aviso('Leyendo la etiqueta…');
-  const r = await w.recognize(fotoParaOCR(img)); return r?.data?.text || '';
+  const r = await w.recognize(prep(img)); return r?.data?.text || '';
+}
+/* Lee una etiqueta: primero el código cuadrado (lote y caducidad exactos) y luego el texto, dos veces si falta algo */
+async function leerEtiquetaFoto(file, aviso) {
+  const img = await abrirImagen(file); if (!img) throw new Error('No se ha podido abrir la foto');
+  let g = {}; if (!window.__ocrPrueba) { aviso('Buscando el código…'); g = gs1(await leerCodigoWasm(img) || ''); }
+  const mat = matPorGtin(g.gtin); if (g.lote && mat) return { texto: '', lote: g.lote, caducidad: g.cad || '', materialId: mat.id, gtin: g.gtin, piezas: g.piezas || 0 };
+  let o = null, err = null; const completo = x => x.materialId && (g.lote || x.lote) && (g.cad || x.caducidad);
+  try { for (const prep of window.__ocrPrueba ? [fotoParaOCR] : [fotoSinSombras, fotoParaOCR]) { const x = analizarEtiqueta(await ocrTexto(file, aviso, img, prep)); if (!o) o = x; else { for (const k of ['lote', 'caducidad', 'materialId', 'proveedorId', 'envase', 'piezas']) if (!o[k] && x[k]) o[k] = x[k]; o.texto += '\n' + x.texto; } if (completo(o)) break; } } catch (e) { err = e; }
+  if (!o && !g.lote) { if (err) throw err; return null; } o = o || { texto: '' };
+  if (g.lote) o.lote = g.lote; if (g.cad) o.caducidad = g.cad; if (g.gtin) o.gtin = g.gtin; if (g.lote) o.piezas = g.piezas || o.piezas || 0; if (mat) o.materialId = mat.id;
+  return o.texto.trim() || o.lote ? o : null;
 }
 /* Ventana para hacer la foto y leerla. Devuelve lo analizado o null */
 function leerEtiqueta() {
@@ -4619,9 +4663,9 @@ function leerEtiqueta() {
       const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
       m.querySelectorAll('.lfoto .btn').forEach(b => { b.style.opacity = .5; b.style.pointerEvents = 'none'; });
       try {
-        const txt = await ocrTexto(f, aviso);
-        if (!txt.trim()) { aviso('No se ha leído ningún texto. Prueba otra foto más cerca y con más luz.'); return; }
-        fin = true; m.close(); res(analizarEtiqueta(txt));
+        const o = await leerEtiquetaFoto(f, aviso);
+        if (!o) { aviso('No se ha leído ningún texto. Prueba otra foto más cerca y con más luz.'); return; }
+        fin = true; m.close(); res(o);
       } catch (e) { console.error(e); aviso('No se ha podido leer (¿sin internet la primera vez?). Prueba otra vez o escríbelo a mano.'); }
       finally { m.querySelectorAll('.lfoto .btn').forEach(b => { b.style.opacity = ''; b.style.pointerEvents = ''; }); }
     }));
@@ -4632,25 +4676,26 @@ async function etiquetaACompra(form) {
   const o = await leerEtiqueta(); if (!o || !document.body.contains(form)) return;
   const provSel = form.querySelector('[data-k=proveedorId]');
   const vals = { materialId: o.materialId || '', proveedorId: (provSel && !provSel.value && o.proveedorId) || '', loteProv: o.lote || '', caducidad: o.caducidad || '', cantidad: 1, ud: udDeEnvase(D.materiales.get(o.materialId), o.envase) };
+  const pz = piezasEntrada(D.materiales.get(o.materialId), o.piezas); if (pz) Object.assign(vals, pz);
   const leido = [o.materialId ? '' : 'el ingrediente', o.lote ? '' : 'el lote', o.caducidad ? '' : 'la caducidad'].filter(Boolean);
   formModal({
     title: 'Revisa lo leído de la etiqueta', values: vals,
-    intro: `<p class="sub">${leido.length ? `No he encontrado ${leido.join(', ').replace(/, ([^,]*)$/, ' ni $1')}: complétalo tú. ` : ''}Comprueba que todo está bien antes de añadirlo.${o.envase ? ` En la etiqueta pone <b>${esc(o.envase.txt)}</b>.` : ''}</p>`,
+    intro: `<p class="sub">${leido.length ? `No he encontrado ${leido.join(', ').replace(/, ([^,]*)$/, ' ni $1')}: complétalo tú. ` : ''}Comprueba que todo está bien antes de añadirlo.${o.envase ? ` En la etiqueta pone <b>${esc(o.envase.txt)}</b>.` : ''}${pz ? ` Es una <b>caja de ${F.n(o.piezas)}</b>: entran todos.` : ''}</p>`,
     fields: [
       { k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => !m.inactivo, m => `${m.nombre} (${m.unidad})`), req: 1 },
       ...(provSel && !provSel.value ? [{ k: 'proveedorId', l: 'Proveedor', t: 'select', opts: () => opts('proveedores', p => (p.tipos || []).some(t => t !== 'leche')) }] : []),
       { k: 'loteProv', l: 'Lote', req: 1 }, { k: 'caducidad', l: 'Caducidad', t: 'date' },
-      { k: 'cantidad', l: 'Cuántos envases iguales llegan', t: 'number', req: 1, min: 0.0001 },
+      { k: 'cantidad', l: 'Cuántos llegan (sobres, garrafas…)', t: 'number', req: 1, min: 0.0001 },
       { k: 'ud', l: 'En', t: 'select', dep: ['materialId'], opts: v => unidadesEntrada(D.materiales.get(v.materialId)).map(x => [x[0], x[1]]) },
       { k: 'txt', t: 'html', full: 1, html: `<details class="sub"><summary>Texto leído de la foto</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto">${esc(o.texto)}</pre></details>` }],
     submit: 'Añadir a la entrada',
     async onSubmit(v) {
-      const linea = { materialId: v.materialId, loteProv: String(v.loteProv).trim(), caducidad: v.caducidad, cantidad: v.cantidad, ud: v.ud };
+      const linea = { materialId: v.materialId, loteProv: String(v.loteProv).trim(), caducidad: v.caducidad, cantidad: v.cantidad, ud: v.ud, ...(o.gtin ? { _gtin: o.gtin } : {}) };
       form.dispatchEvent(new CustomEvent('rellenar', { detail: { k: 'lineas', row: linea, values: v.proveedorId ? { proveedorId: v.proveedorId } : {} } }));
       // Aprende cómo se llama este ingrediente en su etiqueta
       const mat = D.materiales.get(v.materialId); const nuevas = palabrasDistintivas(o.texto, o).filter(w => !(mat.palabrasEtiqueta || []).includes(w));
       if (mat && nuevas.length) { try { await put('materiales', mat.id, { ...mat, palabrasEtiqueta: [...(mat.palabrasEtiqueta || []), ...nuevas].slice(-24) }, 'ingrediente', mat.nombre); } catch { } }
-      toast('Añadido. Revisa la cantidad y guarda la entrada.');
+      toast('Todavía no está en stock: pulsa Guardar abajo del todo.', 'warn');
     }
   });
 }
