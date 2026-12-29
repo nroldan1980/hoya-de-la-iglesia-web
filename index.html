@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="861a831091"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="28aa16645a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -2295,12 +2295,12 @@ ACT.editZonas = editLista('zonas', 'Zonas de limpieza');
 ACT.editPlantilla = tipo => { const cur0 = S.data.config.get('checklists') || {}; const zs = plantilla(tipo).map(z => z.zona); formModal({ title: 'Plantilla ' + tipo, values: { t: cur0[tipo] || CHK_DEF[tipo], n: zs.map(z => `${z} = ${zonaNom(z)}`).join('\n') }, fields: [{ k: 't', l: 'ZONA: punto1, punto2… (una zona por línea)', t: 'textarea', rows: 14 }, { k: 'n', l: 'Qué significa cada sigla (SIGLA = nombre, una por línea)', t: 'textarea', rows: 10, help: 'Se ve al lado de la sigla en el check-list.' }], async onSubmit(v) { const cur = S.data.config.get('checklists') || {}; const prev = String(cur.nombres || '').split('\n').filter(l => l.includes('=') && !String(v.n).split('\n').some(n => n.split('=')[0].trim().toUpperCase() === l.split('=')[0].trim().toUpperCase())); await put('config', 'checklists', { ...cur, [tipo]: v.t, nombres: [...prev, ...String(v.n || '').split('\n').filter(l => l.includes('='))].join('\n') }, 'plantilla ' + tipo); toast('Plantilla guardada'); } }); };
 ACT.inventarioInicial = () => formModal({
   title: 'Alta de lote en stock (inventario inicial)', intro: '<p class="sub">Usa el mismo número de lote que lleva el queso. Si existe en el histórico del Access, se enlaza su trazabilidad.</p>', values: { fecha: hoy() },
-  fields: [{ k: 'id', l: 'Nº de lote', req: 1 }, { k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades'), req: 1 }, { k: 'fecha', l: 'Fecha de fabricación', t: 'date', req: 1 }, { k: 'ubicId', l: 'Ubicación', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'piezas', l: 'Piezas en stock', t: 'number', req: 1, min: 0 }, { k: 'kg', l: 'Kg en stock', t: 'number', req: 1, min: 0 }, { k: 'obs', l: 'Observaciones' }],
+  fields: [{ k: 'id', l: 'Nº de lote', req: 1 }, { k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades'), req: 1 }, { k: 'fecha', l: 'Fecha de fabricación', t: 'date', req: 1 }, { k: 'ubicId', l: 'Ubicación', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'piezas', l: 'Piezas en stock', t: 'number', req: 1, min: 0 }, { k: 'kg', l: 'Kg en stock (si no los sabes, déjalo vacío)', t: 'number', min: 0, help: 'Sin kilos, el lote queda «sin pesar». Se ponen después con ⚖ Pesar en la ficha del lote, o solos al pesar un pedido.' }, { k: 'obs', l: 'Observaciones' }],
   onInput(v, form) { const h = histRows('queso').find(r => r.lote === v.id); if (h && v._h !== v.id) { v._h = v.id; const f = form.querySelector('#f_fecha'); if (f) { f.value = h.f.slice(0, 10); v.fecha = f.value; } const p = [...D.variedades.values()].find(x => x.nombre.toUpperCase() === (h.pr || '').toUpperCase()); const s = form.querySelector('#f_variedadId'); if (p && s) { s.value = p.id; v.variedadId = p.id; } } },
   async onSubmit(v) {
     const id = v.id.trim().replace(/[^A-Za-z0-9-]/g, ''); if (D.lotes.has(id)) throw new Error('Ese lote ya existe en la app'); const h = histRows('queso').find(r => r.lote === id);
-    await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, litros: 0, origen: [], ingredientes: [], piezas: Math.round(num(v.piezas)), kg: num(v.kg), obs: v.obs, inventarioInicial: true, historico: h ? { cuba: h.cu, litros: h.l, rec: h.rec } : null, costes: {} }, 'inventario inicial', id);
-    await addMov({ ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas: Math.round(num(v.piezas)), kg: num(v.kg), nota: 'Inventario inicial' }); toast('Lote ' + id + ' en stock');
+    await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, litros: 0, origen: [], ingredientes: [], piezas: Math.round(num(v.piezas)), kg: num(v.kg), obs: v.obs, inventarioInicial: true, historico: h ? { cuba: h.cu, litros: h.l, rec: h.rec } : null, costes: {}, ...(num(v.kg) > 0 ? {} : { sinPesar: true }) }, 'inventario inicial', id);
+    await addMov({ ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas: Math.round(num(v.piezas)), kg: num(v.kg), nota: 'Inventario inicial' }); toast('Lote ' + id + ' en stock' + (num(v.kg) > 0 ? '' : ' · sin pesar'));
   }
 });
 
@@ -4106,7 +4106,7 @@ Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Ques
 3. Abajo, **Mermas por proveedor y producto**: cuánto pierde de media cada queso y cuántos días ha estado.
 Estos lotes no cuentan en los rendimientos de leche ni en la producción propia.` },
   { id: 'pesar', t: 'Los kilos: cuándo se pesa un lote', p: ['kilos', 'peso', 'pesar', 'sin pesar', 'báscula', 'stock kilos'], x: `
-Los kilos de verdad se conocen cuando se pesan los quesos para un cliente, no al fabricar. Por eso un lote nuevo aparece «sin pesar».
+Los kilos de verdad se conocen cuando se pesan los quesos para un cliente, no al fabricar. Por eso un lote nuevo aparece «sin pesar». En el **alta de lotes en stock (inventario inicial)** tampoco hace falta poner los kilos: se dejan vacíos y se pesan más adelante.
 La primera vez que se pesan quesos de un lote (al preparar un pedido con ⚖), la app calcula los kilos por queso y con eso pone los kilos de todo el lote.
 También se puede pesar un lote desde su ficha (**⚖ Pesar**) o desde Pedidos de la semana → Lotes y salidas.
 Los rendimientos solo cuentan lotes ya pesados.` },
