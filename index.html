@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="28aa16645a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="7ee8752c9a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -2224,7 +2224,7 @@ VIEWS.ajustes = {
     else if (t === 'operarios') body = card('Operarios', `<p class="sub">Personas que aparecen en recepciones, fabricaciones y registros (no necesitan usuario en la app).</p><p>${(S.data.config.get('operarios')?.lista || []).map(esc).join(', ') || '—'}</p>${btn('editOperarios', 'Editar lista', 'primary')}`) + card('Zonas de limpieza', `<p>${(S.data.config.get('zonas')?.lista || []).map(esc).join(', ') || '—'}</p>${btn('editZonas', 'Editar zonas')}`) + card('Plantillas de check-list', `<p class="sub">Una línea por zona: <code>ZONA: punto1, punto2…</code></p>${btn('editPlantilla', 'Check-list de higiene', '', 'higiene')} ${btn('editPlantilla', 'Control de plagas', '', 'plagas')} ${btn('editPlantilla', 'Limpieza del camión', '', 'camion')}`);
     else if (t === 'usuarios') body = usuariosHtml();
     else if (t === 'datos') body = card('Importar datos del Access', `<p>Datos de TRAZABILIDAD.accdb (2019–2026), ya convertidos. Se crean los ganaderos, operarios, productos y cubas que falten y se guarda todo el histórico (2019–2026) como consulta de solo lectura.</p>${btn('importarIncluido', 'Importar el histórico de TRAZABILIDAD.accdb', 'primary')} <span class="sub">o sube otro archivo:</span> <input type="file" id="impAccess" accept=".json"> <span id="impMsg" class="sub"></span>${S.data.historico.size || [...D.proveedores.values(), ...D.variedades.values(), ...D.cubas.values()].some(x => x.origen === 'access') ? `<p style="margin-top:12px">${btn('quitarAccess', '🗑 Quitar todo lo importado del Access', 'danger')} <span class="sub">Borra el histórico y los ganaderos, productos, cubas y operarios que creó la importación (los que ya uséis en la app se quedan).</span></p>` : ''}`) +
-      card('Inventario inicial de queso', `<p class="sub">Para dar de alta en stock los quesos que ya tenéis en cámaras (lotes fabricados antes de usar la app).</p>${btn('inventarioInicial', '+ Alta de lote en stock', 'primary')}`) +
+      card('Inventario inicial de queso', `<p class="sub">Para dar de alta en stock los quesos que ya tenéis en cámaras (lotes fabricados antes de usar la app).</p>${btn('inventarioInicial', '+ Alta de lote en stock', 'primary')} ${btn('inventarioPegar', '📋 Pegar varios lotes (Excel)')}`) +
       card('Copias de seguridad', `<p>Los datos se guardan en la nube y se conservan al cerrar la app. Además, conviene descargar una copia periódica.</p>${btn('backupJSON', 'Descargar copia completa (JSON)', 'primary')} ${btn('backupXLSX', 'Descargar todo en Excel')}<p class="sub">Restaurar una copia sobrescribe los registros con el mismo identificador:</p><input type="file" id="impBackup" accept=".json">`) +
       card('Uso de la base de datos', `<p>${COLS.reduce((a, c) => a + S.data[c].size, 0).toLocaleString('es-ES')} registros de ~25.000 disponibles.</p>`);
     else if (t === 'auditoria') body = `<p class="sub">Registro de todas las operaciones por usuario y día.</p><div class="filt">Día: <input type="date" data-setab="audDia" value="${TAB.audDia || hoy()}"> ${btn('cargarAuditoria', 'Consultar')}</div><div id="audBox">${AUDV.html || ''}</div>`;
@@ -2293,14 +2293,44 @@ const editLista = (key, titulo) => () => formModal({ title: titulo, values: { t:
 ACT.editOperarios = editLista('operarios', 'Operarios');
 ACT.editZonas = editLista('zonas', 'Zonas de limpieza');
 ACT.editPlantilla = tipo => { const cur0 = S.data.config.get('checklists') || {}; const zs = plantilla(tipo).map(z => z.zona); formModal({ title: 'Plantilla ' + tipo, values: { t: cur0[tipo] || CHK_DEF[tipo], n: zs.map(z => `${z} = ${zonaNom(z)}`).join('\n') }, fields: [{ k: 't', l: 'ZONA: punto1, punto2… (una zona por línea)', t: 'textarea', rows: 14 }, { k: 'n', l: 'Qué significa cada sigla (SIGLA = nombre, una por línea)', t: 'textarea', rows: 10, help: 'Se ve al lado de la sigla en el check-list.' }], async onSubmit(v) { const cur = S.data.config.get('checklists') || {}; const prev = String(cur.nombres || '').split('\n').filter(l => l.includes('=') && !String(v.n).split('\n').some(n => n.split('=')[0].trim().toUpperCase() === l.split('=')[0].trim().toUpperCase())); await put('config', 'checklists', { ...cur, [tipo]: v.t, nombres: [...prev, ...String(v.n || '').split('\n').filter(l => l.includes('='))].join('\n') }, 'plantilla ' + tipo); toast('Plantilla guardada'); } }); };
+/* Pegar varios lotes de la hoja: fecha · fabricados · stock · … · nº de lote. Lo que venga después del lote no se usa */
+function leerLotesPegados(txt) {
+  const filas = [], malas = []; const vistos = new Set();
+  for (const l of String(txt || '').split(/\r?\n/)) {
+    if (!l.trim()) continue; const tk = l.trim().split(/\s+/); const d = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})$/.exec(tk[0]); const iL = tk.findIndex((x, i) => i > 0 && /^\d{6}$/.test(x));
+    const nums = iL > 0 ? tk.slice(1, iL).map(x => x.replace(/\./g, '')).filter(x => /^\d+$/.test(x)).map(Number) : [];
+    if (!d || iL < 0 || !nums.length) { malas.push(l.trim()); continue; }
+    const fecha = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`; const id = tk[iL];
+    const f = new Date(fecha + 'T12:00'); if (isNaN(f) || localISO(f).slice(0, 10) !== fecha) { malas.push(l.trim()); continue; }
+    const diaAnio = Math.round((Date.UTC(+fecha.slice(0, 4), +fecha.slice(5, 7) - 1, +fecha.slice(8)) - Date.UTC(+fecha.slice(0, 4), 0, 1)) / 864e5) + 1;
+    filas.push({ id, fecha, piezas: nums.length > 1 ? nums[1] : nums[0], ya: D.lotes.has(id) || vistos.has(id), raro: id.slice(0, 4) !== fecha.slice(3, 4) + String(diaAnio).padStart(3, '0') }); vistos.add(id);
+  }
+  return { filas, malas };
+}
+async function altaLoteInicial({ id, fecha, variedadId, ubicId, piezas, kg = 0, obs = '' }) {
+  const h = histRows('queso').find(r => r.lote === id);
+  await put('lotes', id, { fecha, variedadId, litros: 0, origen: [], ingredientes: [], piezas, kg, obs, inventarioInicial: true, historico: h ? { cuba: h.cu, litros: h.l, rec: h.rec } : null, costes: {}, ...(kg > 0 ? {} : { sinPesar: true }) }, 'inventario inicial', id);
+  await addMov({ ambito: 'queso', tipo: 'produccion', loteId: id, ubicId, piezas, kg, nota: 'Inventario inicial' });
+}
+ACT.inventarioPegar = () => { const hechos = new Set(); formModal({
+  title: 'Pegar varios lotes en stock', intro: '<p class="sub">Copia las filas del Excel y pégalas aquí: <b>fecha, fabricados, stock y nº de lote</b>. Entran sin kilos; se pesan más adelante.</p>', wide: true,
+  values: { variedadId: planVar(), ubicId: ubicOpts().find(([, n]) => /CUEVA\s*(1|I)\b/i.test(n))?.[0] || '', txt: '' },
+  fields: [{ k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades'), req: 1 }, { k: 'ubicId', l: 'Ubicación', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'txt', l: 'Filas', t: 'textarea', rows: 7, req: 1, full: 1 },
+    { k: 'prev', t: 'html', full: 1, html: v => { const { filas, malas } = leerLotesPegados(v.txt); if (!filas.length && !malas.length) return ''; const nue = filas.filter(f => !f.ya);
+      return `<div class="calcbox">Entran <b>${nue.length} lotes · ${F.n(sum(nue, f => f.piezas))} quesos</b>${filas.length > nue.length ? ` · ${filas.length - nue.length} ya están en la app y no se tocan` : ''}</div>${malas.length ? `<div class="banner warn">No entiendo estas filas y no entran:<br>${malas.map(esc).join('<br>')}</div>` : ''}<table class="tbl"><thead><tr><th>Lote</th><th>Fabricado</th><th class="num">Quesos</th><th></th></tr></thead><tbody>${filas.map(f => `<tr><td><b>${esc(f.id)}</b></td><td>${F.d(f.fecha)}</td><td class="num">${F.n(f.piezas)}</td><td>${f.ya ? badge('ya está', 'info') : f.raro ? badge('la fecha no cuadra con el lote', 'warn') : ''}</td></tr>`).join('')}</tbody></table>`; } }],
+  onInput(_v, form) { if (form.dataset.wired) return; form.dataset.wired = 1; form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') e.target.dispatchEvent(new Event('change', { bubbles: true })); }); },
+  submit: 'Meter en stock', async onSubmit(v) {
+    const nue = leerLotesPegados(v.txt).filas.filter(f => !f.ya && f.piezas > 0 && !hechos.has(f.id)); if (!nue.length) throw new Error('No hay lotes nuevos que meter');
+    for (const f of nue) { await altaLoteInicial({ id: f.id, fecha: f.fecha, piezas: f.piezas, variedadId: v.variedadId, ubicId: v.ubicId }); hechos.add(f.id); }
+    toast(`${nue.length} lotes en stock · ${F.n(sum(nue, f => f.piezas))} quesos`);
+  } }); };
 ACT.inventarioInicial = () => formModal({
   title: 'Alta de lote en stock (inventario inicial)', intro: '<p class="sub">Usa el mismo número de lote que lleva el queso. Si existe en el histórico del Access, se enlaza su trazabilidad.</p>', values: { fecha: hoy() },
   fields: [{ k: 'id', l: 'Nº de lote', req: 1 }, { k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades'), req: 1 }, { k: 'fecha', l: 'Fecha de fabricación', t: 'date', req: 1 }, { k: 'ubicId', l: 'Ubicación', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'piezas', l: 'Piezas en stock', t: 'number', req: 1, min: 0 }, { k: 'kg', l: 'Kg en stock (si no los sabes, déjalo vacío)', t: 'number', min: 0, help: 'Sin kilos, el lote queda «sin pesar». Se ponen después con ⚖ Pesar en la ficha del lote, o solos al pesar un pedido.' }, { k: 'obs', l: 'Observaciones' }],
   onInput(v, form) { const h = histRows('queso').find(r => r.lote === v.id); if (h && v._h !== v.id) { v._h = v.id; const f = form.querySelector('#f_fecha'); if (f) { f.value = h.f.slice(0, 10); v.fecha = f.value; } const p = [...D.variedades.values()].find(x => x.nombre.toUpperCase() === (h.pr || '').toUpperCase()); const s = form.querySelector('#f_variedadId'); if (p && s) { s.value = p.id; v.variedadId = p.id; } } },
   async onSubmit(v) {
-    const id = v.id.trim().replace(/[^A-Za-z0-9-]/g, ''); if (D.lotes.has(id)) throw new Error('Ese lote ya existe en la app'); const h = histRows('queso').find(r => r.lote === id);
-    await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, litros: 0, origen: [], ingredientes: [], piezas: Math.round(num(v.piezas)), kg: num(v.kg), obs: v.obs, inventarioInicial: true, historico: h ? { cuba: h.cu, litros: h.l, rec: h.rec } : null, costes: {}, ...(num(v.kg) > 0 ? {} : { sinPesar: true }) }, 'inventario inicial', id);
-    await addMov({ ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas: Math.round(num(v.piezas)), kg: num(v.kg), nota: 'Inventario inicial' }); toast('Lote ' + id + ' en stock' + (num(v.kg) > 0 ? '' : ' · sin pesar'));
+    const id = v.id.trim().replace(/[^A-Za-z0-9-]/g, ''); if (D.lotes.has(id)) throw new Error('Ese lote ya existe en la app');
+    await altaLoteInicial({ id, fecha: v.fecha, variedadId: v.variedadId, ubicId: v.ubicId, piezas: Math.round(num(v.piezas)), kg: num(v.kg), obs: v.obs }); toast('Lote ' + id + ' en stock' + (num(v.kg) > 0 ? '' : ' · sin pesar'));
   }
 });
 
@@ -4106,7 +4136,7 @@ Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Ques
 3. Abajo, **Mermas por proveedor y producto**: cuánto pierde de media cada queso y cuántos días ha estado.
 Estos lotes no cuentan en los rendimientos de leche ni en la producción propia.` },
   { id: 'pesar', t: 'Los kilos: cuándo se pesa un lote', p: ['kilos', 'peso', 'pesar', 'sin pesar', 'báscula', 'stock kilos'], x: `
-Los kilos de verdad se conocen cuando se pesan los quesos para un cliente, no al fabricar. Por eso un lote nuevo aparece «sin pesar». En el **alta de lotes en stock (inventario inicial)** tampoco hace falta poner los kilos: se dejan vacíos y se pesan más adelante.
+Los kilos de verdad se conocen cuando se pesan los quesos para un cliente, no al fabricar. Por eso un lote nuevo aparece «sin pesar». En el **alta de lotes en stock (inventario inicial)** tampoco hace falta poner los kilos: se dejan vacíos y se pesan más adelante. Con **📋 Pegar varios lotes (Excel)** entran muchos de una vez.
 La primera vez que se pesan quesos de un lote (al preparar un pedido con ⚖), la app calcula los kilos por queso y con eso pone los kilos de todo el lote.
 También se puede pesar un lote desde su ficha (**⚖ Pesar**) o desde Pedidos de la semana → Lotes y salidas.
 Los rendimientos solo cuentan lotes ya pesados.` },
