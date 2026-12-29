@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="18c4f4d9c0"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="81d5106334"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -2833,11 +2833,11 @@ function hojaHtml(mes) {
 const PLeche = () => S.data.precios.get('leche') || {};
 /* Granjas del informe de LICOVAL que no están casadas con ningún ganadero (por REGA) */
 function labSinAsignar(mes) {
-  const L = S.data.precios.get('lab-' + mes); if (!L) return `<p class="sub">Todavía no ha llegado el informe mensual de LICOVAL de este mes.</p>`;
+  const L = S.data.precios.get('lab-' + mes); const bots = conCorreo() ? `<div class="filt">${btn('licoMirar', LICO.cargando ? 'Mirando…' : '🔄 Mirar el correo', 'sm')}${btn('licoPDF', '📄 Meter informe en PDF', 'sm ghost')}</div>${LICO.err ? `<div class="banner warn">${esc(LICO.err)}</div>` : ''}` : ''; if (!L) return `<p class="sub">Todavía no ha llegado el informe mensual de LICOVAL de este mes.</p>` + bots;
   const usadas = new Set([...D.proveedores.values()].map(p => normRega(p.rega)).filter(Boolean));
   const libres = (L.granjas || []).filter(g => !usadas.has(normRega(g.rega)));
   const provs = [...D.proveedores.values()].filter(p => (p.tipos || []).includes('leche') && !p.inactivo && !normRega(p.rega));
-  const cab = `<p class="sub">📄 Informe LICOVAL de ${esc(MES_NOM[+mes.slice(5, 7) - 1].toLowerCase())}${L.recibido ? ', llegó el ' + F.d(L.recibido) : ''}.</p>`;
+  const cab = `<p class="sub">📄 Informe LICOVAL de ${esc(MES_NOM[+mes.slice(5, 7) - 1].toLowerCase())}${L.recibido ? ', llegó el ' + F.d(L.recibido) : ''}.</p>` + bots;
   if (!libres.length) return cab;
   return cab + `<div class="labfree"><b>Granjas del informe sin ganadero asignado:</b>${libres.map(g => `<div class="lrow2"><span>Granja ${g.num} · ${esc(g.nombre)} (${g.tipo}) · REGA ${esc(g.rega)} · grasa ${F.n(g.grasa, 2)} · prot. ${F.n(g.proteina, 2)}</span>${provs.length ? `<select data-asigrega="${esc(g.rega)}" aria-label="Ganadero de la granja ${g.num}"><option value="">¿De qué ganadero es?</option>${provs.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select>` : '<small>(crea el ganadero en Proveedores y ponle este REGA)</small>'}</div>`).join('')}</div>`;
 }
@@ -4132,7 +4132,7 @@ En **Recepción leche → + Nueva recepción** apuntas cada entrada: ganadero, t
 **Acidez**: la de cabra debe estar entre 16 y 17 °D y la de vaca entre 15 y 16 °D. Si te sales, la app avisa y lo anota como incidencia. Hay que poner el valor medido: la app no se lo inventa.
 Si la leche se **rechaza**, hay que escribir el motivo.
 En **Leche sin elaborar** ves los litros que quedan en tanques; en **Hoja del mes**, el resumen diario.
-Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el correo; los precios de la leche solo los ven los administradores.` },
+Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail conectado, al abrir la app un administrador; también se pueden meter a mano con **📄 Meter informe en PDF** en la Hoja del mes. Lo que escribas a mano manda sobre el informe; los precios de la leche solo los ven los administradores.` },
   { id: 'fabricar', t: 'Fabricar: nueva fabricación', p: ['fabricar', 'fabricación', 'cuba', 'lote', 'operario', 'quesos', 'formatos', 'cassoleta', 'muestra'], x: `
 En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel):
 1. Elige la **cuba**, el **producto** y los **operarios** (desplegable).
@@ -4969,25 +4969,37 @@ const CORREO = { items: [], err: '', t: 0, cargando: false };
 const CORREO_DE = 'pedidos@hoyadelaiglesia.com';
 const conCorreo = () => !!window.__PROPIA || !!window.__correoPrueba;
 const correoPend = () => CORREO.items.filter(m => !D.correo.get(m.id)?.estado);
-const CORREO_SCRIPT = clave => `// Pedidos de Hoya de la Iglesia: da a la app los correos que reenvía ${CORREO_DE}. Solo lee: no borra ni manda nada.
+const CORREO_SCRIPT = (clave, claveLeche) => `// Pedidos de Hoya de la Iglesia: da a la app los correos que reenvía ${CORREO_DE} y los informes de leche de LICOVAL.
+// Solo lee: no borra ni manda nada.
 const CLAVE = '${clave}';
+const CLAVE_LECHE = '${claveLeche}';
 const DE = '${CORREO_DE}';
 function salida(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function esPedido(m) { return m.getFrom().toLowerCase().indexOf(DE) >= 0; }
-function doPost(e) {
-  let p = {}; try { p = JSON.parse(e.postData.contents); } catch (x) {}
-  if (p.clave !== CLAVE) return salida({ error: 'clave' });
-  if (p.pdf) {
-    const m = GmailApp.getMessageById(p.pdf.id); if (!m || !esPedido(m)) return salida({ error: 'no encontrado' });
-    const a = m.getAttachments()[p.pdf.n]; return a ? salida({ b64: Utilities.base64Encode(a.getBytes()) }) : salida({ error: 'no encontrado' });
-  }
+function esLeche(m) {
+  const de = m.getFrom().toLowerCase(), yo = Session.getEffectiveUser().getEmail().toLowerCase();
+  return /inf\\.?\\s*mensual\\s+pedrones/i.test(m.getSubject()) && (de.indexOf('licoval@dca.upv.es') >= 0 || de.indexOf('@hoyadelaiglesia.com') >= 0 || (yo && de.indexOf(yo) >= 0));
+}
+function lista(buscar, vale, soloPdf) {
   const correos = [];
-  GmailApp.search('from:' + DE + ' newer_than:21d', 0, 80).forEach(function (h) { h.getMessages().forEach(function (m) {
-    if (!esPedido(m)) return;
-    correos.push({ id: m.getId(), fecha: m.getDate().toISOString(), asunto: m.getSubject(), texto: m.getPlainBody().slice(0, 8000),
-      adj: m.getAttachments().map(function (a, n) { return { n: n, nombre: a.getName(), tipo: a.getContentType() }; }) });
+  GmailApp.search(buscar, 0, 80).forEach(function (h) { h.getMessages().forEach(function (m) {
+    if (!vale(m)) return;
+    let adj = m.getAttachments().map(function (a, n) { return { n: n, nombre: a.getName(), tipo: a.getContentType() }; });
+    if (soloPdf) { adj = adj.filter(function (a) { return /\\.pdf$/i.test(a.nombre); }); if (!adj.length) return; }
+    correos.push({ id: m.getId(), fecha: m.getDate().toISOString(), asunto: m.getSubject(), texto: m.getPlainBody().slice(0, 8000), adj: adj });
   }); });
   return salida({ correos: correos });
+}
+function doPost(e) {
+  let p = {}; try { p = JSON.parse(e.postData.contents); } catch (x) {}
+  const leche = p.clave === CLAVE_LECHE; if (!leche && p.clave !== CLAVE) return salida({ error: 'clave' });
+  const vale = leche ? esLeche : esPedido;
+  if (p.pdf) {
+    const m = GmailApp.getMessageById(p.pdf.id); if (!m || !vale(m)) return salida({ error: 'no encontrado' });
+    const a = m.getAttachments()[p.pdf.n]; return a ? salida({ b64: Utilities.base64Encode(a.getBytes()) }) : salida({ error: 'no encontrado' });
+  }
+  if (leche) return lista('subject:(mensual pedrones) has:attachment newer_than:150d', esLeche, true);
+  return lista('from:' + DE + ' newer_than:21d', esPedido, false);
 }
 function permiso() { Logger.log('Listo. Correos de pedidos en Gmail: ' + GmailApp.search('from:' + DE, 0, 5).length); }
 `;
@@ -5103,29 +5115,94 @@ function correoHtml() {
     ${hechos.length ? `<details class="card"><summary>Ya vistos (${hechos.length})</summary><table class="tbl"><tbody>${hechos.map(m => { const e = D.correo.get(m.id); return `<tr><td>${cuando(m.fecha)}</td><td>${esc(D.clientes.get(e.clienteId)?.nombre || e.de)}<br><span class="sub">${esc(e.asunto)}</span></td><td>${e.estado === 'hecho' ? badge('metido', 'ok') : badge('no era pedido', 'info')}</td><td>${btn('correoOtraVez', 'Volver a verlo', 'sm ghost', m.id)}</td></tr>`; }).join('')}</tbody></table></details>` : ''}`;
 }
 const correoUds = l => l.uds ?? (l.cajas != null ? (quesosCaja(l.vid, l.desc) ? l.cajas * quesosCaja(l.vid, l.desc) : '') : '');
-ACT.correoConectar = async () => {
+ACT.correoConectar = async () => { if (!S.verPrecios) return toast('Esto lo tiene que hacer un administrador', 'err');
   if (!(S.isOwner || ['admin', 'gerente'].includes(S.rol))) return toast('Lo tiene que hacer un administrador', 'err');
   const con = D.correo.get('_conexion') || {}; const clave = con.clave || [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const cod = CORREO_SCRIPT(clave);
-  const m = modal(`<h3>Conectar los pedidos del correo</h3><p class="sub">Se hace una vez, mejor en el ordenador.</p><ol class="pasos">
-    <li><button type="button" class="btn primary" data-copiar>📋 Copiar el programita</button></li>
+  const azar = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join(''); const priv = D.precios.get('_licoval') || {}; const claveLeche = priv.clave || azar();
+  const cod = CORREO_SCRIPT(clave, claveLeche); const ya = !!con.url;
+  const m = modal(`<h3>${ya ? 'Actualizar la conexión del correo' : 'Conectar los pedidos del correo'}</h3><p class="sub">${ya ? 'Para que la app lea también las analíticas de leche hay que cambiar el programita por el nuevo.' : 'Se hace una vez, mejor en el ordenador.'}</p><ol class="pasos">
+    <li><button type="button" class="btn primary" data-copiar>📋 Copiar el programita</button></li>${ya ? `
+    <li>Abre <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> con el mismo Gmail y entra en tu proyecto (Proyecto sin título).</li>
+    <li>Pincha en el cuadro, pulsa <b>Ctrl + A</b>, <b>Ctrl + V</b> y <b>Ctrl + S</b>.</li>
+    <li><b>Implementar → Gestionar implementaciones → ✏️</b>. En Versión elige <b>Nueva versión</b> y pulsa <b>Implementar</b>. Si pide permiso, dáselo.</li>
+    <li>Vuelve aquí y pulsa <b>Probar y guardar</b>. La dirección no cambia.</li></ol>` : `
     <li>Abre <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> con el Gmail donde llegan los pedidos. Borra lo que haya y pega.</li>
     <li>Pulsa <b>Guardar</b> 💾 y luego <b>Implementar → Nueva implementación</b>. En la rueda ⚙ elige <b>Aplicación web</b>.</li>
     <li>Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier persona</b>. Pulsa <b>Implementar</b> y da permiso.</li>
-    <li>Copia la <b>URL de la aplicación web</b> (acaba en /exec) y pégala aquí:</li></ol>
+    <li>Copia la <b>URL de la aplicación web</b> (acaba en /exec) y pégala aquí:</li></ol>`}
     <div class="fld"><label for="corUrl">URL de la aplicación web</label><input id="corUrl" type="url" value="${esc(con.url || '')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
     <p class="sub">El programita lleva una clave que solo conoce vuestra app. No lo mandes a nadie.</p><details><summary>Ver el programita</summary><textarea readonly rows="8" class="corcod" style="width:100%">${esc(cod)}</textarea></details>
     <p class="cmsg" role="status"></p><div class="acts"><button type="button" class="btn" data-cancel>Cancelar</button><button type="button" class="btn primary" data-ok>Probar y guardar</button></div>`, { wide: true });
   const msg = (t, mal) => { const e = m.querySelector('.cmsg'); e.textContent = t; e.style.color = mal ? 'var(--bad)' : ''; };
   m.querySelector('[data-cancel]').onclick = () => m.close();
   if (con.clave !== clave) await put('correo', '_conexion', { ...con, id: undefined, clave }, 'correo', 'clave creada');
+  if (priv.clave !== claveLeche && S.verPrecios) { const { id: _i, ...x } = priv; await put('precios', '_licoval', { ...x, clave: claveLeche }, 'correo', 'clave de analíticas creada'); }
   m.querySelector('[data-copiar]').onclick = async e => { try { await navigator.clipboard.writeText(cod); e.target.textContent = '✓ Copiado'; } catch { m.querySelector('details').open = true; const t = m.querySelector('.corcod'); t.focus(); t.select(); msg('Cópialo de la caja de abajo (Ctrl + C)'); } };
   m.querySelector('[data-ok]').onclick = async e => {
     const url = m.querySelector('#corUrl').value.trim(); if (!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/(a\/[^/]+\/)?s\/[\w-]+\/exec$/.test(url)) return msg('Esa no es la URL buena: empieza por https://script.google.com/macros y acaba en /exec', true);
     e.target.disabled = true; msg('Probando…');
-    try { const o = await correoPide({}, { url, clave }); await put('correo', '_conexion', { url, clave }, 'correo', 'conectado'); CORREO.items = (o.correos || []).sort(by('fecha', -1)); CORREO.err = ''; CORREO.t = Date.now(); m.close(); TAB.plan = 'correo'; location.hash = 'plan'; render(); toast(`Conectado: ${CORREO.items.length} correo${CORREO.items.length === 1 ? '' : 's'} de pedidos`); }
+    try { const o = await correoPide({}, { url, clave }); let leche = true; try { await correoPide({ licoval: true }, { url, clave: claveLeche }); } catch { leche = false; } await put('correo', '_conexion', { url, clave }, 'correo', 'conectado'); CORREO.items = (o.correos || []).sort(by('fecha', -1)); CORREO.err = ''; CORREO.t = Date.now(); m.close(); TAB.plan = 'correo'; location.hash = 'plan'; render(); toast(`Conectado: ${CORREO.items.length} correo${CORREO.items.length === 1 ? '' : 's'} de pedidos${leche ? ' y analíticas de leche' : ''}`); if (leche) { LICO.t = 0; licoMirar(); } else toast('Los pedidos van bien, pero las analíticas todavía no: el programita de Google sigue siendo el antiguo', 'warn'); }
     catch (err) { msg(err.message || String(err), true); e.target.disabled = false; }
   };
+};
+
+/* ===================== ANALÍTICAS DE LECHE (LICOVAL) DESDE EL CORREO =====================
+   El informe mensual llega en PDF al mismo Gmail de los pedidos. La app de un administrador lo pide al programita con su propia clave
+   (precios/_licoval, que solo leen los administradores), lo lee y lo guarda en precios/lab-AAAA-MM. Lo escrito a mano en la hoja del mes sigue mandando. */
+const LICO = { t: 0, cargando: false, err: '' };
+const LICO_MES = { GENER: 1, FEBRER: 2, MARC: 3, ABRIL: 4, MAIG: 5, JUNY: 6, JULIOL: 7, AGOST: 8, SETEMBRE: 9, OCTUBRE: 10, NOVEMBRE: 11, DESEMBRE: 12, ENERO: 1, FEBRERO: 2, MARZO: 3, MAYO: 5, JUNIO: 6, JULIO: 7, AGOSTO: 8, SEPTIEMBRE: 9, NOVIEMBRE: 11, DICIEMBRE: 12 };
+/* Media del mes de cada granja. Si algo no cuadra da error y no se guarda nada */
+function analizarLicoval(filas) {
+  const R = filas.map(f => ({ its: f.items, t: sinAcET(f.items.map(i => i.s).join(' ')) })); const m = R.map(r => r.t).join('\n').match(/INFORME MENSUAL\s+([A-Z]+)\s+(\d{4})/);
+  if (!m || !LICO_MES[m[1]]) throw new Error('no encuentro el mes del informe'); const mes = `${m[2]}-${String(LICO_MES[m[1]]).padStart(2, '0')}`;
+  const dec = s => num(s.replace(/\./g, '').replace(',', '.')); const granjas = []; let rega = '', muestras = 0, cols = null;
+  for (const r of R) {
+    if (/\bGREIX\b/.test(r.t) && /\bRCS\b/.test(r.t)) { const h = r.its.filter(i => /^(PC|RCS|BAC)$/.test(sinAcET(i.s))); cols = h.map((i, k) => ({ k: sinAcET(i.s) + (h.slice(0, k).some(x => x.s === i.s) ? '_UE' : ''), cx: i.x + i.w / 2 })); }
+    const rg = r.t.match(/REGA\s*=\s*(ES\d+)/); if (rg) rega = rg[1];
+    if (/\d{2}\/\d{2}\/\d{4}.*\d+,\d+\s+\d+,\d+/.test(r.t)) muestras++;
+    if (!/\bMITJANA\b/.test(r.t)) continue;
+    const g = r.t.match(/(?:^|\s)(\d{1,3})\s+(\S.*?)\s+([CVO])\s+MITJANA\s*\(\s*N\s*=\s*(\d+)\s*\)\s*(\d+,\d+)\s+(\d+,\d+)/);
+    if (g && rega) {
+      const n = +g[4], o = { num: +g[1], nombre: g[2].trim(), tipo: { C: 'cabra', V: 'vaca', O: 'oveja' }[g[3]], rega, grasa: dec(g[5]), proteina: dec(g[6]), n, rcs: null, bac: null };
+      const iP = r.its.map(i => i.s).lastIndexOf(g[6]); for (const i of r.its.slice(iP + 1)) { if (!/^\d+$/.test(i.s) || !cols?.length) continue; const cx = i.x + i.w / 2; const c = cols.slice().sort((a, b) => Math.abs(a.cx - cx) - Math.abs(b.cx - cx))[0]; if (c.k === 'RCS') o.rcs = +i.s; if (c.k === 'BAC') o.bac = +i.s; }
+      if (muestras !== n) throw new Error(`granja ${o.num}: leo ${muestras} muestras y el informe dice ${n}`);
+      if (o.grasa < 2 || o.grasa > 9 || o.proteina < 2.5 || o.proteina > 5.5) throw new Error(`granja ${o.num}: grasa ${o.grasa} y proteína ${o.proteina} no parecen normales`);
+      granjas.push(o);
+    }
+    rega = ''; muestras = 0;
+  }
+  if (!granjas.length) throw new Error('no encuentro ninguna granja'); return { mes, granjas };
+}
+/* Guarda el informe: las granjas nuevas sustituyen a las de la misma REGA. Un informe más antiguo no pisa a otro más nuevo */
+async function licoGuarda(inf, archivo, recibido) {
+  const id = 'lab-' + inf.mes; const { id: _i, ...ya } = D.precios.get(id) || {}; const viejo = ya.recibido && recibido && recibido < ya.recibido; const nuevas = new Map(inf.granjas.map(g => [normRega(g.rega), g]));
+  const granjas = viejo ? [...(ya.granjas || []), ...inf.granjas.filter(g => !(ya.granjas || []).some(x => normRega(x.rega) === normRega(g.rega)))] : [...(ya.granjas || []).filter(g => !nuevas.has(normRega(g.rega))), ...inf.granjas]; granjas.sort(by('num'));
+  const firma = gs => JSON.stringify((gs || []).map(g => [normRega(g.rega), g.grasa, g.proteina, g.n]).sort()); if (firma(ya.granjas) === firma(granjas)) return false;
+  await put('precios', id, { ...ya, mes: inf.mes, lab: 'LICOVAL', archivo: viejo ? ya.archivo : archivo, recibido: viejo ? ya.recibido : recibido, granjas }, 'análisis LICOVAL', inf.mes); return true;
+}
+/* Fecha en que lo mandó el laboratorio (dentro del reenvío); si no se ve, la del correo */
+function licoRecibido(m) { const t = sinAcET(m.texto || ''); const r = t.match(/(?:FECHA|ENVIADO EL|SENT|DATE)\s*:\s*[^\n]*?(\d{1,2})\s+DE\s+([A-Z]+)\s+DE\s+(\d{4})/); return r && LICO_MES[r[2]] ? `${r[3]}-${String(LICO_MES[r[2]]).padStart(2, '0')}-${r[1].padStart(2, '0')}` : localISO(new Date(m.fecha)).slice(0, 10); }
+const licoTxt = gs => gs.map(g => `${[...D.proveedores.values()].find(p => normRega(p.rega) === normRega(g.rega))?.nombre || 'Granja ' + g.num}: ${F.n(g.grasa, 2)} + ${F.n(g.proteina, 2)}`).join(' · ');
+async function licoMirar(avisar) {
+  const con = D.correo.get('_conexion'), priv = D.precios.get('_licoval'); if (LICO.cargando || !S.verPrecios || !conCorreo()) return; if (!window.__correoPrueba && !(con?.url && priv?.clave)) return;
+  LICO.cargando = true; LICO.err = ''; const metidos = [];
+  try {
+    const pide = c => correoPide(c, { url: con?.url, clave: priv?.clave }); const o = await pide({ licoval: true }); const vistos = { ...(priv?.vistos || {}) }; let cambia = false;
+    for (const m of (o.correos || []).sort(by('fecha'))) for (const a of m.adj) { const k = m.id + '_' + a.n; if (vistos[k]) continue;
+      try { const r = await pide({ pdf: { id: m.id, n: a.n } }); const inf = analizarLicoval(await filasPDF(Uint8Array.from(atob(r.b64), c => c.charCodeAt(0)).buffer)); if (await licoGuarda(inf, a.nombre, licoRecibido(m))) metidos.push(inf.mes); vistos[k] = inf.mes; cambia = true; }
+      catch (e) { LICO.err = `No he podido leer ${a.nombre}: ${e.message || e}. No se ha guardado nada de ese informe.`; } }
+    if (cambia) { const { id: _i, ...p } = D.precios.get('_licoval') || {}; await put('precios', '_licoval', { ...p, vistos }, 'análisis LICOVAL', 'informes leídos'); }
+  } catch (e) { LICO.err = /clave/.test(e.message || '') ? 'Falta actualizar el programita de Google para leer las analíticas: Pedidos de la semana → Del correo → Conexión.' : e.message || String(e); }
+  LICO.t = Date.now(); LICO.cargando = false;
+  if (metidos.length) toast(`🥛 Analíticas de leche metidas: ${[...new Set(metidos)].map(x => MES_NOM[+x.slice(5) - 1].toLowerCase() + ' ' + x.slice(0, 4)).join(', ')}`); else if (avisar) toast(LICO.err || 'No hay informes nuevos de LICOVAL', LICO.err ? 'err' : undefined);
+  scheduleRender();
+}
+setInterval(() => { if (!document.hidden && S.loaded.has('precios') && S.loaded.has('correo') && S.loaded.has('proveedores') && (!LICO.t || Date.now() - LICO.t > 36e5)) licoMirar(); }, 7000);
+ACT.licoMirar = () => licoMirar(true);
+ACT.licoPDF = () => {
+  const m = modal(`<h3>🥛 Meter un informe de LICOVAL</h3><p class="sub">Elige el PDF del informe mensual (PEDRONES….PDF).</p><label class="btn big primary">📄 Elegir el PDF<input type="file" accept="application/pdf,.pdf" hidden></label><p class="pmsg sub" role="status"></p>`);
+  m.querySelector('input').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const msg = m.querySelector('.pmsg'); msg.textContent = 'Leyendo…';
+    try { const inf = analizarLicoval(await filasPDF(await f.arrayBuffer())); const s = await licoGuarda(inf, f.name, hoy()); m.close(); TAB.hojaMes = inf.mes; render(); toast(s ? `Informe de ${MES_NOM[+inf.mes.slice(5) - 1].toLowerCase()} metido` : 'Ese informe ya estaba'); } catch (x) { msg.textContent = 'No he podido leerlo: ' + (x.message || x) + '. No se ha guardado nada.'; } });
 };
 
 </script>
