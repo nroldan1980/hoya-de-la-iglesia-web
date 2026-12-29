@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="7ee8752c9a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="ec9a26f13a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -2293,7 +2293,7 @@ const editLista = (key, titulo) => () => formModal({ title: titulo, values: { t:
 ACT.editOperarios = editLista('operarios', 'Operarios');
 ACT.editZonas = editLista('zonas', 'Zonas de limpieza');
 ACT.editPlantilla = tipo => { const cur0 = S.data.config.get('checklists') || {}; const zs = plantilla(tipo).map(z => z.zona); formModal({ title: 'Plantilla ' + tipo, values: { t: cur0[tipo] || CHK_DEF[tipo], n: zs.map(z => `${z} = ${zonaNom(z)}`).join('\n') }, fields: [{ k: 't', l: 'ZONA: punto1, punto2… (una zona por línea)', t: 'textarea', rows: 14 }, { k: 'n', l: 'Qué significa cada sigla (SIGLA = nombre, una por línea)', t: 'textarea', rows: 10, help: 'Se ve al lado de la sigla en el check-list.' }], async onSubmit(v) { const cur = S.data.config.get('checklists') || {}; const prev = String(cur.nombres || '').split('\n').filter(l => l.includes('=') && !String(v.n).split('\n').some(n => n.split('=')[0].trim().toUpperCase() === l.split('=')[0].trim().toUpperCase())); await put('config', 'checklists', { ...cur, [tipo]: v.t, nombres: [...prev, ...String(v.n || '').split('\n').filter(l => l.includes('='))].join('\n') }, 'plantilla ' + tipo); toast('Plantilla guardada'); } }); };
-/* Pegar varios lotes de la hoja: fecha · fabricados · stock · … · nº de lote. Lo que venga después del lote no se usa */
+/* Pegar varios lotes de la hoja: fecha · fabricados · stock · … · nº de lote. El número pequeño que va detrás del lote son los quesos grandes: se anota en el lote, sin cambiar el total */
 function leerLotesPegados(txt) {
   const filas = [], malas = []; const vistos = new Set();
   for (const l of String(txt || '').split(/\r?\n/)) {
@@ -2303,7 +2303,7 @@ function leerLotesPegados(txt) {
     const fecha = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`; const id = tk[iL];
     const f = new Date(fecha + 'T12:00'); if (isNaN(f) || localISO(f).slice(0, 10) !== fecha) { malas.push(l.trim()); continue; }
     const diaAnio = Math.round((Date.UTC(+fecha.slice(0, 4), +fecha.slice(5, 7) - 1, +fecha.slice(8)) - Date.UTC(+fecha.slice(0, 4), 0, 1)) / 864e5) + 1;
-    filas.push({ id, fecha, piezas: nums.length > 1 ? nums[1] : nums[0], ya: D.lotes.has(id) || vistos.has(id), raro: id.slice(0, 4) !== fecha.slice(3, 4) + String(diaAnio).padStart(3, '0') }); vistos.add(id);
+    filas.push({ id, fecha, piezas: nums.length > 1 ? nums[1] : nums[0], grandes: /^\d{1,2}$/.test(tk[iL + 1] || '') ? +tk[iL + 1] : 0, ya: D.lotes.has(id) || vistos.has(id), raro: id.slice(0, 4) !== fecha.slice(3, 4) + String(diaAnio).padStart(3, '0') }); vistos.add(id);
   }
   return { filas, malas };
 }
@@ -2313,15 +2313,15 @@ async function altaLoteInicial({ id, fecha, variedadId, ubicId, piezas, kg = 0, 
   await addMov({ ambito: 'queso', tipo: 'produccion', loteId: id, ubicId, piezas, kg, nota: 'Inventario inicial' });
 }
 ACT.inventarioPegar = () => { const hechos = new Set(); formModal({
-  title: 'Pegar varios lotes en stock', intro: '<p class="sub">Copia las filas del Excel y pégalas aquí: <b>fecha, fabricados, stock y nº de lote</b>. Entran sin kilos; se pesan más adelante.</p>', wide: true,
+  title: 'Pegar varios lotes en stock', intro: '<p class="sub">Copia las filas del Excel y pégalas aquí: <b>fecha, fabricados, stock, nº de lote</b> y, si hay, los quesos grandes. Entran sin kilos; se pesan más adelante.</p>', wide: true,
   values: { variedadId: planVar(), ubicId: ubicOpts().find(([, n]) => /CUEVA\s*(1|I)\b/i.test(n))?.[0] || '', txt: '' },
   fields: [{ k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades'), req: 1 }, { k: 'ubicId', l: 'Ubicación', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'txt', l: 'Filas', t: 'textarea', rows: 7, req: 1, full: 1 },
     { k: 'prev', t: 'html', full: 1, html: v => { const { filas, malas } = leerLotesPegados(v.txt); if (!filas.length && !malas.length) return ''; const nue = filas.filter(f => !f.ya);
-      return `<div class="calcbox">Entran <b>${nue.length} lotes · ${F.n(sum(nue, f => f.piezas))} quesos</b>${filas.length > nue.length ? ` · ${filas.length - nue.length} ya están en la app y no se tocan` : ''}</div>${malas.length ? `<div class="banner warn">No entiendo estas filas y no entran:<br>${malas.map(esc).join('<br>')}</div>` : ''}<table class="tbl"><thead><tr><th>Lote</th><th>Fabricado</th><th class="num">Quesos</th><th></th></tr></thead><tbody>${filas.map(f => `<tr><td><b>${esc(f.id)}</b></td><td>${F.d(f.fecha)}</td><td class="num">${F.n(f.piezas)}</td><td>${f.ya ? badge('ya está', 'info') : f.raro ? badge('la fecha no cuadra con el lote', 'warn') : ''}</td></tr>`).join('')}</tbody></table>`; } }],
+      return `<div class="calcbox">Entran <b>${nue.length} lotes · ${F.n(sum(nue, f => f.piezas))} quesos</b>${filas.length > nue.length ? ` · ${filas.length - nue.length} ya están en la app y no se tocan` : ''}</div>${malas.length ? `<div class="banner warn">No entiendo estas filas y no entran:<br>${malas.map(esc).join('<br>')}</div>` : ''}<table class="tbl"><thead><tr><th>Lote</th><th>Fabricado</th><th class="num">Quesos</th><th></th></tr></thead><tbody>${filas.map(f => `<tr><td><b>${esc(f.id)}</b></td><td>${F.d(f.fecha)}</td><td class="num">${F.n(f.piezas)}</td><td>${f.grandes ? badge(`${f.grandes} grande${f.grandes > 1 ? 's' : ''}`, 'info') + ' ' : ''}${f.ya ? badge('ya está', 'info') : f.raro ? badge('la fecha no cuadra con el lote', 'warn') : ''}</td></tr>`).join('')}</tbody></table>`; } }],
   onInput(_v, form) { if (form.dataset.wired) return; form.dataset.wired = 1; form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') e.target.dispatchEvent(new Event('change', { bubbles: true })); }); },
   submit: 'Meter en stock', async onSubmit(v) {
     const nue = leerLotesPegados(v.txt).filas.filter(f => !f.ya && f.piezas > 0 && !hechos.has(f.id)); if (!nue.length) throw new Error('No hay lotes nuevos que meter');
-    for (const f of nue) { await altaLoteInicial({ id: f.id, fecha: f.fecha, piezas: f.piezas, variedadId: v.variedadId, ubicId: v.ubicId }); hechos.add(f.id); }
+    for (const f of nue) { await altaLoteInicial({ id: f.id, fecha: f.fecha, piezas: f.piezas, variedadId: v.variedadId, ubicId: v.ubicId, obs: f.grandes ? `${f.grandes} queso${f.grandes > 1 ? 's' : ''} grande${f.grandes > 1 ? 's' : ''}` : '' }); hechos.add(f.id); }
     toast(`${nue.length} lotes en stock · ${F.n(sum(nue, f => f.piezas))} quesos`);
   } }); };
 ACT.inventarioInicial = () => formModal({
