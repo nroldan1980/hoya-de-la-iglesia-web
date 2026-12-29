@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="851eae493d"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="1a9cccaba0"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -685,6 +685,17 @@ async function guardarArchivo(nombre, data) {
   try { await S.dl.save({ filename: nombre, data }); toast('Archivo preparado: ' + nombre); }
   catch (e) { if (e.code !== 'declined') toast('No se pudo guardar: ' + (e.message || e.code), 'err'); }
 }
+/* Abre directamente la ventana de imprimir del ordenador (solo hay que elegir la impresora). En móvil y tableta, o si el navegador no puede, abre el PDF */
+let marcoImpr = null;
+async function imprimirPDF(nombre, blob) {
+  if (window.__imprimePrueba) return window.__imprimePrueba(nombre, blob);
+  const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+  if (movil || navigator.pdfViewerEnabled === false) return guardarArchivo(nombre, blob);
+  if (marcoImpr) { URL.revokeObjectURL(marcoImpr.src); marcoImpr.remove(); }
+  const url = URL.createObjectURL(blob); const f = marcoImpr = document.createElement('iframe'); f.title = 'Impresión'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+  const ok = await new Promise(r => { const t = setTimeout(() => r(false), 10000); f.onload = () => { clearTimeout(t); setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); r(true); } catch { r(false); } }, 300); }; f.src = url; document.body.appendChild(f); });
+  if (!ok) return guardarArchivo(nombre, blob);
+}
 function xlsxBlob(sheets) {
   if (!window.XLSX) return null;
   const wb = XLSX.utils.book_new();
@@ -1065,8 +1076,8 @@ VIEWS.fabricacion = {
 const PARAMS_FAB = [['tempPast', 'Temp. pasteurización (°C)'], ['tiempoPast', 'Tiempo pasteurización'], ['tempLeche', 'Temp. leche en cuba (°C)'], ['tempCuajado', 'Temp. cuajado (°C)'], ['horaCuajo', 'Hora adición cuajo'], ['tiempoCoag', 'Tiempo coagulación (min)'], ['corte', 'Corte / tamaño de grano'], ['tempCoccion', 'Temp. batido/cocción (°C)'], ['phDesuerado', 'pH desuerado'], ['prensado', 'Prensado'], ['salado', 'Salado (tipo y tiempo)'], ['phFinal', 'pH final']];
 /* Formatos de un producto (p. ej. FRESCO: cassoleta en cajas de 18, servifres y barras por unidad) */
 const formatosDe = vid => (D.variedades.get(vid)?.formatos || []).filter(f => f.nombre);
-/* Lo que sale de una fabricación: los formatos del producto (o «Normal») y cualquier otro que se añada (pequeños, muestras…) */
-const formatosProd = vid => { const fs = formatosDe(vid); return fs.length ? fs : [{ nombre: 'Normal', cuenta: 'ud' }]; };
+/* Lo que sale de una fabricación: los formatos del producto (o Normal, Grande y Pequeño) y cualquier otro que se añada (pequeños, muestras…) */
+const formatosProd = vid => { const fs = formatosDe(vid); return fs.length ? fs : ['Normal', 'Grande', 'Pequeño'].map(nombre => ({ nombre, cuenta: 'ud' })); };
 const fmtDe = (vid, n) => formatosProd(vid).find(f => f.nombre.trim().toUpperCase() === String(n || '').trim().toUpperCase());
 const udsFormato = f => f?.cuenta === 'caja' ? Math.max(1, num(f.porCaja) || 1) : 1;
 const udsFila = (vid, r) => num(r.cantidad) * udsFormato(fmtDe(vid, r.nombre));
@@ -1108,7 +1119,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
     { k: 'segunReceta', l: 'Elaborado según la receta', t: 'check', show: v => (D.variedades.get(v.variedadId)?.pasos || []).length > 0 },
     { k: 'cambios', l: '¿Qué se ha hecho distinto a la receta?', t: 'textarea', show: v => (D.variedades.get(v.variedadId)?.pasos || []).length > 0 && !v.segunReceta },
     { k: 'sr', l: 'Resultado', t: 'section' },
-    { k: 'formatos', l: 'Quesos que han salido', t: 'lines', add: 'Añadir otro (pequeños, muestra…)', show: v => !!v.variedadId, dep: ['variedadId'], help: 'Una línea por cada tipo que haya salido de la cuba. Si es algo nuevo (pequeños, una muestra…), escribe el nombre. Los kilos no se ponen aquí: se apuntan al pesar el lote en los pedidos de la semana.',
+    { k: 'formatos', l: 'Quesos que han salido', t: 'lines', add: 'Añadir otro (pequeños, muestra…)', show: v => !!v.variedadId, dep: ['variedadId'], help: 'Pon la cantidad en los tipos que hayan salido y deja los demás vacíos. Si es algo nuevo (pequeños, una muestra…), escribe el nombre. Los kilos no se ponen aquí: se apuntan al pesar el lote en los pedidos de la semana.',
       cols: [{ k: 'nombre', l: 'Tipo / formato', list: (r, v) => formatosProd(v.variedadId).map(f => f.nombre), ph: 'Normal, grande, muestra…' }, { k: 'cantidad', l: 'Cantidad (cajas o unidades)', t: 'number', w: '130px' }],
       onRow(row, c, v) { if (c === 'nombre') { const f = fmtDe(v.variedadId, row.nombre); if (f) row.nombre = f.nombre; } } },
     { k: 'calc', t: 'html', html: v => { v.piezas = sum((v.formatos || []).filter(r => String(r.nombre || '').trim()), r => udsFila(v.variedadId, r)); const lt = sum(v.origen || [], o => o.litros); const cap = num(D.cubas.get(v.cubaId)?.capacidad); return `<div class="calcbox">Litros en cuba: <b>${F.n(lt)}</b>${cap ? ` de ${F.n(cap)}${lt > cap ? ' ' + badge('supera capacidad', 'bad') : ''}` : ''}${num(v.piezas) ? ` · Total: <b>${F.n(v.piezas)} quesos</b> <span class="sub">(sin pesar)</span>` : ''}</div>`; } },
@@ -1206,7 +1217,8 @@ function dosisDe(variedadId, materialId) {
   if (r) return num(r.dosis);
   const m = D.materiales.get(materialId); return m && m.dosis !== '' && m.dosis != null ? num(m.dosis) : null;
 }
-function cantidadPara(materialId, dosis, litros) { const q = dosis * litros / 1000; return D.materiales.get(materialId)?.entero ? Math.max(1, Math.ceil(q - 1e-9)) : r3(q); }
+/* Sobres enteros con un 10 % de margen: de 900 a 1.100 l, uno; hasta 2.200 l, dos… */
+function cantidadPara(materialId, dosis, litros) { const q = dosis * litros / 1000; return D.materiales.get(materialId)?.entero ? Math.max(1, Math.ceil(q / 1.1 - 1e-9)) : r3(q); }
 function anadirHtml(v) {
   const rows = (v.ingredientes || []).filter(r => r.materialId && num(r.cantidad) > 0); if (!rows.length) return '';
   const lt = sum(v.origen || [], o => o.litros);
@@ -2047,11 +2059,11 @@ ACT.checklistPDF = async id => {
   doc.autoTable({ head: [['ZONA', 'PUNTOS REVISADOS', 'OBSERVACIONES']], body, startY: 34, theme: 'grid', styles: { fontSize: 7.5, cellPadding: 0.9, valign: 'middle', lineColor: [120, 120, 120], lineWidth: 0.15 }, headStyles: { fillColor: [63, 110, 79] }, columnStyles: { 0: { cellWidth: 40, fontStyle: 'bold' }, 2: { cellWidth: 38 } }, margin: { left: 14, right: 14 }, didParseCell: d => { if (d.section === 'body' && d.column.index === 1 && /: MAL/.test(d.cell.raw)) d.cell.styles.fontStyle = 'bold'; } });
   let y = doc.lastAutoTable.finalY + 6; const obs = doc.splitTextToSize('Observaciones: ' + (x.obs || ''), 182); if (y + obs.length * 4.5 + 27 > 290) { doc.addPage(); y = 16; }
   doc.setFontSize(9); doc.text(obs, 14, y); firmasPDF(doc, y + obs.length * 4.5 + 3, 14, 182);
-  await guardarArchivo(`${x.tipo}_${x.fecha}.pdf`, doc.output('blob'));
+  await imprimirPDF(`${x.tipo}_${x.fecha}.pdf`, doc.output('blob'));
 };
 function firmasPDF(doc, y, x, w) { const a = (w - 6) / 2; ['Realizado por (nombre y firma)', 'Verificado por (nombre y firma)'].forEach((t, i) => { doc.rect(x + i * (a + 6), y, a, 24); doc.setFontSize(8); doc.text(t, x + i * (a + 6) + 2, y + 4.5); doc.text('Fecha:', x + i * (a + 6) + 2, y + 21.5); }); }
 /* Hoja del mes de limpieza del camión: lo registrado en la app sale relleno y el resto en blanco para apuntar a mano. Se firma cada línea */
-ACT.camionHoja = () => { const ult = ultCamion(); formModal({ title: 'Hoja de limpieza del camión', intro: '<p class="sub">Un mes por hoja. Lo que esté registrado en la app sale puesto; el resto, en blanco para rellenar y firmar a mano.</p>', values: { mes: hoy().slice(0, 7), matricula: ult?.matricula || '' }, submit: '🖨 Generar PDF',
+ACT.camionHoja = () => { const ult = ultCamion(); formModal({ title: 'Hoja de limpieza del camión', intro: '<p class="sub">Un mes por hoja. Lo que esté registrado en la app sale puesto; el resto, en blanco para rellenar y firmar a mano.</p>', values: { mes: hoy().slice(0, 7), matricula: ult?.matricula || '' }, submit: '🖨 Imprimir',
   fields: [{ k: 'mes', l: 'Mes', t: 'select', req: 1, opts: [-2, -1, 0, 1].map(k => { const d = new Date(+hoy().slice(0, 4), +hoy().slice(5, 7) - 1 + k, 1, 12); const m = localISO(d).slice(0, 7); return [m, `${MESES[+m.slice(5) - 1]} ${m.slice(0, 4)}`]; }) }, { k: 'matricula', l: 'Matrícula' }],
   async onSubmit(v) {
     const doc = pdfDoc('l', 'a4'); if (!doc) throw new Error('PDF no disponible'); const mat = v.matricula.trim().toUpperCase(); const Z = plantilla('camion');
@@ -2062,7 +2074,7 @@ ACT.camionHoja = () => { const ult = ultCamion(); formModal({ title: 'Hoja de li
     doc.setFontSize(7.5); doc.text('Pon OK o MAL en cada zona. ' + Z.map(z => `${z.zona}: ${z.items.join(', ').toLowerCase()}`).join('.  ') + '.', 14, 26, { maxWidth: 269 });
     const n = Z.length; doc.autoTable({ head: [['FECHA', ...Z.map(z => z.zona), 'PRODUCTO', 'OBSERVACIONES', 'NOMBRE', 'FIRMA']], body, startY: 32, theme: 'grid', styles: { fontSize: 8, cellPadding: 1.2, minCellHeight: 7, valign: 'middle', lineColor: [120, 120, 120], lineWidth: 0.15 }, headStyles: { fillColor: [63, 110, 79], fontSize: 7.5 }, columnStyles: { 0: { cellWidth: 22 }, [n + 1]: { cellWidth: 35 }, [n + 3]: { cellWidth: 35 }, [n + 4]: { cellWidth: 38 } }, margin: { left: 14, right: 14 } });
     let y = doc.lastAutoTable.finalY + 4; if (y + 25 > 205) { doc.addPage(); y = 16; } firmasPDF(doc, y, 14, 150);
-    await guardarArchivo(`limpieza_camion_${v.mes}.pdf`, doc.output('blob'));
+    await imprimirPDF(`limpieza_camion_${v.mes}.pdf`, doc.output('blob'));
   } }); };
 
 /* ---------- INFORMES Y COSTES ---------- */
@@ -2290,7 +2302,7 @@ function cantTxt(materialId, q, dec = 3) { const m = D.materiales.get(materialId
 function factorMat(m) { if (!m || !m.unidadCompra || m.unidadCompra === m.unidad) return 1; return factorAuto(m.unidadCompra, m.unidad) || num(m.factorCompra) || 0; }
 /* Los productos de limpieza suelen venir en garrafas de 25 l y se gastan en ml */
 ACT.nuevoProdLimpieza = () => ACT.editMaterial(null, null, { categoria: 'limpieza', unidad: 'ml', unidadCompra: 'garrafa', factorCompra: 25000 });
-ACT.editMaterial = (id, onSaved, preset) => { const x = id ? D.materiales.get(id) : null; formModal({ title: x ? 'Editar ingrediente' : 'Nuevo ingrediente', values: x || preset || {}, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'categoria', l: 'Categoría', t: 'select', opts: CAT_MAT, req: 1 }, { k: 'unidad', l: 'Se gasta en', t: 'select', opts: UNID_USO, req: 1, help: 'La unidad de la receta y de la fabricación.' }, { k: 'unidadCompra', l: 'Se compra en', t: 'select', opts: UNID_COMPRA, ph: '— la misma —', help: 'Si se compra en otra unidad (litros, garrafas, sacos…), al dar de alta un lote la app lo convierte sola.' }, { k: 'factorCompra', l: 'Cada unidad de compra trae…', t: 'number', show: v => v.unidadCompra && v.unidadCompra !== v.unidad && !factorAuto(v.unidadCompra, v.unidad), help: 'En la unidad de gasto. Ej.: una garrafa de 5 l = 5000 ml.' }, { k: 'convTxt', t: 'html', html: v => { const f = factorMat(v); return v.unidadCompra && v.unidadCompra !== v.unidad && f ? `<div class="calcbox">1 ${esc(unidTxt(v.unidadCompra))} = <b>${F.n(f)} ${esc(unidTxt(v.unidad))}</b></div>` : ''; } }, { k: 'stockMin', l: 'Stock mínimo', t: 'number' }, { k: 'dosis', l: 'Dosis habitual por cada 1.000 l de leche', t: 'number', help: 'Ej.: 1 sobre de fermento para 1.000 l. Al fabricar se calcula solo según los litros de la cuba.' }, { k: 'entero', l: 'Se usa en unidades enteras (sobres, botes…): redondear hacia arriba', t: 'check' }, { k: 'gtin', l: 'Código de barras del producto (EAN)', scan: code => gs1(code).gtin || code, help: 'Opcional. Escanéalo una vez y al dar entrada a un lote la app reconocerá el ingrediente sola.' }, { k: 'inactivo', l: 'Inactivo', t: 'check' }], async onSubmit(v) { delete v.convTxt; v.gtin = String(v.gtin || '').trim().replace(/^0+(?=\d{8,})/, ''); if (v.unidadCompra === v.unidad) v.unidadCompra = ''; if (v.unidadCompra && !factorMat(v)) throw new Error('Indica cuánto trae cada unidad de compra'); if (x && (x.unidad !== v.unidad) && [...D.matlotes.values()].some(ml => ml.materialId === id)) { if (!(await confirmar(`Ya hay lotes de ${esc(x.nombre)} dados de alta en ${esc(unidTxt(x.unidad))}. Cambiar la unidad de gasto no cambia lo que ya está en stock: después haz un inventario para cuadrarlo. ¿Seguir?`, 'Seguir'))) throw new Error('No se ha cambiado'); } const mid = id || newId('MT'); await put('materiales', mid, v, 'ingrediente', v.nombre); toast('Guardado'); typeof onSaved === 'function' && onSaved(mid, v); } }); };
+ACT.editMaterial = (id, onSaved, preset) => { const x = id ? D.materiales.get(id) : null; formModal({ title: x ? 'Editar ingrediente' : 'Nuevo ingrediente', values: x || preset || {}, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'categoria', l: 'Categoría', t: 'select', opts: CAT_MAT, req: 1 }, { k: 'unidad', l: 'Se gasta en', t: 'select', opts: UNID_USO, req: 1, help: 'La unidad de la receta y de la fabricación.' }, { k: 'unidadCompra', l: 'Se compra en', t: 'select', opts: UNID_COMPRA, ph: '— la misma —', help: 'Si se compra en otra unidad (litros, garrafas, sacos…), al dar de alta un lote la app lo convierte sola.' }, { k: 'factorCompra', l: 'Cada unidad de compra trae…', t: 'number', show: v => v.unidadCompra && v.unidadCompra !== v.unidad && !factorAuto(v.unidadCompra, v.unidad), help: 'En la unidad de gasto. Ej.: una garrafa de 5 l = 5000 ml.' }, { k: 'convTxt', t: 'html', html: v => { const f = factorMat(v); return v.unidadCompra && v.unidadCompra !== v.unidad && f ? `<div class="calcbox">1 ${esc(unidTxt(v.unidadCompra))} = <b>${F.n(f)} ${esc(unidTxt(v.unidad))}</b></div>` : ''; } }, { k: 'stockMin', l: 'Stock mínimo', t: 'number' }, { k: 'dosis', l: 'Dosis habitual por cada 1.000 l de leche', t: 'number', help: 'Ej.: 1 sobre de fermento para 1.000 l. Al fabricar se calcula solo según los litros de la cuba.' }, { k: 'entero', l: 'Se usa en unidades enteras (sobres, botes…), con un 10 % de margen: de 900 a 1.100 l, uno', t: 'check' }, { k: 'gtin', l: 'Código de barras del producto (EAN)', scan: code => gs1(code).gtin || code, help: 'Opcional. Escanéalo una vez y al dar entrada a un lote la app reconocerá el ingrediente sola.' }, { k: 'inactivo', l: 'Inactivo', t: 'check' }], async onSubmit(v) { delete v.convTxt; v.gtin = String(v.gtin || '').trim().replace(/^0+(?=\d{8,})/, ''); if (v.unidadCompra === v.unidad) v.unidadCompra = ''; if (v.unidadCompra && !factorMat(v)) throw new Error('Indica cuánto trae cada unidad de compra'); if (x && (x.unidad !== v.unidad) && [...D.matlotes.values()].some(ml => ml.materialId === id)) { if (!(await confirmar(`Ya hay lotes de ${esc(x.nombre)} dados de alta en ${esc(unidTxt(x.unidad))}. Cambiar la unidad de gasto no cambia lo que ya está en stock: después haz un inventario para cuadrarlo. ¿Seguir?`, 'Seguir'))) throw new Error('No se ha cambiado'); } const mid = id || newId('MT'); await put('materiales', mid, v, 'ingrediente', v.nombre); toast('Guardado'); typeof onSaved === 'function' && onSaved(mid, v); } }); };
 ACT.altaLoteMaterial = () => formModal({ title: 'Alta de lote de ingrediente existente', intro: '<p class="sub">Para registrar lo que ya tenéis en almacén al empezar a usar la app. Las compras nuevas se registran en Compras.</p>', values: { fecha: hoy() }, fields: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales'), req: 1 }, { k: 'proveedorId', l: 'Proveedor', t: 'select', opts: () => opts('proveedores') }, { k: 'loteProv', l: 'Lote del proveedor', req: 1, scan: code => gs1(code).lote || code }, { k: 'caducidad', l: 'Caducidad', t: 'date' }, { k: 'cantidad', l: 'Cantidad existente (en la unidad de gasto: ml, g, sobres…)', t: 'number', req: 1, min: 0.0001 }, { k: 'precio', l: 'Precio por unidad', t: 'number' }, { k: 'fecha', l: 'Fecha', t: 'date', req: 1 }], async onSubmit(v) { const id = newId('ML'); await put('matlotes', id, { ...v, cantidad: num(v.cantidad), precio: num(v.precio) }, 'lote ingrediente', v.loteProv); await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'mat', tipo: 'entrada', matLoteId: id, materialId: v.materialId, cantidad: num(v.cantidad), nota: 'Inventario inicial' }); toast('Lote dado de alta'); } });
 const editLista = (key, titulo) => () => formModal({ title: titulo, values: { t: (S.data.config.get(key)?.lista || []).join('\n') }, fields: [{ k: 't', l: 'Uno por línea', t: 'textarea', rows: 12 }], async onSubmit(v) { await put('config', key, { lista: v.t.split('\n').map(x => x.trim()).filter(Boolean) }, titulo); toast('Guardado'); } });
 ACT.editOperarios = editLista('operarios', 'Operarios');
@@ -2396,13 +2408,13 @@ ACT.cargarAuditoria = async () => {
 const qrText = (tipo, id) => cfg().appUrl ? `${cfg().appUrl.replace(/#.*$/, '')}#${tipo}-${id}` : `${tipo.toUpperCase()}:${id}`;
 function qrSvg(text, cell = 3) { if (!window.qrcode) return ''; const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag(cell, 2); }
 function pdfQR(doc, text, x, y, size) { if (!window.qrcode) return; const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); const c = size / n; doc.setFillColor(0, 0, 0); for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(x + k * c, y + r * c, c, c, 'F'); }
-const FORMATOS = { 'a4-24': { l: 'A4 · 24 etiquetas (70×37 mm)', w: 70, h: 37, cols: 3, rows: 8, a4: true }, 'a4-14': { l: 'A4 · 14 etiquetas (105×42 mm)', w: 105, h: 42, cols: 2, rows: 7, a4: true }, 'r100x60': { l: 'Rollo 100×60 mm', w: 100, h: 60 }, 'r60x40': { l: 'Rollo 60×40 mm', w: 60, h: 40 }, 'otro': { l: 'Otro tamaño de rollo…' } };
+const FORMATOS = { 'r60x80': { l: 'Rollo 60×80 mm · de pie', w: 60, h: 80 }, 'r80x60': { l: 'Rollo 80×60 mm · tumbada', w: 80, h: 60 }, 'a4-24': { l: 'A4 · 24 etiquetas (70×37 mm)', w: 70, h: 37, cols: 3, rows: 8, a4: true }, 'a4-14': { l: 'A4 · 14 etiquetas (105×42 mm)', w: 105, h: 42, cols: 2, rows: 7, a4: true }, 'r100x60': { l: 'Rollo 100×60 mm', w: 100, h: 60 }, 'r60x40': { l: 'Rollo 60×40 mm', w: 60, h: 40 }, 'otro': { l: 'Otro tamaño de rollo…' } };
 ACT.etiquetasLote = id => {
   const l = D.lotes.get(id); const v = D.variedades.get(l.variedadId) || {}; const st = DV().lotes[id] || { piezas: 0, kg: 0 };
   formModal({
     title: 'Etiquetas del lote ' + id, values: { formato: S.data.config.get('empresa')?.formatoEtiqueta || 'r100x60', copias: st.piezas || l.piezas, peso: st.piezas ? r3(st.kg / st.piezas) : '', tipo: 'pieza' },
     fields: [{ k: 'tipo', l: 'Etiqueta de', t: 'select', opts: [['pieza', 'Pieza / envase'], ['caja', 'Caja']], req: 1 }, { k: 'formato', l: 'Formato', t: 'select', opts: Object.entries(FORMATOS).map(([k, f]) => [k, f.l]), req: 1 }, { k: 'w', l: 'Ancho (mm)', t: 'number', show: x => x.formato === 'otro' }, { k: 'h', l: 'Alto (mm)', t: 'number', show: x => x.formato === 'otro' }, { k: 'copias', l: 'Nº de etiquetas', t: 'number', req: 1, min: 1 }, { k: 'peso', l: 'Peso a imprimir (kg, vacío = en blanco)', t: 'number' }, { k: 'piezasCaja', l: 'Piezas por caja', t: 'number', show: x => x.tipo === 'caja' }],
-    submit: 'Generar PDF',
+    submit: '🖨 Imprimir',
     async onSubmit(o) {
       let fm = FORMATOS[o.formato]; if (o.formato === 'otro') { if (!num(o.w) || !num(o.h)) throw new Error('Indica ancho y alto'); fm = { w: num(o.w), h: num(o.h) }; }
       const doc = fm.a4 ? pdfDoc('p', 'a4') : pdfDoc(fm.w > fm.h ? 'l' : 'p', [fm.w, fm.h]); if (!doc) throw new Error('PDF no disponible');
@@ -2410,8 +2422,8 @@ ACT.etiquetasLote = id => {
       const cad = v.vidaUtil ? F.d(addDays(l.fecha, num(v.vidaUtil))) : '';
       const dib = (x, y, w, h) => {
         const s = Math.min(w / 100, h / 60); const pad = 3 * s; const qs = Math.min(h - 2 * pad, w * 0.32);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(9 * s + 2); doc.text((v.denominacion || v.nombre || '').toUpperCase().slice(0, 40), x + pad, y + pad + 4 * s, { maxWidth: w - qs - 3 * pad });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(6 * s + 1.5); let yy = y + pad + 10 * s;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9 * s + 2); const tit = doc.splitTextToSize((v.denominacion || v.nombre || '').toUpperCase().slice(0, 40), w - qs - 3 * pad); doc.text(tit, x + pad, y + pad + 4 * s);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(6 * s + 1.5); let yy = y + pad + 10 * s + Math.max(0, tit.length - 1) * (9 * s + 2) * 0.41;
         const lines = [v.ingredientesTxt ? 'Ingredientes: ' + v.ingredientesTxt : '', v.conservacion || '', `LOTE: ${id}   Elab.: ${F.d(l.fecha)}`, cad ? `Consumir preferentemente antes de: ${cad}` : '', o.tipo === 'caja' ? `Piezas: ${o.piezasCaja || ''}` : '', num(o.peso) ? `Peso neto: ${F.n(o.peso, 3)} kg` : 'Peso neto: ______ kg', `${c.nombre || ''}${c.rgseaa ? ' · RGSEAA ' + c.rgseaa : ''}`, c.direccion || ''].filter(Boolean);
         for (const t of lines) { const sp = doc.splitTextToSize(t, w - qs - 3 * pad); for (const ln of sp) { if (yy > y + h - pad) break; doc.text(ln, x + pad, yy); yy += 3 * s + 0.6; } }
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9 * s + 2); doc.text(id, x + w - pad - qs / 2, y + h - pad, { align: 'center' });
@@ -2419,7 +2431,7 @@ ACT.etiquetasLote = id => {
       };
       if (fm.a4) { const mx = (210 - fm.cols * fm.w) / 2, my = (297 - fm.rows * fm.h) / 2; for (let i = 0; i < n; i++) { const k = i % (fm.cols * fm.rows); if (i && !k) doc.addPage(); dib(mx + (k % fm.cols) * fm.w, my + Math.floor(k / fm.cols) * fm.h, fm.w, fm.h); } }
       else for (let i = 0; i < n; i++) { if (i) doc.addPage([fm.w, fm.h], fm.w > fm.h ? 'l' : 'p'); dib(0, 0, fm.w, fm.h); }
-      await guardarArchivo(`etiquetas_${id}.pdf`, doc.output('blob'));
+      await imprimirPDF(`etiquetas_${id}.pdf`, doc.output('blob'));
     }
   });
 };
@@ -2429,7 +2441,7 @@ ACT.etiquetaBulto = async id => {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text(doc.splitTextToSize(a.expedicion?.destino || '', 100), 6, 30);
   doc.setFontSize(10); doc.text(`Albarán ${id} · ${F.d(a.fecha)}`, 6, 62); doc.text(`Lotes: ${[...new Set(a.lineas.map(l => l.loteId))].join(', ')}`, 6, 69, { maxWidth: 100 });
   doc.text(`Piezas: ${sum(a.lineas, l => l.piezas)} · ${F.kg(sum(a.lineas, l => l.kg))}`, 6, 82); doc.text('Conservar en refrigeración', 6, 90); pdfQR(doc, qrText('alb', id), 112, 50, 32);
-  await guardarArchivo(`bulto_${id}.pdf`, doc.output('blob'));
+  await imprimirPDF(`bulto_${id}.pdf`, doc.output('blob'));
 };
 async function pdfAlb(id, valorado) {
   const a = D.albaranes.get(id); const c = cfg(); const cli = D.clientes.get(a.clienteId) || {}; const doc = pdfDoc(); if (!doc) return;
@@ -3785,7 +3797,7 @@ ACT.planFabSemana = (arg) => {
     <div class="tscroll"><table class="tbl prevfab"><thead><tr><th>Cuba</th><th>Litros</th><th>Queso</th><th>Fabricamos</th><th>Observaciones</th></tr></thead><tbody>${tabla}</tbody></table></div>
     <datalist id="pfprods">${prods.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
     <label class="pfnota">Notas de la semana<textarea data-pf="notas" rows="2">${val('notas')}</textarea></label>
-    <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-pfpdf>🖨 Generar PDF para imprimir</button></div>`, { wide: true });
+    <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-pfpdf>🖨 Imprimir</button></div>`, { wide: true });
   const leer = () => { const o = {}; m.querySelectorAll('[data-pf]').forEach(i => { if (i.value !== '') o[i.dataset.pf] = i.value; }); return o; };
   m.addEventListener('input', () => prevGuardar(sem, leer()));
   m.addEventListener('click', async e => {
@@ -3801,7 +3813,7 @@ ACT.planFabSemana = (arg) => {
       doc.autoTable({ head: [['CUBA', 'LITROS', 'QUESO', 'FABRICAMOS', 'OBSERVACIONES']], body, startY: 22, theme: 'grid', styles: { fontSize: 8.5, minCellHeight: 5.4, valign: 'middle', lineColor: [120, 120, 120], lineWidth: 0.15 }, headStyles: { fillColor: [63, 110, 79] }, columnStyles: { 0: { cellWidth: 18, halign: 'center' }, 1: { cellWidth: 26, halign: 'right' }, 2: { cellWidth: 70 }, 3: { cellWidth: 60 } }, margin: { left: 12, right: 12 } });
       let y = (doc.lastAutoTable?.finalY || 180) + 6; if (y > 190) { doc.addPage(); y = 15; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('NOTAS', 12, y); doc.setFont('helvetica', 'normal'); doc.rect(12, y + 2, 273, 16); if (o.notas) doc.text(doc.splitTextToSize(o.notas, 268), 14, y + 7);
-      await guardarArchivo(`prevision_fabricacion_${sem}.pdf`, doc.output('blob'));
+      await imprimirPDF(`prevision_fabricacion_${sem}.pdf`, doc.output('blob'));
     }
   });
 };
@@ -4009,7 +4021,7 @@ function leerCodigo({ titulo = 'Escanear código', ayuda = '', etiqueta = false 
 /* ---------- Etiqueta de fabricación (código del lote para arrastrarlo hasta el envasado) ----------
    Formato grande (100×150 / A6): lote, nº de quesos, código de barras y toda la trazabilidad (leche, ingredientes, operarios).
    Formatos pequeños: lote, nº de quesos y código de barras. */
-const FORMATOS_FAB = { 'r100x150': { l: 'Rollo 100×150 mm · grande', w: 100, h: 150, traza: true }, 'a6': { l: 'A6 (105×148 mm) · grande', w: 105, h: 148, traza: true }, 'a4-traza': { l: 'A4 · 4 etiquetas grandes (105×148 mm)', w: 105, h: 148, cols: 2, rows: 2, a4: true, traza: true }, 'r100x60': { l: 'Rollo 100×60 mm · solo lote, quesos y código', w: 100, h: 60 }, 'r60x40': { l: 'Rollo 60×40 mm · solo lote, quesos y código', w: 60, h: 40 }, 'a4-8': { l: 'A4 · 8 etiquetas pequeñas (105×74 mm)', w: 105, h: 74, cols: 2, rows: 4, a4: true } };
+const FORMATOS_FAB = { 'r60x80': { l: 'Rollo 60×80 mm · de pie', w: 60, h: 80 }, 'r80x60': { l: 'Rollo 80×60 mm · tumbada', w: 80, h: 60 }, 'r100x150': { l: 'Rollo 100×150 mm · grande', w: 100, h: 150, traza: true }, 'a6': { l: 'A6 (105×148 mm) · grande', w: 105, h: 148, traza: true }, 'a4-traza': { l: 'A4 · 4 etiquetas grandes (105×148 mm)', w: 105, h: 148, cols: 2, rows: 2, a4: true, traza: true }, 'r100x60': { l: 'Rollo 100×60 mm · solo lote, quesos y código', w: 100, h: 60 }, 'r60x40': { l: 'Rollo 60×40 mm · solo lote, quesos y código', w: 60, h: 40 }, 'a4-8': { l: 'A4 · 8 etiquetas pequeñas (105×74 mm)', w: 105, h: 74, cols: 2, rows: 4, a4: true } };
 /* Datos de trazabilidad de un lote para la etiqueta */
 function datosFab(id) {
   const l = D.lotes.get(id); const v = D.variedades.get(l.variedadId) || {}; const tb = traceBack(id, D) || { recep: [], ingr: [] }; const cu = D.cubas.get(l.cubaId);
@@ -4039,14 +4051,14 @@ ACT.etiquetaFab = arg => {
     intro: `<p class="sub">Para pegar en el carro o la caja del lote. En el envasado se escanea el código y la app sabe qué lote es, sin escribirlo.</p>${dia ? `<p>${ids.length} lotes: ${ids.map(esc).join(', ')}</p>` : fabPreview(ids[0])}`,
     values: { formato: pref, copias: 1 },
     fields: [{ k: 'formato', l: 'Formato', t: 'select', opts: Object.entries(FORMATOS_FAB).map(([k, f]) => [k, f.l]), req: 1 }, { k: 'copias', l: dia ? `Copias de cada lote (${ids.length} lotes)` : 'Nº de copias', t: 'number', req: 1, min: 1 }],
-    submit: '🖨 Generar PDF para imprimir',
+    submit: '🖨 Imprimir',
     async onSubmit(o) {
       const fm = FORMATOS_FAB[o.formato]; const vert = fm.h > fm.w;
       const doc = fm.a4 ? pdfDoc('p', 'a4') : pdfDoc(vert ? 'p' : 'l', [fm.w, fm.h]); if (!doc) throw new Error('PDF no disponible');
       const n = Math.max(1, Math.min(50, Math.round(num(o.copias))));
       const c = cfg();
       const dib = (id, x, y, w, h) => {
-        const d = datosFab(id); const s = Math.min(w / 100, (fm.traza ? h / 150 : h / 60)); const pad = 4 * s;
+        const d = datosFab(id); const pie = !fm.traza && h > w; /* pequeña de pie (60×80): el producto a todo el ancho y los datos debajo del código */ const s = pie ? w / 75 : Math.min(w / 100, (fm.traza ? h / 150 : h / 60)); const pad = 4 * s;
         doc.setDrawColor(0); doc.setLineWidth(0.2);
         // nº de quesos, recuadro a la derecha
         const qw = 30 * s, qh = (fm.traza ? 20 : 17) * s; doc.rect(x + w - pad - qw, y + pad, qw, qh);
@@ -4055,23 +4067,24 @@ ACT.etiquetaFab = arg => {
         // lote y producto
         doc.setFontSize(7 * s + 1); doc.text('LOTE', x + pad, y + pad + 3 * s);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(20 * s + 2); doc.text(id, x + pad, y + pad + 11 * s);
-        doc.setFontSize(10 * s + 1.5); doc.text(doc.splitTextToSize(d.v.nombre || '', w - qw - 3 * pad)[0] || '', x + pad, y + pad + (fm.traza ? 17 : 16) * s);
+        doc.setFontSize((pie ? 13 : 10) * s + 1.5); doc.text(doc.splitTextToSize(d.v.nombre || '', pie ? w - 2 * pad : w - qw - 3 * pad)[0] || '', x + pad, y + pad + (fm.traza ? 17 : pie ? 24 : 16) * s);
         // código de barras
-        const by0 = y + pad + qh + 3 * s; const bh = fm.traza ? 20 * s : Math.max(8, y + h - by0 - pad - 6 * s);
+        const by0 = y + pad + qh + (pie ? 11 : 3) * s; const bh = fm.traza ? 20 * s : pie ? h * 0.3 : Math.max(8, y + h - by0 - pad - 6 * s);
         pdfBarcode(doc, id, x + pad, by0, w - 2 * pad, bh);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7 * s + 1.5);
+        if (pie) { let yy = by0 + bh + 5 * s; for (const ln of d.lineas.flatMap(t => doc.splitTextToSize(t.replace('→', '-').replace(/ {2,}/g, ' '), w - 2 * pad))) { if (yy > y + h - pad / 2) break; doc.text(ln, x + pad, yy); yy += 3.6 * s; } return; }
         if (!fm.traza) { doc.text(`${d.l.formatos ? formatosLoteTxt(d.l) + '  ·  ' : ''}Fab. ${F.d(d.l.fecha)}${d.l.litros ? '  ·  ' + F.n(d.l.litros) + ' l' : ''}`, x + w / 2, Math.min(y + h - pad, by0 + bh + 5 * s), { align: 'center' }); return; }
         let yy = by0 + bh + 6 * s; const lh = 3.4 * s + 0.4; const maxY = y + h - pad - 4 * s; const ancho = w - 2 * pad;
         const escribe = (t, neg) => { doc.setFont('helvetica', neg ? 'bold' : 'normal'); for (const ln of doc.splitTextToSize(t, ancho)) { if (yy > maxY) return false; doc.text(ln, x + pad, yy); yy += lh; } return true; };
         const bloque = (tit, xs) => { if (yy > maxY) return; yy += 1.2 * s; doc.setFontSize(8 * s + 1.5); escribe(tit.toUpperCase(), true); doc.setFontSize(7 * s + 1.3); for (const t of (xs.length ? xs : ['—'])) if (!escribe('• ' + t)) { doc.text('…', x + w - pad, maxY, { align: 'right' }); break; } };
-        doc.setFontSize(7.5 * s + 1.5); for (const t of d.lineas) escribe(t);
+        doc.setFontSize(7.5 * s + 1.5); for (const t of d.lineas) escribe(t.replace('→', '-'));
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6 * s + 1); doc.text(`${c.nombre || ''}${c.rgseaa ? ' · RGSEAA ' + c.rgseaa : ''}`, x + w / 2, y + h - pad, { align: 'center' });
       };
       const todas = ids.flatMap(id => Array(n).fill(id)).slice(0, 400);
       if (fm.a4) { const mx = (210 - fm.cols * fm.w) / 2, my = (297 - fm.rows * fm.h) / 2; todas.forEach((id, i) => { const k = i % (fm.cols * fm.rows); if (i && !k) doc.addPage(); dib(id, mx + (k % fm.cols) * fm.w, my + Math.floor(k / fm.cols) * fm.h, fm.w, fm.h); }); }
       else todas.forEach((id, i) => { if (i) doc.addPage([fm.w, fm.h], vert ? 'p' : 'l'); dib(id, 0, 0, fm.w, fm.h); });
       try { const e = S.data.config.get('empresa') || {}; if (e.formatoFab !== o.formato && S.rol === 'admin') put('config', 'empresa', { ...e, formatoFab: o.formato }, 'formato etiqueta'); } catch { }
-      await guardarArchivo(`fabricacion_${dia || ids[0]}.pdf`, doc.output('blob'));
+      await imprimirPDF(`fabricacion_${dia || ids[0]}.pdf`, doc.output('blob'));
     }
   });
 };
@@ -4137,8 +4150,9 @@ Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail 
 En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel):
 1. Elige la **cuba**, el **producto** y los **operarios** (desplegable).
 2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros.
-3. En **Quesos que han salido** pon cuántos de cada tipo: normales, grandes de 10 kg, pequeños, muestras… Puedes añadir líneas con «Añadir otro». En FRESCO: las cassoletas se cuentan por caja (18 por caja); servifres y barras por unidad.
-4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos para imprimirla.
+3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO: las cassoletas se cuentan por caja (18 por caja); servifres y barras por unidad.
+Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
+4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. En el ordenador sale directamente la ventana para elegir la impresora; en el móvil se abre el PDF.
 **Número de lote**: lo pone la app sola (último dígito del año + día del año + nº de cuba). Si la misma cuba se usa otra vez el mismo día, el lote cambia solo: 01 pasa a 11, y la tercera vez a 21. No se puede repetir un lote.
 Al fabricar **no se ponen kilos**: el lote queda «sin pesar» hasta que se pesa al preparar los pedidos.
 **Corregir**: José y los administradores pueden corregir una fabricación desde la ficha del lote (✏ Corregir fabricación), indicando el motivo. El resto no puede cambiarla.
@@ -4153,7 +4167,7 @@ En **Fabricación → 🧂 Salmueras → + Registro de salmuera**:
 Así, en la ficha de cada lote de queso sale en qué salmuera estuvo y con qué lote de sal y de ácido láctico estaba hecha. Arriba se ven los últimos controles de cada salmuera.
 Los nombres de las salmueras los pone el administrador con **Nombres de las salmueras**.` },
   { id: 'prevision', t: 'Previsión de fabricación de la semana siguiente', p: ['previsión', 'plantilla', 'imprimir', 'semana siguiente', 'organizar'], x: `
-En **Fabricación → 🖨 Previsión semana siguiente** sale una plantilla para organizar lo que se va a elaborar. No se registra nada en la app: rellena lo que quieras (o déjala en blanco para escribir a mano) y genera el PDF para imprimir.` },
+En **Fabricación → 🖨 Previsión semana siguiente** sale una plantilla para organizar lo que se va a elaborar. No se registra nada en la app: rellena lo que quieras (o déjala en blanco para escribir a mano) y pulsa **🖨 Imprimir**.` },
   { id: 'afinados', t: 'Quesos afinados (comprados para madurar)', p: ['afinado', 'afinar', 'comprado', 'compra queso', 'merma', 'madurar'], x: `
 Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Quesos afinados** en el menú.
 1. **+ Entrada de quesos para afinar**: proveedor, producto, lote del proveedor, nº de quesos y **kilos pesados al entrar** (se puede escanear la etiqueta de la báscula). La app crea un lote propio (año + día + A1, A2…), lo mete en la cámara de maduración y saca su etiqueta.
