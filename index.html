@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="c0af1dba04"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="4e5a8d7342"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -3795,6 +3795,8 @@ function gs1(raw) {
   const set = (ai, v) => { v = String(v).replace(/\x1d/g, '').trim(); if (ai === '01' || ai === '02') o.gtin = v; else if (ai === '10') o.lote = v; else if (ai === '17' || ai === '15') o.cad = o.cad || gs1Fecha(v); else if (ai === '11') o.fab = gs1Fecha(v); else if (ai === '21') o.serie = v; else if (/^310\d$/.test(ai)) o.kg = num(v.slice(0, 6)) / Math.pow(10, +ai[3]); else if (ai === '30' || ai === '37') o.piezas = num(v); };
   if (/^\(\d{2,4}\)/.test(s)) { for (const m of s.matchAll(/\((\d{2,4})\)([^(]*)/g)) set(m[1], m[2]); }
   else if (s.includes('\x1d') || /^(01|02)\d{14}(1[0-7]|21|3\d|10)/.test(s)) {
+    // Danisco/Choozit con un lector que se come el separador: tras el lote (10 cifras) van fabricación (11) y caducidad (15 o 17)
+    if (!s.includes('\x1d')) s = s.replace(/^(01\d{14}(?:31\d\d\d{6})?10\d{10})(?=11\d{6}1[57]\d{6})/, '$1\x1d');
     let i = 0;
     while (i < s.length) {
       if (s[i] === '\x1d') { i++; continue; }
@@ -4522,6 +4524,8 @@ function fechasEtiqueta(t) {
   const out = []; const ok = (y, m, d) => y >= 2015 && y <= 2050 && m >= 1 && m <= 12 && (!d || (d >= 1 && d <= 31));
   const add = (i, y, m, d) => { if (ok(y, m, d)) out.push({ i, f: d ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : finMes(y, m) }); };
   let r;
+  // Danisco/Choozit: «31 / DEC - 12 / 2027»
+  const reDan = /\b(\d{1,2})\s*\/\s*[A-Z]{3,4}\s*[-–—]\s*(\d{1,2})\s*\/\s*(20\d\d)\b/g; t = t.replace(reDan, (todo, d, m, y, i) => { add(i, +y, +m, +d); return ' '.repeat(todo.length); });
   const reISO = /\b(20\d\d)[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/g; while ((r = reISO.exec(t))) add(r.index, +r[1], +r[2], +r[3]);
   const reDMY = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})\b/g; while ((r = reDMY.exec(t))) add(r.index, anio4(r[3]), +r[2], +r[1]);
   const reMY = /(?<![\d\/\-.])(\d{1,2})[\/\-.](20\d\d|\d{2})(?![\d\/\-.])/g; while ((r = reMY.exec(t))) if (!out.some(o => Math.abs(o.i - r.index) < 6)) add(r.index, anio4(r[2]), +r[1], 0);
@@ -4534,10 +4538,13 @@ function analizarEtiqueta(texto) {
   const o = { texto: String(texto || '').trim() };
   // Lote: «LOTE: 12345», «LOT 24A17», «L: 2405», «BATCH 77-B», «Nº LOTE …»
   const mL = t.match(/\b(?:N[O°º]?\s*(?:DE\s*)?LOTE|LOTE|LOT(?:E|\.)?|BATCH(?:\s*NO?\.?)?|CHARGE)\s*(?:N[O°º.]*)?\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\/.]{1,24})/) || t.match(/(?:^|\s)L\s*[:.]+\s*([A-Z0-9][A-Z0-9\-\/.]{1,24})/);
-  if (mL && /\d/.test(mL[1])) o.lote = mL[1].replace(/[.\-\/]+$/, '');
+  // Fermentos Danisco/Choozit: el lote son 10 cifras separadas («449 510 8867»); se guarda junto, igual que en el código cuadrado
+  const mD = /\b(4\d\d) ?(\d{3}) ?(\d{4})\b/.exec(t); const dan = mD && /CHOOZIT|DANISCO|\bLYO\b|\bDCU\b|BATCH|\bLOT\b/.test(t);
+  if (dan) o.lote = mD[1] + mD[2] + mD[3];
+  else if (mL && /\d/.test(mL[1])) o.lote = mL[1].replace(/[.\-\/]+$/, '');
   // Caducidad: la fecha que va detrás de CAD / EXP / BEST BEFORE…; si no, la más lejana
   const fs = fechasEtiqueta(t); const hoyS = hoy();
-  const mC = /(CADUCIDAD|CAD\b|F\.?\s*CAD|CONSUMIR PREF|CONSUMIR ANTES|EXP\b|EXPIRY|EXPIRA|BEST BEFORE|BBD|USE BY|VTO|VENCE|VENCIMIENTO|DLUO|DLC|SCAD|MHD)/.exec(t);
+  const mC = /(CADUCIDAD|CAD\b|F\.?\s*CAD|CONSUMIR PREF|CONSUMIR ANTES|EXP\b|EXPIRY|EXPIRA|BEST ?BEFORE|BBD|USE BY|VTO|VENCE|VENCIMIENTO|DLUO|DLC|SCAD|MHD)/.exec(t);
   const tras = mC ? fs.find(f => f.i > mC.index && f.i - mC.index < 60) : null;
   const futuras = fs.filter(f => f.f >= hoyS).sort((a, b) => a.f < b.f ? 1 : -1);
   const c = tras || futuras[0] || null; if (c) o.caducidad = c.f;
