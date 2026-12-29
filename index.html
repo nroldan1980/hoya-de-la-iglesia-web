@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="e445f6952a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="1cb2836563"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -686,16 +686,33 @@ async function guardarArchivo(nombre, data) {
   try { await S.dl.save({ filename: nombre, data }); toast('Archivo preparado: ' + nombre); }
   catch (e) { if (e.code !== 'declined') toast('No se pudo guardar: ' + (e.message || e.code), 'err'); }
 }
-/* Abre directamente la ventana de imprimir del ordenador (solo hay que elegir la impresora). En móvil y tableta, o si el navegador no puede, abre el PDF */
-let marcoImpr = null;
+/* Imprimir sin pasar por un PDF: cada hoja se pone en la propia página con su medida exacta (60×80, A4…) y se abre la impresión.
+   Vale igual en ordenador, tableta y móvil. Si algo falla (p. ej. sin internet la primera vez), queda el archivo de siempre */
+let _impUrls = [];
+function quitaImpresion() { document.getElementById('imprime')?.remove(); document.getElementById('imprime-css')?.remove(); _impUrls.forEach(u => URL.revokeObjectURL(u)); _impUrls = []; }
+async function hojasDePDF(blob) {
+  if (!window.pdfjsLib) await cargarScript(PDFJS_URL);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const doc = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise; const hojas = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const p = await doc.getPage(n); const v = p.getViewport({ scale: 1 }); const w = v.width * 25.4 / 72, h = v.height * 25.4 / 72; // mm
+    const dpi = Math.min(w, h) < 160 ? 406 : 220; const vp = p.getViewport({ scale: dpi / 72 }); // 406 = el doble de una impresora de etiquetas
+    const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+    await p.render({ canvasContext: cx, viewport: vp, intent: 'print' }).promise;
+    hojas.push({ w: r2(w), h: r2(h), url: URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/png'))) });
+  }
+  return hojas;
+}
 async function imprimirPDF(nombre, blob) {
   if (window.__imprimePrueba) return window.__imprimePrueba(nombre, blob);
-  const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
-  if (movil || navigator.pdfViewerEnabled === false) return guardarArchivo(nombre, blob);
-  if (marcoImpr) { URL.revokeObjectURL(marcoImpr.src); marcoImpr.remove(); }
-  const url = URL.createObjectURL(blob); const f = marcoImpr = document.createElement('iframe'); f.title = 'Impresión'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
-  const ok = await new Promise(r => { const t = setTimeout(() => r(false), 10000); f.onload = () => { clearTimeout(t); setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); r(true); } catch { r(false); } }, 300); }; f.src = url; document.body.appendChild(f); });
-  if (!ok) return guardarArchivo(nombre, blob);
+  try {
+    quitaImpresion(); const hs = await hojasDePDF(blob); _impUrls = hs.map(h => h.url); const { w, h } = hs[0];
+    const css = document.createElement('style'); css.id = 'imprime-css';
+    css.textContent = `#imprime{display:none}@page{size:${w}mm ${h}mm;margin:0}@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important}body>*:not(#imprime){display:none!important}#imprime{display:block!important}#imprime div{overflow:hidden;break-after:page;break-inside:avoid}#imprime div:last-child{break-after:auto}#imprime img{display:block;width:100%;height:100%}}`;
+    const d = document.createElement('div'); d.id = 'imprime'; d.innerHTML = hs.map(x => `<div style="width:${x.w}mm;height:${r2(x.h - 0.3)}mm"><img alt="" src="${x.url}"></div>`).join('');
+    document.head.appendChild(css); document.body.appendChild(d); await Promise.all([...d.querySelectorAll('img')].map(i => i.decode().catch(() => { })));
+    window.print();
+  } catch (e) { console.error(e); quitaImpresion(); return guardarArchivo(nombre, blob); }
 }
 function xlsxBlob(sheets) {
   if (!window.XLSX) return null;
@@ -4211,7 +4228,7 @@ En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel
 2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian.
 3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO: las cassoletas se cuentan por caja (18 por caja); servifres y barras por unidad.
 Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
-4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. En el ordenador sale directamente la ventana para elegir la impresora; en el móvil se abre el PDF.
+4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. Sale directamente la ventana de la impresora, sin PDF. Si la etiqueta sale grande o partida, el tamaño de papel de la impresora no es el de la etiqueta: cámbialo en las preferencias de la impresora.
 **Número de lote**: lo pone la app sola (último dígito del año + día del año + nº de cuba). Si la misma cuba se usa otra vez el mismo día, el lote cambia solo: 01 pasa a 11, y la tercera vez a 21. No se puede repetir un lote.
 Al fabricar **no se ponen kilos**: el lote queda «sin pesar» hasta que se pesa al preparar los pedidos.
 **Corregir**: José y los administradores pueden corregir una fabricación desde la ficha del lote (✏ Corregir fabricación), indicando el motivo. El resto no puede cambiarla.
