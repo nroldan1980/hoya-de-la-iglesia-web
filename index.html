@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="4e5a8d7342"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="2149ac5adf"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -4515,7 +4515,7 @@ const OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.
 const MESES_ET = { ENE: 1, JAN: 1, FEB: 2, MAR: 3, ABR: 4, APR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, AUG: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12, DEC: 12 };
 /* Otros nombres con los que salen los ingredientes en las etiquetas */
 const SIN_ET = { cuajo: ['RENNET', 'QUIMOSINA', 'CHYMOSIN', 'CHY', 'CAGLIO', 'PRESURE'], cloruro: ['CALCIUM CHLORIDE', 'CACL2', 'CLORURO DE CALCIO', 'CALCIO'], calcico: ['CALCIUM', 'CALCIO', 'CACL2'], lactico: ['LACTIC', 'E270', 'E-270'], acido: ['ACID', 'ACIDO'], sal: ['SALT', 'NACL', 'SODIUM CHLORIDE', 'CLORURO SODICO', 'CLORURO DE SODIO'], fermento: ['CULTURE', 'CULTIVO', 'STARTER', 'FERMENT'] };
-const PAL_COMUNES = new Set('LOTE LOT BATCH CADUCIDAD CONSUMIR PREFERENTEMENTE ANTES FECHA PRODUCTO INGREDIENTES CONSERVAR LUGAR FRESCO SECO TEMPERATURA ENTRE CONTENIDO NETO PESO VOLUMEN LITROS LITRO USO ALIMENTARIO INDUSTRIAL MANTENER ALCANCE NINOS PELIGRO ATENCION CONTIENE FABRICADO ENVASADO SPAIN ESPANA EXPIRY BEFORE BEST DATE PRODUCTION STORE KEEP WITH FROM THE AND PARA CON POR DEL LAS LOS UNA'.split(' '));
+const PAL_COMUNES = new Set('LOTE LOT BATCH CADUCIDAD CONSUMIR PREFERENTEMENTE ANTES FECHA PRODUCTO INGREDIENTES CONSERVAR LUGAR FRESCO SECO TEMPERATURA ENTRE CONTENIDO NETO PESO VOLUMEN LITROS LITRO USO ALIMENTARIO INDUSTRIAL MANTENER ALCANCE NINOS PELIGRO ATENCION CONTIENE FABRICADO ENVASADO SPAIN ESPANA EXPIRY BEFORE BEST DATE PRODUCTION STORE KEEP WITH FROM THE AND PARA CON POR DEL LAS LOS UNA DOSIFICACION RECOMENDADA ELABORACION QUESOS QUESO LECHE PASTERIZADA PASTERIZAR PASTEURIZADA MEZCLAR DURANTE MINUTO CONSERVACION AMBIENTE ENVASE CERRADO DEVOLVER RESTOS STOCK CONSULTAR FICHA TECNICA KILOGRAMOS DURACION MINIMA DESTINADO ALIMENTACION VENTA MENOR COADYUVANTE TECNOLOGICO ADITIVO LIQUIDO'.split(' '));
 const sinAcET = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const finMes = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 const anio4 = y => { y = +y; return y < 100 ? 2000 + y : y; };
@@ -4542,21 +4542,26 @@ function analizarEtiqueta(texto) {
   const mD = /\b(4\d\d) ?(\d{3}) ?(\d{4})\b/.exec(t); const dan = mD && /CHOOZIT|DANISCO|\bLYO\b|\bDCU\b|BATCH|\bLOT\b/.test(t);
   if (dan) o.lote = mD[1] + mD[2] + mD[3];
   else if (mL && /\d/.test(mL[1])) o.lote = mL[1].replace(/[.\-\/]+$/, '');
+  // Si no se ha leído la palabra «Lote»: un número de 7 a 10 cifras solo en su línea
+  if (!o.lote) { const sola = t.split('\n').map(l => l.trim()).filter(l => /^\d{7,10}$/.test(l)); if (sola.length === 1) o.lote = sola[0]; }
   // Caducidad: la fecha que va detrás de CAD / EXP / BEST BEFORE…; si no, la más lejana
   const fs = fechasEtiqueta(t); const hoyS = hoy();
-  const mC = /(CADUCIDAD|CAD\b|F\.?\s*CAD|CONSUMIR PREF|CONSUMIR ANTES|EXP\b|EXPIRY|EXPIRA|BEST ?BEFORE|BBD|USE BY|VTO|VENCE|VENCIMIENTO|DLUO|DLC|SCAD|MHD)/.exec(t);
+  const mC = /(CADUCIDAD|CAD\b|F\.?\s*CAD|CONSUMIR PREF|CONSUMIR ANTES|EXP\b|EXPIRY|EXPIRA|BEST ?BEFORE|BBD|USE BY|VTO|VENCE|VENCIMIENTO|DLUO|DLC|SCAD|MHD|DURACION\s+MINIMA)/.exec(t);
   const tras = mC ? fs.find(f => f.i > mC.index && f.i - mC.index < 60) : null;
   const futuras = fs.filter(f => f.f >= hoyS).sort((a, b) => a.f < b.f ? 1 : -1);
   const c = tras || futuras[0] || null; if (c) o.caducidad = c.f;
   if (o.lote && fs.some(f => t.slice(f.i, f.i + o.lote.length) === o.lote)) delete o.lote; // el «lote» era una fecha
   // Ingrediente: el que más palabras de su nombre (o de las que ya aprendió) aparezcan
   const pal = new Set(t.split(/[^A-Z0-9]+/).filter(Boolean)); const tiene = w => w.includes(' ') ? t.includes(w) : pal.has(w);
-  let best = null;
+  let best = null; const deProv = new Set([...D.proveedores.values()].flatMap(p => sinAcET([p.nombre, p.direccion, p.poblacion, p.provincia, p.email].filter(Boolean).join(' ')).split(/[^A-Z0-9]+/)));
+  const repetidas = (w, id) => [...D.materiales.values()].some(x => x.id !== id && (x.palabrasEtiqueta || []).includes(w));
   for (const m of D.materiales.values()) {
     if (m.inactivo) continue;
     const ws = sinAcET(m.nombre).split(/[^A-Z0-9]+/).filter(w => w.length >= 3 && !['DEL', 'LAS', 'LOS', 'PARA', 'CON'].includes(w));
     let s = 0; for (const w of ws) { if (tiene(w)) s += 2; else if ((SIN_ET[w.toLowerCase()] || []).some(tiene)) s += 1.5; }
-    for (const w of m.palabrasEtiqueta || []) if (tiene(w)) s += 1;
+    // Lo aprendido de otras etiquetas solo desempata: la dirección o la marca del proveedor salen en todos sus productos. Manda el nombre
+    if (!s && /\b(CUAJO|CLORURO|LACTICO|FERMENTO|LISOZIMA|SAL)\b/.test(t)) continue; // la etiqueta dice qué es y no es este
+    s += Math.min(1, (m.palabrasEtiqueta || []).filter(w => tiene(w) && !deProv.has(w) && !repetidas(w, m.id)).length * 0.25);
     if (m.gtin && t.replace(/\D/g, '').includes(String(m.gtin))) s += 5;
     if (s > 0 && (!best || s > best.s)) best = { s, id: m.id };
   }
@@ -4564,8 +4569,12 @@ function analizarEtiqueta(texto) {
   // Proveedor
   for (const p of D.proveedores.values()) { if ((p.tipos || []).every(x => x === 'leche')) continue; const ws = sinAcET(p.nombre).split(/[^A-Z0-9]+/).filter(w => w.length >= 4 && !['SOCIEDAD', 'LIMITADA', 'ANONIMA'].includes(w)); if (ws.length && ws.some(tiene)) { o.proveedorId = p.id; break; } }
   // Tamaño del envase: «5 L», «25 LITROS», «1000 ML», «25 KG»
-  const mV = t.match(/\b(\d{1,4}(?:[.,]\d{1,3})?)\s*(LITROS?|LTS?|L|ML|CC|KG|KILOS?|G|GR)\b/);
+  // Primero el «Contenido»: en la dosis también salen litros («1 litro por cada 4.000»)
+  const mV = t.match(/CONTENIDO(?:\s+NETO)?\s*[:.]?\s*(\d{1,4}(?:[.,]\d{1,3})?)\s*(LITROS?|LTS?|L|ML|CC|KILOGRAMOS?|KG|KILOS?|GRAMOS?|G|GR)\b/) || t.match(/\b(\d{1,4}(?:[.,]\d{1,3})?)\s*(LITROS?|LTS?|L|ML|CC|KG|KILOS?|G|GR)\b/);
   if (mV) { const n = num(mV[1].replace(',', '.')); const u = mV[2]; const ml = /^L/.test(u) ? n * 1000 : /ML|CC/.test(u) ? n : 0; const g = /^K/.test(u) ? n * 1000 : /^G/.test(u) ? n : 0; if (n > 0) o.envase = ml ? { ml, txt: `${F.n(n)} ${/^L/.test(u) ? 'l' : 'ml'}` } : { g, txt: `${F.n(n)} ${/^K/.test(u) ? 'kg' : 'g'}` }; }
+  // El cloruro cálcico líquido viene en kilos y se gasta en ml (1 l pesa unos 1,3 kg): 6,5 kg = garrafa de 5 l
+  const mat = D.materiales.get(o.materialId);
+  if (o.envase?.g >= 1000 && mat && ['ml', 'l'].includes(mat.unidad) && /CLORURO CALCICO|CLORURO DE CALCIO/.test(sinAcET(mat.nombre))) { const ml = Math.round(o.envase.g / 1.3 / 500) * 500; o.envase = { ml, txt: `${o.envase.txt} (unos ${F.n(ml / 1000, 1)} l)` }; }
   return o;
 }
 /* Unidad de entrada que cuadra con el tamaño leído (p. ej. «garrafas de 5 l») */
@@ -4578,7 +4587,9 @@ function udDeEnvase(m, env) {
 /* Palabras propias de la etiqueta para reconocer el ingrediente la próxima vez */
 function palabrasDistintivas(texto, o) {
   const fuera = new Set([o.lote].filter(Boolean).map(sinAcET));
-  return [...new Set(sinAcET(texto).split(/[^A-Z]+/).filter(w => w.length >= 5 && !PAL_COMUNES.has(w) && !fuera.has(w)))].slice(0, 8);
+  // Fuera las líneas de dirección, teléfono, correo y web del proveedor
+  const sinDir = sinAcET(texto).split('\n').filter(l => !/@|WWW|\.COM|\.ES\b|TELEF|\bTEL\b|\bC\/|\bCALLE\b|\b\d{5}\b|LABORATORIO/.test(l)).join('\n');
+  return [...new Set(sinDir.split(/[^A-Z]+/).filter(w => w.length >= 5 && !PAL_COMUNES.has(w) && !fuera.has(w)))].slice(0, 8);
 }
 /* Prepara la foto para leer mejor: tamaño medio, en gris y con más contraste */
 function fotoParaOCR(img) {
