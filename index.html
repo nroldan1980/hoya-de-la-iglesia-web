@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="a170def72a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="e445f6952a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -1910,21 +1910,21 @@ function loteProvLeido(row, c) {
 }
 ACT.nuevaCompra = (_id, pre) => {
   formModal({
-    title: 'Entrada de lotes (fermentos, cuajo, sal, envases…)', intro: `<p class="sub">Cuando llega un pedido (p. ej. de Arroyo), apunta cada producto con el <b>lote</b> que trae, su caducidad y cuántos han llegado (p. ej. 50 sobres). Al fabricar, la app elige este lote y calcula cuántos sobres echar.</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px"><button type="button" class="btn primary" data-etiqueta>📷 Leer etiqueta sin código</button><button type="button" class="btn" data-nuevo="prov">+ Proveedor que no está en la lista</button><button type="button" class="btn" data-nuevo="mat">+ Ingrediente que no está en la lista</button></div>`, values: { fecha: hoy(), proveedorId: pre?.proveedorId || '', lineas: pre?.lineas || [{}] },
+    title: 'Entrada de lotes (fermentos, cuajo, sal, envases…)', intro: `<p class="sub">Cuando llega un pedido (p. ej. de Arroyo), haz una foto a la etiqueta de cada producto. La ficha se rellena sola con lo que lea y tú completas lo que falte.</p>${fotoBotones('📷 Foto a la etiqueta')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px"><button type="button" class="btn" data-nuevo="prov">+ Proveedor que no está en la lista</button><button type="button" class="btn" data-nuevo="mat">+ Ingrediente que no está en la lista</button></div>`, values: { fecha: hoy(), proveedorId: pre?.proveedorId || '', lineas: pre?.lineas || [{}] },
     onInput(v, form) {
       if (form.dataset.wired) return; form.dataset.wired = 1;
       const dlg = form.closest('.modal') || form.parentElement;
       const esperar = async (col, id) => { for (let i = 0; i < 40 && !D[col].has(id); i++) await sleep(50); };
-      dlg.querySelector('[data-etiqueta]')?.addEventListener('click', () => etiquetaACompra(form));
+      conectaFoto(dlg, (o, aviso) => etiquetaACompra(form, o, aviso));
       dlg.querySelector('[data-nuevo=prov]')?.addEventListener('click', () => ACT.editProveedor(null, async (pid, pv) => {
         await esperar('proveedores', pid); const sel = form.querySelector('[data-k=proveedorId]');
         if (sel && !(pv.tipos || []).every(x => x === 'leche')) { if (![...sel.options].some(o => o.value === pid)) sel.add(new Option(pv.nombre, pid)); sel.value = pid; sel.dispatchEvent(new Event('change', { bubbles: true })); }
       }, { tipos: ['fermentos'] }));
-      dlg.querySelector('[data-nuevo=mat]')?.addEventListener('click', () => ACT.editMaterial(null, async mid => {
+      dlg.querySelector('[data-nuevo=mat]')?.addEventListener('click', () => { form.dispatchEvent(new Event('change')); const r0 = (v.lineas || []).find(r => !r.materialId) || {}; ACT.editMaterial(null, async mid => {
         await esperar('materiales', mid); form.dispatchEvent(new CustomEvent('redraw', { detail: 'lineas' }));
         const sels = [...form.querySelectorAll('[data-k=lineas] [data-c=materialId]')]; const s = sels.find(x => !x.value);
         if (s) { s.value = mid; s.dispatchEvent(new Event('change', { bubbles: true })); } else toast('Ingrediente creado: añade una línea y elígelo');
-      }, { categoria: 'fermento', unidad: 'ud', dosis: 1, entero: true }));
+      }, { ...(r0._nombre ? { nombre: r0._nombre } : {}), ...(r0._gtin ? { gtin: r0._gtin } : {}), categoria: 'fermento', unidad: 'ud', dosis: 1, entero: true }); });
     },
     fields: [{ k: 'proveedorId', l: 'Proveedor', t: 'select', opts: () => opts('proveedores', p => (p.tipos || []).some(t => t !== 'leche')), req: 1 }, { k: 'fecha', l: 'Fecha de entrada', t: 'date', req: 1 },
     { k: 'lineas', l: 'Lotes recibidos', t: 'lines', add: 'Añadir otro ingrediente', cols: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', () => true, m => `${m.nombre} (${m.unidad})`), req: 1 }, { k: 'loteProv', l: 'Lote', req: 1, scan: true, scanAyuda: 'Escanea el código del envase o de la caja: si es un código GS1 rellena también la caducidad y el ingrediente.' }, { k: 'caducidad', l: 'Caducidad', t: 'date' }, { k: 'cantidad', l: 'Cantidad que llega', t: 'number', req: 1, w: '90px' }, { k: 'ud', l: 'En', t: 'select', w: '150px', opts: row => unidadesEntrada(D.materiales.get(row.materialId)).map(x => [x[0], x[1]]) }, { k: 'conv', l: 'Entra en stock', t: 'calc', f: r => { const m = D.materiales.get(r.materialId); if (!m) return ''; const f = factorEntrada(m, r.ud); return num(r.cantidad) ? `<b>${cantTxt(m.id, num(r.cantidad) * f)}</b>` : `<span class="sub">se gasta en ${esc(unidTxt(m.unidad))}</span>`; } }, ...(S.verPrecios ? [{ k: 'precio', l: '€ por unidad (la de «En») 🔒', t: 'number', w: '90px' }] : [])], onRow: loteProvLeido }],
@@ -1936,6 +1936,7 @@ ACT.nuevaCompra = (_id, pre) => {
         const m = D.materiales.get(l.materialId); const us = unidadesEntrada(m); const ud = us.some(x => x[0] === l.ud) ? l.ud : us[0]?.[0]; const f = factorEntrada(m, ud); if (!f) throw new Error(`${m.nombre}: falta indicar cuánto trae cada unidad de compra (Configuración → Ingredientes)`); const fc = factorMat(m);
         const cant = r3(num(l.cantidad) * f);
         if (l._gtin && !m.gtin && !matPorGtin(l._gtin)) try { await put('materiales', m.id, { ...m, gtin: l._gtin }, 'código de barras', l._gtin); } catch { }
+        if (l._pal?.length) { await sleep(30); await aprendeEtiqueta(l); }
         await put('matlotes', mlId, { materialId: l.materialId, proveedorId: v.proveedorId, loteProv: l.loteProv, caducidad: l.caducidad, cantidad: cant, precio: f ? num(l.precio) / f : 0, ...(ud === 'compra' && fc !== 1 ? { cantidadCompra: num(l.cantidad), unidadCompra: m.unidadCompra, precioCompra: num(l.precio) } : ud === 'l' || ud === 'kg' ? { cantidadCompra: num(l.cantidad), unidadCompra: ud, precioCompra: num(l.precio) } : /^g\d+$/.test(ud || '') ? { cantidadCompra: num(l.cantidad), unidadCompra: 'garrafa', tamCompra: f, precioCompra: num(l.precio) } : {}), fecha: v.fecha }, 'lote ingrediente', l.loteProv);
         await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'mat', tipo: 'entrada', matLoteId: mlId, materialId: l.materialId, cantidad: cant, ref: { col: 'matlotes', id: mlId } });
       }
@@ -2324,7 +2325,15 @@ function cantTxt(materialId, q, dec = 3) { const m = D.materiales.get(materialId
 function factorMat(m) { if (!m || !m.unidadCompra || m.unidadCompra === m.unidad) return 1; return factorAuto(m.unidadCompra, m.unidad) || num(m.factorCompra) || 0; }
 /* Los productos de limpieza suelen venir en garrafas de 25 l y se gastan en ml */
 ACT.nuevoProdLimpieza = () => ACT.editMaterial(null, null, { categoria: 'limpieza', unidad: 'ml', unidadCompra: 'garrafa', factorCompra: 25000 });
-ACT.editMaterial = (id, onSaved, preset) => { const x = id ? D.materiales.get(id) : null; formModal({ title: x ? 'Editar ingrediente' : 'Nuevo ingrediente', values: x || preset || {}, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'categoria', l: 'Categoría', t: 'select', opts: CAT_MAT, req: 1 }, { k: 'unidad', l: 'Se gasta en', t: 'select', opts: UNID_USO, req: 1, help: 'La unidad de la receta y de la fabricación.' }, { k: 'unidadCompra', l: 'Se compra en', t: 'select', opts: UNID_COMPRA, ph: '— la misma —', help: 'Si se compra en otra unidad (litros, garrafas, sacos…), al dar de alta un lote la app lo convierte sola.' }, { k: 'factorCompra', l: 'Cada unidad de compra trae…', t: 'number', show: v => v.unidadCompra && v.unidadCompra !== v.unidad && !factorAuto(v.unidadCompra, v.unidad), help: 'En la unidad de gasto. Ej.: una garrafa de 5 l = 5000 ml.' }, { k: 'convTxt', t: 'html', html: v => { const f = factorMat(v); return v.unidadCompra && v.unidadCompra !== v.unidad && f ? `<div class="calcbox">1 ${esc(unidTxt(v.unidadCompra))} = <b>${F.n(f)} ${esc(unidTxt(v.unidad))}</b></div>` : ''; } }, { k: 'stockMin', l: 'Stock mínimo', t: 'number' }, { k: 'dosis', l: 'Dosis habitual por cada 1.000 l de leche', t: 'number', help: 'Ej.: 1 sobre de fermento para 1.000 l. Al fabricar se calcula solo según los litros de la cuba.' }, { k: 'entero', l: 'Se usa en unidades enteras (sobres, botes…), con un 10 % de margen: de 900 a 1.100 l, uno', t: 'check' }, { k: 'gtin', l: 'Código de barras del producto (EAN)', scan: code => gs1(code).gtin || code, help: 'Opcional. Escanéalo una vez y al dar entrada a un lote la app reconocerá el ingrediente sola.' }, { k: 'inactivo', l: 'Inactivo', t: 'check' }], async onSubmit(v) { delete v.convTxt; v.gtin = String(v.gtin || '').trim().replace(/^0+(?=\d{8,})/, ''); if (v.unidadCompra === v.unidad) v.unidadCompra = ''; if (v.unidadCompra && !factorMat(v)) throw new Error('Indica cuánto trae cada unidad de compra'); if (x && (x.unidad !== v.unidad) && [...D.matlotes.values()].some(ml => ml.materialId === id)) { if (!(await confirmar(`Ya hay lotes de ${esc(x.nombre)} dados de alta en ${esc(unidTxt(x.unidad))}. Cambiar la unidad de gasto no cambia lo que ya está en stock: después haz un inventario para cuadrarlo. ¿Seguir?`, 'Seguir'))) throw new Error('No se ha cambiado'); } const mid = id || newId('MT'); await put('materiales', mid, v, 'ingrediente', v.nombre); toast('Guardado'); typeof onSaved === 'function' && onSaved(mid, v); } }); };
+ACT.editMaterial = (id, onSaved, preset) => { const x = id ? D.materiales.get(id) : null; formModal({ title: x ? 'Editar ingrediente' : 'Nuevo ingrediente', values: x || preset || {}, intro: x ? '' : fotoBotones('📷 Foto a la etiqueta'),
+  onInput(v, form) {
+    if (x || form.dataset.wired) return; form.dataset.wired = 1;
+    conectaFoto(form.closest('.modal') || form.parentElement, (o, aviso) => {
+      const ya = D.materiales.get(o.materialId), nom = nombreEtiqueta(o.texto); const pon = { ...(nom ? { nombre: nom } : {}), ...(o.gtin ? { gtin: o.gtin } : {}) };
+      if (ya) return aviso(`Parece «${ya.nombre}», que ya está en la app: no lo crees otra vez. Su lote se mete en Entrada de lotes.`, true);
+      form.dispatchEvent(new CustomEvent('rellenar', { detail: { values: pon } })); aviso(nom ? 'He puesto el nombre. Repásalo y completa el resto.' : 'No he sacado el nombre: escríbelo tú.', !nom);
+    });
+  }, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'categoria', l: 'Categoría', t: 'select', opts: CAT_MAT, req: 1 }, { k: 'unidad', l: 'Se gasta en', t: 'select', opts: UNID_USO, req: 1, help: 'La unidad de la receta y de la fabricación.' }, { k: 'unidadCompra', l: 'Se compra en', t: 'select', opts: UNID_COMPRA, ph: '— la misma —', help: 'Si se compra en otra unidad (litros, garrafas, sacos…), al dar de alta un lote la app lo convierte sola.' }, { k: 'factorCompra', l: 'Cada unidad de compra trae…', t: 'number', show: v => v.unidadCompra && v.unidadCompra !== v.unidad && !factorAuto(v.unidadCompra, v.unidad), help: 'En la unidad de gasto. Ej.: una garrafa de 5 l = 5000 ml.' }, { k: 'convTxt', t: 'html', html: v => { const f = factorMat(v); return v.unidadCompra && v.unidadCompra !== v.unidad && f ? `<div class="calcbox">1 ${esc(unidTxt(v.unidadCompra))} = <b>${F.n(f)} ${esc(unidTxt(v.unidad))}</b></div>` : ''; } }, { k: 'stockMin', l: 'Stock mínimo', t: 'number' }, { k: 'dosis', l: 'Dosis habitual por cada 1.000 l de leche', t: 'number', help: 'Ej.: 1 sobre de fermento para 1.000 l. Al fabricar se calcula solo según los litros de la cuba.' }, { k: 'entero', l: 'Se usa en unidades enteras (sobres, botes…), con un 10 % de margen: de 900 a 1.100 l, uno', t: 'check' }, { k: 'gtin', l: 'Código de barras del producto (EAN)', scan: code => gs1(code).gtin || code, help: 'Opcional. Escanéalo una vez y al dar entrada a un lote la app reconocerá el ingrediente sola.' }, { k: 'inactivo', l: 'Inactivo', t: 'check' }], async onSubmit(v) { delete v.convTxt; v.gtin = String(v.gtin || '').trim().replace(/^0+(?=\d{8,})/, ''); if (v.unidadCompra === v.unidad) v.unidadCompra = ''; if (v.unidadCompra && !factorMat(v)) throw new Error('Indica cuánto trae cada unidad de compra'); if (x && (x.unidad !== v.unidad) && [...D.matlotes.values()].some(ml => ml.materialId === id)) { if (!(await confirmar(`Ya hay lotes de ${esc(x.nombre)} dados de alta en ${esc(unidTxt(x.unidad))}. Cambiar la unidad de gasto no cambia lo que ya está en stock: después haz un inventario para cuadrarlo. ¿Seguir?`, 'Seguir'))) throw new Error('No se ha cambiado'); } const mid = id || newId('MT'); await put('materiales', mid, v, 'ingrediente', v.nombre); toast('Guardado'); typeof onSaved === 'function' && onSaved(mid, v); } }); };
 /* Dos fichas del mismo ingrediente (p. ej. «Geotricum» y «GEO 17»): los lotes, el stock y las recetas pasan a una y la otra se guarda como inactiva */
 const mismaUnidad = (a, b) => a === b || ['ud', 'dosis'].includes(a) && ['ud', 'dosis'].includes(b);
 async function unirMateriales(quedaId, sobraId) {
@@ -4294,7 +4303,7 @@ Con el móvil se puede hacer una foto del código, pero la cámara en directo no
 En **Proveedores y lotes → 📦 Entrada de ingredientes** apuntas lo que llega con su lote de proveedor y caducidad. Si escaneas la etiqueta, la app rellena el lote y aprende el código del producto para la próxima vez.
 **Ingrediente repetido** (el mismo con dos nombres): **Configuración → Ingredientes → 🔗 Unir dos que son el mismo**. Se juntan los lotes, el stock y las recetas.
 **Sobres de fermento**: si el cuadrado está arrugado o roto, la app lee el lote y la caducidad del texto del sobre. Si lees la etiqueta de la **caja**, entran todos los sobres que trae (p. ej. 50).
-**Productos sin código de barras** (cuajo, cloruro cálcico, ácido láctico…): pulsa **📷 Leer etiqueta sin código** y haz una foto a la etiqueta. La app lee el texto y saca el ingrediente, el lote, la caducidad y el tamaño (5 l, 25 l…). Antes de añadirlo te lo enseña para que lo revises y corrijas. Cada vez que lo confirmas aprende cómo se llama ese producto en su etiqueta. Foto de cerca, recta y con luz; la primera vez tarda un poco más porque prepara el lector.
+**Foto a la etiqueta**: en la entrada pulsa **📷 Foto a la etiqueta**. La app lee el ingrediente, el lote, la caducidad y el tamaño, los pone en la ficha y te dice lo que falta (por ejemplo, cuántos llegan). Complétalo y guarda. Para meter otro producto, otra foto. Si el producto no está en la lista, pulsa **+ Ingrediente que no está en la lista**: el nombre sale ya puesto. Al guardar, la app aprende esa etiqueta. Foto de cerca, recta y con luz; la primera vez tarda un poco más porque prepara el lector.
 Al dar entrada eliges en qué viene: por ejemplo el cuajo y el cloruro cálcico llegan en **garrafas de 5 l**, pero se gastan en ml (= cc). Puedes apuntar 3 garrafas o 15 litros: la app lo pasa sola a ml. En el stock verás las dos cosas, por ejemplo **20.000 ml (= 20 l = 4 garrafas de 5 l)**: es lo mismo dicho de tres formas, está bien.
 Para corregir lo que queda, usa **Ajuste de inventario de ingrediente** y elige en qué lo has contado (garrafas, litros o ml). Si un producto llega en otro tamaño de garrafa (5 l o 25 l), elígelo en la columna «En».
 Al fabricar se descuentan de estos lotes, así queda la trazabilidad de cada ingrediente. La sal y el ácido láctico se descuentan en las salmueras.` },
@@ -4781,53 +4790,40 @@ async function leerEtiquetaFoto(file, aviso) {
   if (g.lote) o.lote = g.lote; if (g.cad) o.caducidad = g.cad; if (g.gtin) o.gtin = g.gtin; if (g.lote) o.piezas = g.piezas || o.piezas || 0; if (mat) o.materialId = mat.id;
   return o.texto.trim() || o.lote ? o : null;
 }
-/* Ventana para hacer la foto y leerla. Devuelve lo analizado o null */
-function leerEtiqueta() {
-  return new Promise(res => {
-    let fin = false;
-    const m = modal(`<h3>📷 Leer la etiqueta</h3><p class="sub">Para los productos que no traen código de barras (cuajo, cloruro cálcico, ácido láctico…). Haz la foto de cerca, recta, con buena luz y que se vea el lote y la caducidad.</p>
-      <div class="lfoto"><label class="btn big primary">📷 Hacer foto a la etiqueta<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn">🖼 Elegir una foto<input type="file" accept="image/*" hidden></label></div>
-      <p class="lmsg sub" aria-live="polite"></p>`, { onClose: () => { if (!fin) res(null); } });
-    const msg = m.querySelector('.lmsg'); const aviso = t => { msg.textContent = t; };
-    m.querySelectorAll('input[type=file]').forEach(inp => inp.addEventListener('change', async () => {
-      const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
-      m.querySelectorAll('.lfoto .btn').forEach(b => { b.style.opacity = .5; b.style.pointerEvents = 'none'; });
-      try {
-        const o = await leerEtiquetaFoto(f, aviso);
-        if (!o) { aviso('No se ha leído ningún texto. Prueba otra foto más cerca y con más luz.'); return; }
-        fin = true; m.close(); res(o);
-      } catch (e) { console.error(e); aviso('No se ha podido leer (¿sin internet la primera vez?). Prueba otra vez o escríbelo a mano.'); }
-      finally { m.querySelectorAll('.lfoto .btn').forEach(b => { b.style.opacity = ''; b.style.pointerEvents = ''; }); }
-    }));
-  });
+/* Botones de foto para poner dentro de una ficha: un toque y se abre la cámara */
+const fotoBotones = txt => `<div class="lfoto"><label class="btn big primary">${esc(txt)}<input type="file" accept="image/*" capture="environment" data-fotoet hidden></label><label class="btn">🖼 Elegir una foto<input type="file" accept="image/*" data-fotoet hidden></label></div><p class="lmsg sub" aria-live="polite"></p>`;
+function conectaFoto(dlg, hecho) {
+  const msg = dlg.querySelector('.lmsg'); const aviso = (t, mal) => { msg.textContent = t; msg.classList.toggle('err', !!mal); };
+  const bots = [...dlg.querySelectorAll('.lfoto .btn')];
+  dlg.querySelectorAll('[data-fotoet]').forEach(inp => inp.addEventListener('change', async e => {
+    e.stopPropagation(); const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+    bots.forEach(b => { b.style.opacity = .5; b.style.pointerEvents = 'none'; });
+    try { const o = await leerEtiquetaFoto(f, t => aviso(t)); if (!document.body.contains(dlg)) return; if (!o) aviso('No se ha leído nada. Haz otra foto más cerca, recta y con más luz, o escríbelo a mano.', true); else await hecho(o, aviso); }
+    catch (x) { console.error(x); aviso('No se ha podido leer (¿sin internet la primera vez?). Prueba otra vez o escríbelo a mano.', true); }
+    finally { bots.forEach(b => { b.style.opacity = ''; b.style.pointerEvents = ''; }); }
+  }));
 }
-/* Desde «Entrada de lotes»: foto → revisar lo leído → se añade como una línea */
-async function etiquetaACompra(form) {
-  const o = await leerEtiqueta(); if (!o || !document.body.contains(form)) return;
-  const provSel = form.querySelector('[data-k=proveedorId]');
-  const vals = { materialId: o.materialId || '', proveedorId: (provSel && !provSel.value && o.proveedorId) || '', loteProv: o.lote || '', caducidad: o.caducidad || '', cantidad: 1, ud: udDeEnvase(D.materiales.get(o.materialId), o.envase) };
-  const pz = piezasEntrada(D.materiales.get(o.materialId), o.piezas); if (pz) Object.assign(vals, pz);
-  const leido = [o.materialId ? '' : 'el ingrediente', o.lote ? '' : 'el lote', o.caducidad ? '' : 'la caducidad'].filter(Boolean);
-  formModal({
-    title: 'Revisa lo leído de la etiqueta', values: vals,
-    intro: `<p class="sub">${leido.length ? `No he encontrado ${leido.join(', ').replace(/, ([^,]*)$/, ' ni $1')}: complétalo tú. ` : ''}Comprueba que todo está bien antes de añadirlo.${o.envase ? ` En la etiqueta pone <b>${esc(o.envase.txt)}</b>.` : ''}${pz ? ` Es una <b>caja de ${F.n(o.piezas)}</b>: entran todos.` : ''}</p>`,
-    fields: [
-      { k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => !m.inactivo, m => `${m.nombre} (${m.unidad})`), req: 1 },
-      ...(provSel && !provSel.value ? [{ k: 'proveedorId', l: 'Proveedor', t: 'select', opts: () => opts('proveedores', p => (p.tipos || []).some(t => t !== 'leche')) }] : []),
-      { k: 'loteProv', l: 'Lote', req: 1 }, { k: 'caducidad', l: 'Caducidad', t: 'date' },
-      { k: 'cantidad', l: 'Cuántos llegan (sobres, garrafas…)', t: 'number', req: 1, min: 0.0001 },
-      { k: 'ud', l: 'En', t: 'select', dep: ['materialId'], opts: v => unidadesEntrada(D.materiales.get(v.materialId)).map(x => [x[0], x[1]]) },
-      { k: 'txt', t: 'html', full: 1, html: `<details class="sub"><summary>Texto leído de la foto</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:180px;overflow:auto">${esc(o.texto)}</pre></details>` }],
-    submit: 'Añadir a la entrada',
-    async onSubmit(v) {
-      const linea = { materialId: v.materialId, loteProv: String(v.loteProv).trim(), caducidad: v.caducidad, cantidad: v.cantidad, ud: v.ud, ...(o.gtin ? { _gtin: o.gtin } : {}) };
-      form.dispatchEvent(new CustomEvent('rellenar', { detail: { k: 'lineas', row: linea, values: v.proveedorId ? { proveedorId: v.proveedorId } : {} } }));
-      // Aprende cómo se llama este ingrediente en su etiqueta
-      const mat = D.materiales.get(v.materialId); const nuevas = palabrasDistintivas(o.texto, o).filter(w => !(mat.palabrasEtiqueta || []).includes(w));
-      if (mat && nuevas.length) { try { await put('materiales', mat.id, { ...mat, palabrasEtiqueta: [...(mat.palabrasEtiqueta || []), ...nuevas].slice(-24) }, 'ingrediente', mat.nombre); } catch { } }
-      toast('Todavía no está en stock: pulsa Guardar abajo del todo.', 'warn');
-    }
-  });
+/* Nombre para un producto que aún no está en la app, sacado de su etiqueta */
+function nombreEtiqueta(texto) {
+  const L = sinAcET(texto).split('\n').map(l => l.replace(/[^A-Z0-9%.,\- ]+/g, ' ').replace(/\s+/g, ' ').trim());
+  const dan = L.map(l => /\bCHOOZIT\s+(.+?)(?:\s+LYO\b.*|\s+\d+\s*(?:DCU|D)\b.*)?$/.exec(l)).find(Boolean); if (dan) return dan[1].trim();
+  return (L.find(l => l.length <= 45 && !/\b(LOTE?|BATCH|CAD|CADUCIDAD|DATE|BEST|TEL|TELEFONO|CALLE|CONTENIDO|NET|NETO)\b/.test(l) && l.split(/[^A-Z]+/).some(w => w.length >= 5 && !PAL_COMUNES.has(w))) || '').slice(0, 45);
+}
+/* Entrada de lotes: lo leído en la foto va derecho a una línea de la ficha; lo que falte se completa allí */
+function etiquetaACompra(form, o, aviso) {
+  const provSel = form.querySelector('[data-k=proveedorId]'); const mat = D.materiales.get(o.materialId);
+  const linea = { materialId: o.materialId || '', loteProv: o.lote || '', caducidad: o.caducidad || '', cantidad: '', ud: udDeEnvase(mat, o.envase), ...(piezasEntrada(mat, o.piezas) || {}), _pal: palabrasDistintivas(o.texto, o), ...(mat ? {} : { _nombre: nombreEtiqueta(o.texto) }), ...(o.gtin ? { _gtin: o.gtin } : {}) };
+  const prov = o.proveedorId || (mat && [...D.matlotes.values()].filter(x => x.materialId === mat.id && x.proveedorId).sort(by('fecha', -1))[0]?.proveedorId) || '';
+  const pon = provSel && !provSel.value && [...provSel.options].some(x => x.value === prov) ? prov : '';
+  form.dispatchEvent(new CustomEvent('rellenar', { detail: { k: 'lineas', row: linea, values: pon ? { proveedorId: pon } : {} } }));
+  const falta = [mat ? '' : 'el ingrediente (si no está en la lista, créalo con el botón de abajo)', o.lote ? '' : 'el lote', o.caducidad ? '' : 'la caducidad', num(linea.cantidad) ? '' : 'cuántos llegan', provSel && !provSel.value ? 'el proveedor' : ''].filter(Boolean);
+  const ya = o.lote && [...D.matlotes.values()].find(x => String(x.loteProv).toUpperCase() === String(o.lote).toUpperCase() && (!mat || x.materialId === mat.id));
+  aviso(`${mat ? mat.nombre : linea._nombre || 'Etiqueta leída'}${o.lote ? ' · lote ' + o.lote : ''}${o.envase ? ' · ' + o.envase.txt : ''}. ${falta.length ? 'Falta: ' + falta.join(', ') + '.' : 'Está todo.'} Revísalo y pulsa Guardar.${ya ? ' Ojo: ese lote ya está dado de alta.' : ''}`, !!ya);
+}
+/* Al guardar, aprende cómo se llama cada ingrediente en su etiqueta */
+async function aprendeEtiqueta(l) {
+  const mat = D.materiales.get(l.materialId); const nuevas = (l._pal || []).filter(w => !(mat?.palabrasEtiqueta || []).includes(w));
+  if (mat && nuevas.length) try { const { id, ...r } = mat; await put('materiales', id, { ...r, palabrasEtiqueta: [...(mat.palabrasEtiqueta || []), ...nuevas].slice(-24) }, 'ingrediente', mat.nombre); } catch { }
 }
 
 /* ===================== PEDIDOS EN PDF (los que mandan los clientes por correo) =====================
