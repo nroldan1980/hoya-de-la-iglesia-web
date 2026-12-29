@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="81d5106334"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="851eae493d"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -4977,8 +4977,8 @@ const DE = '${CORREO_DE}';
 function salida(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function esPedido(m) { return m.getFrom().toLowerCase().indexOf(DE) >= 0; }
 function esLeche(m) {
-  const de = m.getFrom().toLowerCase(), yo = Session.getEffectiveUser().getEmail().toLowerCase();
-  return /inf\\.?\\s*mensual\\s+pedrones/i.test(m.getSubject()) && (de.indexOf('licoval@dca.upv.es') >= 0 || de.indexOf('@hoyadelaiglesia.com') >= 0 || (yo && de.indexOf(yo) >= 0));
+  const de = m.getFrom().toLowerCase();
+  return /inf\\.?\\s*mensual\\s+pedrones/i.test(m.getSubject()) && (de.indexOf('licoval@dca.upv.es') >= 0 || de.indexOf('@hoyadelaiglesia.com') >= 0);
 }
 function lista(buscar, vale, soloPdf) {
   const correos = [];
@@ -4990,7 +4990,8 @@ function lista(buscar, vale, soloPdf) {
   }); });
   return salida({ correos: correos });
 }
-function doPost(e) {
+function doPost(e) { try { return atiende(e); } catch (x) { return salida({ error: String(x) }); } }
+function atiende(e) {
   let p = {}; try { p = JSON.parse(e.postData.contents); } catch (x) {}
   const leche = p.clave === CLAVE_LECHE; if (!leche && p.clave !== CLAVE) return salida({ error: 'clave' });
   const vale = leche ? esLeche : esPedido;
@@ -5008,7 +5009,7 @@ async function correoPide(cuerpo, con = D.correo.get('_conexion')) {
   if (!con?.url) throw new Error('El correo no está conectado');
   const ct = new AbortController(); const t = setTimeout(() => ct.abort(), 60000);
   try { const r = await fetch(con.url, { method: 'POST', body: JSON.stringify({ ...cuerpo, clave: con.clave }), signal: ct.signal }); const o = await r.json(); if (o.error) throw new Error(o.error === 'clave' ? 'La clave del programita no coincide: vuelve a copiarlo y publícalo otra vez' : 'Google responde: ' + o.error); return o; }
-  catch (e) { if (e instanceof SyntaxError || e.name === 'TypeError') throw new Error('Google no deja pasar: revisa que al publicar pusiste «Quién tiene acceso: Cualquier persona»'); if (e.name === 'AbortError') throw new Error('Gmail tarda demasiado: prueba otra vez'); throw e; }
+  catch (e) { if (e instanceof SyntaxError || e.name === 'TypeError') throw new Error('Google no deja pasar. Copia otra vez el programita, pégalo, guarda y publica una «Nueva versión» con «Ejecutar como: Yo» y «Quién tiene acceso: Cualquier persona»'); if (e.name === 'AbortError') throw new Error('Gmail tarda demasiado: prueba otra vez'); throw e; }
   finally { clearTimeout(t); }
 }
 async function correoTraer(avisar) {
@@ -5124,7 +5125,7 @@ ACT.correoConectar = async () => { if (!S.verPrecios) return toast('Esto lo tien
     <li><button type="button" class="btn primary" data-copiar>📋 Copiar el programita</button></li>${ya ? `
     <li>Abre <a href="https://script.google.com/home" target="_blank" rel="noopener">script.google.com</a> con el mismo Gmail y entra en tu proyecto (Proyecto sin título).</li>
     <li>Pincha en el cuadro, pulsa <b>Ctrl + A</b>, <b>Ctrl + V</b> y <b>Ctrl + S</b>.</li>
-    <li><b>Implementar → Gestionar implementaciones → ✏️</b>. En Versión elige <b>Nueva versión</b> y pulsa <b>Implementar</b>. Si pide permiso, dáselo.</li>
+    <li><b>Implementar → Gestionar implementaciones → ✏️</b>. En Versión elige <b>Nueva versión</b>, comprueba que en Quién tiene acceso pone <b>Cualquier persona</b> y pulsa <b>Implementar</b>. Si pide permiso, dáselo.</li>
     <li>Vuelve aquí y pulsa <b>Probar y guardar</b>. La dirección no cambia.</li></ol>` : `
     <li>Abre <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> con el Gmail donde llegan los pedidos. Borra lo que haya y pega.</li>
     <li>Pulsa <b>Guardar</b> 💾 y luego <b>Implementar → Nueva implementación</b>. En la rueda ⚙ elige <b>Aplicación web</b>.</li>
