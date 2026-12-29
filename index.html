@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="1a9cccaba0"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="f4a5192238"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -1093,6 +1093,15 @@ ACT.corregirFabricacion = id => {
   const l = D.lotes.get(id); if (!l || l.anulado) return; if (!puedeCorregir()) return toast('Solo administración puede corregir fabricaciones', 'err');
   ACT.nuevaFabricacion(null, { _edit: id, _vi: l.variedadId, fecha: l.fecha.slice(0, 10), cubaId: l.cubaId, variedadId: l.variedadId, ubicId: l.ubicIdInicial, operarios: l.operarios || [], horas: l.horas || '', origen: (l.origen || []).map(o => ({ recepcionId: o.recepcionId, litros: o.litros })), ingredientes: (l.ingredientes || []).map(i => ({ ...i })), formatos: l.formatos ? l.formatos.map(f => ({ nombre: f.nombre, cantidad: f.cantidad })) : [{ nombre: 'Normal', cantidad: l.piezas }], segunReceta: l.receta ? !!l.receta.segun : true, cambios: l.receta?.cambios || '', obs: l.obs || '' });
 };
+/* Litros de más: la entrada decía 1.000 l y en la cuba había 1.100. La entrada no se toca (es lo que se paga); los litros de más se apuntan
+   aparte (movimiento de ajuste + lote.lecheExtra) para que la entrada quede a cero y no en negativo */
+const extraDe = rid => sum([...D.lotes.values()].filter(l => !l.anulado), l => num(l.lecheExtra?.[rid]));
+async function movExtra(rid, x, loteId, fecha, nota = 'Había más litros de los apuntados en la entrada') { if (Math.abs(x) > 0.005) await addMov({ ...(fecha ? { fecha } : {}), ambito: 'leche', tipo: 'ajuste', litros: r2(x), comp: { [rid]: r2(Math.abs(x)) }, ref: { col: 'lotes', id: loteId }, nota }); }
+/* Si después se sube la entrada a los litros de verdad, los litros de más ya apuntados dejan de hacer falta */
+async function absorbeExtra(rid, subida) {
+  let q = subida;
+  for (const l of [...D.lotes.values()].filter(l => !l.anulado && num(l.lecheExtra?.[rid]) > 0)) { if (q <= 0.005) break; const x = Math.min(q, num(l.lecheExtra[rid])); q = r2(q - x); const { id, ...resto } = l; await put('lotes', l.id, { ...resto, lecheExtra: { ...l.lecheExtra, [rid]: r2(num(l.lecheExtra[rid]) - x) } }, 'litros de más', 'entrada corregida'); await movExtra(rid, -x, l.id, null, 'La entrada ya se ha corregido'); }
+}
 ACT.nuevaFabricacion = (_id, pre = {}) => {
   const c = cfg(); const edit = pre._edit ? D.lotes.get(pre._edit) : null;
   const camara = opts('ubicaciones', u => u.tipo === 'camara')[0]?.[0] || '';
@@ -1108,7 +1117,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
     { k: 'ubicId', l: 'Ubicación inicial (cámara/almacén)', t: 'select', opts: () => ubicOpts(), req: 1, show: () => !edit },
     { k: 'operarios', l: 'Operarios', t: 'multi', dd: 1, ph: 'Elige los operarios…', opts: operariosOpts },
     { k: 'horas', l: 'Horas de trabajo (total)', t: 'number', min: 0 },
-    { k: 'origen', l: 'Leche de la cuba (entradas de leche)', t: 'lines', add: 'Añadir entrada', cols: [{ k: 'recepcionId', l: 'Entrada de leche', t: 'select', opts: r => recepPendOpts(r.recepcionId), req: 1 }, { k: 'litros', l: 'Litros', t: 'number', req: 1, w: '110px' }], onRow(row, c, vals) { if (c === 'recepcionId' && row.recepcionId && !num(row.litros)) { const pend = DV().leche[row.recepcionId] || 0; const cap = num(D.cubas.get(vals?.cubaId)?.capacidad); const ya = sum((vals?.origen || []).filter(o => o !== row), o => o.litros); row.litros = r2(cap ? Math.max(0, Math.min(pend, cap - ya)) : pend) || ''; } },
+    { k: 'origen', l: 'Leche de la cuba (entradas de leche)', t: 'lines', add: 'Añadir entrada', help: 'Si hay más leche de la que dijeron, pon aquí los litros de verdad.', cols: [{ k: 'recepcionId', l: 'Entrada de leche', t: 'select', opts: r => recepPendOpts(r.recepcionId), req: 1 }, { k: 'litros', l: 'Litros', t: 'number', req: 1, w: '110px' }], onRow(row, c, vals) { if (c === 'recepcionId' && row.recepcionId && !num(row.litros)) { const pend = DV().leche[row.recepcionId] || 0; const cap = num(D.cubas.get(vals?.cubaId)?.capacidad); const ya = sum((vals?.origen || []).filter(o => o !== row), o => o.litros); row.litros = r2(cap ? Math.max(0, Math.min(pend, cap - ya)) : pend) || ''; } },
       onRow(row, campo, vals) { if (campo === 'recepcionId' && row.recepcionId && !num(row.litros)) { const cu = D.cubas.get(vals.cubaId); const usado = sum(vals.origen.filter(o => o !== row), o => o.litros); const cap = num(cu?.capacidad) ? num(cu.capacidad) - usado : Infinity; row.litros = r2(Math.max(0, Math.min(DV().leche[row.recepcionId] || 0, cap))); } } },
     { k: 'ingredientes', l: 'Cuajo, fermentos, sal, cloruro cálcico, otros ingredientes y envases', t: 'lines', add: 'Añadir ingrediente', initial: [], dep: ['variedadId'],
       cols: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => `${m.nombre} (${m.unidad})`), req: 1 },
@@ -1145,9 +1154,16 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
       const lecheDisp = rid => (dv.leche[rid] || 0) + (propiaL[rid] || 0), matDisp = mid => (dv.mats[mid] || 0) + (propiaM[mid] || 0);
       const porRec = {};
       for (const o of v.origen || []) { if (!o.recepcionId && !num(o.litros)) continue; if (!o.recepcionId || num(o.litros) <= 0) throw new Error('Revisa las líneas de leche (entrada y litros)'); porRec[o.recepcionId] = (porRec[o.recepcionId] || 0) + num(o.litros); }
-      for (const rid in porRec) if (porRec[rid] > lecheDisp(rid) + 0.01) throw new Error(`Entrada ${rid}: solo quedan ${F.l(lecheDisp(rid))} sin elaborar`);
+      const extraAntes = edit?.lecheExtra || {}, extra = {};
+      for (const rid in porRec) {
+        const hay = r2(lecheDisp(rid) - num(extraAntes[rid])); const x = r2(porRec[rid] - hay); if (x <= 0.01) continue;
+        if (hay <= 0.5) throw new Error(`Entrada ${rid}: ya no queda leche sin elaborar`);
+        const total = num(D.recepciones.get(rid)?.litros), otros = extraDe(rid) - num(extraAntes[rid]);
+        if (x + otros > total * 0.2 && !(await confirmar(`De la entrada ${esc(rid)} quedan ${F.l(hay)} y has puesto ${F.l(porRec[rid])}: son ${F.l(x)} de más. ¿Es correcto?`, 'Sí, es correcto'))) throw new Error('Revisa los litros');
+        extra[rid] = x;
+      }
       const litros = r2(sum(Object.values(porRec), x => x));
-      if (num(cuba.capacidad) && litros > num(cuba.capacidad) && !(await confirmar(`La cuba ${esc(cuba.nombre)} tiene ${F.l(cuba.capacidad)} de capacidad configurada y has indicado ${F.l(litros)}. ¿Es correcto?`, 'Sí, es correcto'))) throw new Error('Revisa los litros o la capacidad de la cuba');
+      if (num(cuba.capacidad) && litros > num(cuba.capacidad) * 1.1 + 0.01 && !(await confirmar(`La cuba ${esc(cuba.nombre)} tiene ${F.l(cuba.capacidad)} de capacidad configurada y has indicado ${F.l(litros)}. ¿Es correcto?`, 'Sí, es correcto'))) throw new Error('Revisa los litros o la capacidad de la cuba');
       if (!litros && !(await confirmar('No has indicado leche. ¿Es una elaboración sin leche (p. ej. a partir de nata registrada como ingrediente)?', 'Sí, continuar'))) throw new Error('Cancelado');
       const ingr = []; const usoML = {};
       for (const i of v.ingredientes || []) {
@@ -1167,7 +1183,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
       const origen = Object.entries(porRec).map(([rid, l]) => ({ recepcionId: rid, litros: r2(l), comp: { [rid]: r2(l) } }));
       const fecha = v.fecha + 'T' + localISO().slice(11);
       const tipoLeche = [...new Set(origen.map(o => D.recepciones.get(o.recepcionId)?.tipoLeche))].join('+');
-      const lote = { fecha: v.fecha, cubaId: v.cubaId, variedadId: v.variedadId, tipoLeche, ubicIdInicial: v.ubicId, operarios: v.operarios || [], horas: num(v.horas), origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: !!v.segunReceta, cambios: v.segunReceta ? '' : v.cambios } : null, piezas, kg, ...(edit?.pesoReal ? {} : { sinPesar: true }), obs: v.obs, ...(soloNormal ? {} : { formatos }) };
+      const lote = { fecha: v.fecha, cubaId: v.cubaId, variedadId: v.variedadId, tipoLeche, ubicIdInicial: v.ubicId, operarios: v.operarios || [], horas: num(v.horas), origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: !!v.segunReceta, cambios: v.segunReceta ? '' : v.cambios } : null, piezas, kg, ...(edit?.pesoReal ? {} : { sinPesar: true }), obs: v.obs, ...(soloNormal ? {} : { formatos }), ...(Object.keys(extra).length ? { lecheExtra: extra } : {}) };
       if (edit) {
         const st = dv.lotes[id] || { piezas: 0, kg: 0, ubic: {} }; const dP = piezas - num(edit.piezas), dK = r2(kg - num(edit.kg));
         let ub = st.ubic[edit.ubicIdInicial]?.piezas > 0 ? edit.ubicIdInicial : Object.entries(st.ubic).find(([, x]) => x.piezas > 0)?.[0] || edit.ubicIdInicial;
@@ -1175,18 +1191,20 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
         const nota = 'Corrección: ' + v.motivoCorr;
         for (const [rid, x] of Object.entries(propiaL)) if (x > 0.001) await addMov({ ambito: 'leche', tipo: 'anulacion', litros: r2(x), comp: { [rid]: r2(x) }, loteId: id, nota });
         for (const [mid, x] of Object.entries(propiaM)) if (x > 1e-6) await addMov({ ambito: 'mat', tipo: 'anulacion', matLoteId: mid, materialId: D.matlotes.get(mid)?.materialId, cantidad: x, loteId: id, nota });
+        for (const rid of new Set([...Object.keys(extraAntes), ...Object.keys(extra)])) await movExtra(rid, num(extra[rid]) - num(extraAntes[rid]), id, fecha);
         for (const o of origen) await addMov({ fecha, ambito: 'leche', tipo: 'consumo', litros: -o.litros, comp: o.comp, loteId: id, ref: { col: 'lotes', id }, nota });
         for (const i of ingr) await addMov({ fecha, ambito: 'mat', tipo: 'consumo', matLoteId: i.matLoteId, materialId: i.materialId, cantidad: -i.cantidad, loteId: id, ref: { col: 'lotes', id }, nota });
         if (dP || dK) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: id, ubicId: ub, piezas: dP, kg: dK, nota });
-        const { formatos: _f, ...resto } = edit;
+        const { formatos: _f, lecheExtra: _x, ...resto } = edit;
         await put('lotes', id, { ...resto, ...lote, ubicIdInicial: edit.ubicIdInicial, correcciones: [...(edit.correcciones || []), { fecha: localISO(), usuario: S.me?.name || S.uid || '', motivo: v.motivoCorr }] }, 'corregir fabricación', v.motivoCorr);
         toast(`Fabricación ${id} corregida`); location.hash = 'lote-' + id; return;
       }
       await put('lotes', id, lote, 'fabricación', lote.formatos ? formatosLoteTxt(lote) : `${piezas} quesos`);
+      for (const rid in extra) await movExtra(rid, extra[rid], id, fecha);
       for (const o of origen) await addMov({ fecha, ambito: 'leche', tipo: 'consumo', litros: -o.litros, comp: o.comp, loteId: id, ref: { col: 'lotes', id } });
       for (const i of ingr) await addMov({ fecha, ambito: 'mat', tipo: 'consumo', matLoteId: i.matLoteId, materialId: i.materialId, cantidad: -i.cantidad, loteId: id, ref: { col: 'lotes', id } });
       await addMov({ fecha, ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas, kg, ref: { col: 'lotes', id } });
-      toast(`Lote ${id} creado`);
+      const mas = sum(Object.values(extra), x => x); toast(`Lote ${id} creado${mas ? ` · ${F.l(mas)} más de los que decía la entrada` : ''}`);
       location.hash = 'lote-' + id;
       setTimeout(async () => { for (let i = 0; i < 40 && !D.lotes.has(id); i++) await sleep(50); if (D.lotes.has(id)) ACT.etiquetaFab(id); }, 50);
     }
@@ -1423,6 +1441,7 @@ ACT.anularLote = async id => {
     if (m.ambito === 'mat') await addMov({ ambito: 'mat', tipo: 'anulacion', matLoteId: m.matLoteId, materialId: m.materialId, cantidad: -num(m.cantidad), loteId: id, nota: motivo });
     if (m.ambito === 'queso') await addMov({ ambito: 'queso', tipo: 'anulacion', orig: m.tipo, loteId: id, ubicId: m.ubicId, piezas: -num(m.piezas), kg: -num(m.kg), nota: motivo });
   }
+  for (const [rid, x] of Object.entries(l.lecheExtra || {})) await movExtra(rid, -num(x), id, null, motivo);
   await put('lotes', id, { ...l, anulado: { motivo, fecha: localISO(), usuario: S.uid } }, 'anular lote', motivo);
   toast('Fabricación anulada');
 };
@@ -2982,7 +3001,7 @@ async function hojaCelda(pid, fecha, valor) {
   }
   const diff = r2(nuevo - num(r.litros)); if (!diff) return;
   await addMov({ fecha: r.fecha, ambito: 'leche', tipo: 'ajuste', litros: diff, comp: { [r.id]: Math.abs(diff) }, ref: { col: 'recepciones', id: r.id }, nota: `Corregido en la hoja del mes: ${F.n(r.litros)} → ${F.n(nuevo)} l` });
-  await put('recepciones', r.id, { ...r, litros: nuevo }, 'corregir litros (hoja)', `${r.litros} → ${nuevo} l`);
+  await put('recepciones', r.id, { ...r, litros: nuevo }, 'corregir litros (hoja)', `${r.litros} → ${nuevo} l`); if (diff > 0) await absorbeExtra(r.id, diff);
   return `Entrada ${r.id} corregida a ${F.l(nuevo)}`;
 }
 async function hojaPrecio(campo, pid, mes, valor) {
@@ -3713,12 +3732,15 @@ function ingredientesAuto(variedadId, litros) {
   }
   return { ingr: out, faltan };
 }
+const cabeExtra = L => { const u = L.origen[L.origen.length - 1]; return !!u && L.falta + extraDe(u.recepcionId) <= num(D.recepciones.get(u.recepcionId)?.litros) * 0.2; }; // hasta un 20 % más de lo que decía la entrada
 async function fabricarDesdeHoja({ fecha, cubaId, litros, variedadId, fab }) {
   if (!fecha || fecha > hoy()) throw new Error('La fecha no puede ser futura');
   const cuba = D.cubas.get(cubaId); if (!cuba) throw new Error('Elige la cuba');
   const vari = D.variedades.get(variedadId); if (!vari) throw new Error('Elige el queso');
   litros = num(litros); if (!(litros > 0)) throw new Error('Pon los litros');
   const L = lecheFIFO(litros, fecha);
+  const extra = {}; const ul = L.origen[L.origen.length - 1]; /* algo más de lo apuntado: se añade a la última entrada */
+  if (L.falta > 0.005 && cabeExtra(L)) { extra[ul.recepcionId] = L.falta; ul.litros = r2(ul.litros + L.falta); L.falta = 0; }
   if (L.falta > 0.5) throw new Error(`Solo hay ${F.l(L.hay)} de leche sin elaborar hasta ese día. Faltan ${F.l(L.falta)}: registra antes la entrada de leche.`);
   const { ingr, faltan } = ingredientesAuto(variedadId, litros);
   const piezas = piezasDe(fab), kg = 0; /* sin pesar: los kilos se ponen al pesar el lote */
@@ -3727,9 +3749,10 @@ async function fabricarDesdeHoja({ fecha, cubaId, litros, variedadId, fab }) {
   const ubic = opts('ubicaciones', u => u.tipo === 'camara')[0]?.[0] || opts('ubicaciones')[0]?.[0] || '';
   const tipoLeche = [...new Set(origen.map(o => D.recepciones.get(o.recepcionId)?.tipoLeche))].join('+');
   const pasos = (vari.pasos || []).slice();
-  const lote = { fecha, cubaId, variedadId, tipoLeche, ubicIdInicial: ubic, operarios: [], horas: 0, origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: true, cambios: '' } : null, piezas, kg, sinPesar: true, fab: String(fab || ''), hoja: true, obs: faltan.length ? 'Sin lote de: ' + faltan.join(', ') : '' };
+  const lote = { fecha, cubaId, variedadId, tipoLeche, ubicIdInicial: ubic, operarios: [], horas: 0, origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: true, cambios: '' } : null, piezas, kg, sinPesar: true, fab: String(fab || ''), hoja: true, obs: faltan.length ? 'Sin lote de: ' + faltan.join(', ') : '', ...(Object.keys(extra).length ? { lecheExtra: extra } : {}) };
   const ts = fecha + 'T' + localISO().slice(11);
   await put('lotes', id, lote, 'fabricación (hoja)', `${piezas} pz`);
+  for (const rid in extra) await movExtra(rid, extra[rid], id, ts);
   for (const o of origen) await addMov({ fecha: ts, ambito: 'leche', tipo: 'consumo', litros: -o.litros, comp: o.comp, loteId: id, ref: { col: 'lotes', id } });
   for (const i of ingr) await addMov({ fecha: ts, ambito: 'mat', tipo: 'consumo', matLoteId: i.matLoteId, materialId: i.materialId, cantidad: -i.cantidad, loteId: id, ref: { col: 'lotes', id } });
   await addMov({ fecha: ts, ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: ubic, piezas, kg, ref: { col: 'lotes', id } });
@@ -3757,7 +3780,7 @@ function hojaFabHtml() {
 document.addEventListener('input', e => {
   const tr = e.target.closest('tr[data-hojadia]'); if (!tr || e.target.dataset.h !== 'litros') return;
   const L = lecheFIFO(num(e.target.value), tr.dataset.hojadia); const c = tr.querySelector('[data-h=proc]');
-  c.innerHTML = !num(e.target.value) ? '—' : L.falta > 0.5 ? `<span style="color:var(--bad)">faltan ${F.l(L.falta)} de leche</span>` : esc(procTexto(L.origen));
+  c.innerHTML = !num(e.target.value) ? '—' : L.falta > 0.5 && !cabeExtra(L) ? `<span style="color:var(--bad)">faltan ${F.l(L.falta)} de leche</span>` : esc(procTexto(L.origen)) + (L.falta > 0.5 ? ` <b>(+${F.l(L.falta)} de más)</b>` : '');
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hojaguardar]'); if (!b) return; e.preventDefault();
@@ -4149,7 +4172,7 @@ Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail 
   { id: 'fabricar', t: 'Fabricar: nueva fabricación', p: ['fabricar', 'fabricación', 'cuba', 'lote', 'operario', 'quesos', 'formatos', 'cassoleta', 'muestra'], x: `
 En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel):
 1. Elige la **cuba**, el **producto** y los **operarios** (desplegable).
-2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros.
+2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian.
 3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO: las cassoletas se cuentan por caja (18 por caja); servifres y barras por unidad.
 Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
 4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. En el ordenador sale directamente la ventana para elegir la impresora; en el móvil se abre el PDF.
