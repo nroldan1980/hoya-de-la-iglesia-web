@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="1cb2836563"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="416f03cf38"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -4134,26 +4134,31 @@ ACT.etiquetaFab = arg => {
       const n = Math.max(1, Math.min(50, Math.round(num(o.copias))));
       const c = cfg();
       const dib = (id, x, y, w, h) => {
-        const d = datosFab(id); const pie = !fm.traza && h > w; /* pequeña de pie (60×80): el producto a todo el ancho y los datos debajo del código */ const s = pie ? w / 75 : Math.min(w / 100, (fm.traza ? h / 150 : h / 60)); const pad = 4 * s;
-        doc.setDrawColor(0); doc.setLineWidth(0.2);
-        // nº de quesos, recuadro a la derecha
-        const qw = 30 * s, qh = (fm.traza ? 20 : 17) * s; doc.rect(x + w - pad - qw, y + pad, qw, qh);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize((fm.traza ? 26 : 22) * s + 2); doc.text(F.n(d.piezas), x + w - pad - qw / 2, y + pad + qh * 0.62, { align: 'center' });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7 * s + 1); doc.text(d.l.formatos ? 'UNIDADES' : 'QUESOS', x + w - pad - qw / 2, y + pad + qh - 1.6 * s, { align: 'center' });
+        const d = datosFab(id); const pie = !fm.traza && h > w; const s = fm.traza ? Math.min(w / 100, h / 150) : pie ? w / 60 : Math.min(w / 80, h / 60); const pad = (pie ? 3 : 4) * s;
+        const T = (t, x, y, tam, o = {}) => { doc.setFont('helvetica', o.fino ? 'normal' : 'bold'); let z = tam; doc.setFontSize(z); if (o.max) { const a = doc.getTextWidth(t); if (a > o.max) { z = z * o.max / a; doc.setFontSize(z); } } doc.text(t, x, y, { align: o.al || 'left' }); return doc.getTextWidth(t); };
+        doc.setDrawColor(0); doc.setLineWidth(0.3 * s);
+        // nº de quesos, bien grande, en su recuadro a la derecha
+        const qw = (pie ? 27 : fm.traza ? 36 : 32) * s, qh = (pie ? 19 : fm.traza ? 25 : 20) * s; const qx = x + w - pad - qw; doc.rect(qx, y + pad, qw, qh);
+        T(F.n(d.piezas), qx + qw / 2, y + pad + qh * 0.7, (fm.traza ? 52 : pie ? 40 : 42) * s, { al: 'center', max: qw - 3 * s });
+        T(d.l.formatos ? 'UNIDADES' : 'QUESOS', qx + qw / 2, y + pad + qh - 1.5 * s, 8 * s, { al: 'center', fino: 1 });
         // lote y producto
-        doc.setFontSize(7 * s + 1); doc.text('LOTE', x + pad, y + pad + 3 * s);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(20 * s + 2); doc.text(id, x + pad, y + pad + 11 * s);
-        doc.setFontSize((pie ? 13 : 10) * s + 1.5); doc.text(doc.splitTextToSize(d.v.nombre || '', pie ? w - 2 * pad : w - qw - 3 * pad)[0] || '', x + pad, y + pad + (fm.traza ? 17 : pie ? 24 : 16) * s);
+        const izq = w - qw - 3 * pad;
+        T('LOTE', x + pad, y + pad + 3 * s, 8 * s, { fino: 1 }); T(id, x + pad, y + pad + 11.5 * s, (pie ? 21 : 24) * s, { max: izq });
+        if (pie) T(d.v.nombre || '', x + pad, y + pad + 25.5 * s, 15 * s, { max: w - 2 * pad }); else T(d.v.nombre || '', x + pad, y + pad + 18.5 * s, 13 * s, { max: izq });
         // código de barras
-        const by0 = y + pad + qh + (pie ? 11 : 3) * s; const bh = fm.traza ? 20 * s : pie ? h * 0.3 : Math.max(8, y + h - by0 - pad - 6 * s);
+        const by0 = y + pad + qh + (pie ? 9 : 2.5) * s; const bh = fm.traza ? 20 * s : pie ? 17 * s : Math.max(7 * s, y + h - by0 - pad - 11 * s);
         pdfBarcode(doc, id, x + pad, by0, w - 2 * pad, bh);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7 * s + 1.5);
-        if (pie) { let yy = by0 + bh + 5 * s; for (const ln of d.lineas.flatMap(t => doc.splitTextToSize(t.replace('→', '-').replace(/ {2,}/g, ' '), w - 2 * pad))) { if (yy > y + h - pad / 2) break; doc.text(ln, x + pad, yy); yy += 3.6 * s; } return; }
-        if (!fm.traza) { doc.text(`${d.l.formatos ? formatosLoteTxt(d.l) + '  ·  ' : ''}Fab. ${F.d(d.l.fecha)}${d.l.litros ? '  ·  ' + F.n(d.l.litros) + ' l' : ''}`, x + w / 2, Math.min(y + h - pad, by0 + bh + 5 * s), { align: 'center' }); return; }
-        let yy = by0 + bh + 6 * s; const lh = 3.4 * s + 0.4; const maxY = y + h - pad - 4 * s; const ancho = w - 2 * pad;
+        // fecha de fabricación, bien grande
+        const fec = F.d(d.l.fecha), lit = d.l.litros ? F.n(d.l.litros) + ' l' : ''; const yf = by0 + bh + (pie ? 9 : fm.traza ? 10 : 8.5) * s; const af = w - 2 * pad;
+        if (pie) T(fec, x + w / 2, yf, 27 * s, { al: 'center', max: af });
+        else { const a = T('FAB.', x + pad, yf, 10 * s, { fino: 1 }) + 1.5 * s; const l = lit ? T(lit, x + w - pad, yf, 11 * s, { al: 'right', fino: 1 }) + 1.5 * s : 0; T(fec, x + pad + a, yf, 27 * s, { max: af - a - l }); }
+        const cu = D.cubas.get(d.l.cubaId); const resto = d.lineas.filter(t => !t.startsWith('Fabricado:')).map(t => t.replace('→', '-'));
+        if (!pie && !fm.traza) { if (d.l.formatos) T(formatosLoteTxt(d.l), x + w / 2, Math.min(y + h - 1.5 * s, yf + 4 * s), 8 * s, { al: 'center', fino: 1, max: af }); return; }
+        if (pie) { let yy = yf + 5 * s; const ls = [`Fabricado${cu ? ' · Cuba ' + (cu.numero ?? cu.nombre) : ''}${lit ? ' · ' + lit : ''}`, ...resto]; for (const t of ls) { if (yy > y + h - 1.5 * s) break; T(t, x + pad, yy, 8.5 * s, { fino: 1, max: af }); yy += 3.6 * s; } return; }
+        let yy = yf + 6 * s; const lh = 3.4 * s + 0.4; const maxY = y + h - pad - 4 * s; const ancho = w - 2 * pad;
         const escribe = (t, neg) => { doc.setFont('helvetica', neg ? 'bold' : 'normal'); for (const ln of doc.splitTextToSize(t, ancho)) { if (yy > maxY) return false; doc.text(ln, x + pad, yy); yy += lh; } return true; };
         const bloque = (tit, xs) => { if (yy > maxY) return; yy += 1.2 * s; doc.setFontSize(8 * s + 1.5); escribe(tit.toUpperCase(), true); doc.setFontSize(7 * s + 1.3); for (const t of (xs.length ? xs : ['—'])) if (!escribe('• ' + t)) { doc.text('…', x + w - pad, maxY, { align: 'right' }); break; } };
-        doc.setFontSize(7.5 * s + 1.5); for (const t of d.lineas) escribe(t.replace('→', '-'));
+        doc.setFontSize(7.5 * s + 1.5); for (const t of [`${cu ? 'Cuba ' + (cu.numero ?? cu.nombre) + (d.l.tipoLeche ? ' · ' : '') : ''}${d.l.tipoLeche ? 'leche de ' + d.l.tipoLeche : ''}`, ...resto].filter(Boolean)) escribe(t);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6 * s + 1); doc.text(`${c.nombre || ''}${c.rgseaa ? ' · RGSEAA ' + c.rgseaa : ''}`, x + w / 2, y + h - pad, { align: 'center' });
       };
       const todas = ids.flatMap(id => Array(n).fill(id)).slice(0, 400);
