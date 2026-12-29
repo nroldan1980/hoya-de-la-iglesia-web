@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="205a76a6e5"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="355c359c23"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -1325,7 +1325,11 @@ VIEWS.lotes = {
     let rows = loteRows();
     if (f === 'activos') rows = rows.filter(r => r.st.piezas > 0 && !r.anulado);
     else if (f !== 'todos') rows = rows.filter(r => r.e === f);
-    const filtros = `<select data-setab="lotesF">${[['activos', 'Con stock'], ['todos', 'Todos'], ['maduracion', 'En maduración'], ['disponible', 'Disponibles'], ['bloqueado', 'Bloqueados'], ['agotado', 'Agotados']].map(([k, l]) => `<option value="${k}" ${k === f ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    // Productos con lotes en ese filtro, con cuántos lotes hay de cada uno
+    const cu = {}; for (const r of rows) cu[r.variedadId] = (cu[r.variedadId] || 0) + 1; let fv = TAB.lotesV || ''; if (fv && !cu[fv]) cu[fv] = 0; if (fv && !D.variedades.has(fv)) fv = '';
+    const prods = Object.entries(cu).sort(by(([k]) => (D.variedades.get(k)?.nombre || '').toUpperCase()));
+    if (fv) rows = rows.filter(r => r.variedadId === fv);
+    const filtros = `<select data-setab="lotesF">${[['activos', 'Con stock'], ['todos', 'Todos'], ['maduracion', 'En maduración'], ['disponible', 'Disponibles'], ['bloqueado', 'Bloqueados'], ['agotado', 'Agotados']].map(([k, l]) => `<option value="${k}" ${k === f ? 'selected' : ''}>${l}</option>`).join('')}</select><select data-setab="lotesV" aria-label="Producto"><option value="">Todos los productos</option>${prods.map(([k, n]) => `<option value="${esc(k)}" ${k === fv ? 'selected' : ''}>${esc(D.variedades.get(k)?.nombre || '?')} (${n})</option>`).join('')}</select>`;
     return head('Lotes y trazabilidad', btn('buscarTraza', '⌖ Buscar trazabilidad', 'primary'), 'Busca un lote de queso, una entrada de leche o un lote de ingrediente para ver toda su historia (hacia atrás y hacia delante).') +
       table({
         id: 'lotes', title: 'Lotes', filtros, rows, cols: [
@@ -4278,7 +4282,7 @@ También se puede pesar un lote desde su ficha (**⚖ Pesar**) o desde Pedidos d
 Los rendimientos solo cuentan lotes ya pesados.` },
   { id: 'lotes', t: 'Lotes y trazabilidad', p: ['lote', 'trazabilidad', 'código de barras', 'etiqueta', 'ficha', 'dónde fue'], x: `
 Cada lote tiene su ficha: de qué leche y ganaderos viene, ingredientes usados (cuajo, fermentos, sal… con su lote), operarios, cámaras por las que ha pasado, a qué clientes ha ido y cuánto queda.
-Para abrirla: búscalo arriba o pasa el lector por su etiqueta.
+Para abrirla: búscalo arriba o pasa el lector por su etiqueta. En la lista puedes filtrar por estado (con stock, en maduración…) y por **producto**, los dos a la vez.
 Desde la ficha puedes pesar, corregir (José y administradores) e imprimir de nuevo la etiqueta.` },
   { id: 'camaras', t: 'Cámaras: pasar quesos de maduración a frío', p: ['cámara', 'maduración', 'frío', 'mover', 'trasladar', 'volteo'], x: `
 En **Cámaras** ves qué lotes hay en cada sitio y cuántos días llevan. El **4 Picos** y el **4 Picos Nevado** se desmoldan y van a salmuera al día siguiente de fabricarse, y a los 2 días pasan a oreo y entran en cámara: desde ahí se cuentan la maduración y los volteos. En otro queso se cambia en su ficha («Entra en cámara a los … días»). Con **⇄ Pasar a otra cámara** mueves uno o varios lotes (puedes escanearlos) de la cámara de maduración a la de frío u otra. Por defecto propone la cámara de frío y todos los quesos del lote.
