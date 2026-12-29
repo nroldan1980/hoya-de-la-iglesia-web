@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="56334c2b08"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="18c4f4d9c0"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -5058,10 +5058,13 @@ function correoEntrega(txt, fecha) {
   else if (prox) o.semana = addDays(lun, 7);
   return o;
 }
+const correoGratis = e => /@(gmail|googlemail|hotmail|outlook|yahoo|icloud|live|msn|telefonica|movistar)\./.test(e);
+/* Un Gmail o parecido solo se guarda como correo del cliente si lleva su nombre: si no, puede ser alguien de casa pasando el pedido */
+const correoEsDe = (p, c) => !!p.email && !p.propio && (!correoGratis(p.email) || clienteNombreEn(c, p.nombre + ' ' + p.email.split('@')[0].replace(/[._\d-]+/g, ' ')));
 function correoCliente(p, o) {
   const cl = [...D.clientes.values()].filter(c => !c.inactivo);
   if (p.email && !p.propio) { const x = cl.find(c => (c.correosPedido || []).includes(p.email) || String(c.email || '').toLowerCase().split(/[\s,;]+/).includes(p.email)); if (x) return x.id;
-    const dom = p.email.split('@')[1]; if (!/^(gmail|hotmail|outlook|yahoo|icloud|live|telefonica|movistar)\./.test(dom)) { const xs = cl.filter(c => [...(c.correosPedido || []), ...String(c.email || '').toLowerCase().split(/[\s,;]+/)].some(e => e.endsWith('@' + dom))); if (xs.length === 1) return xs[0].id; } }
+    const dom = p.email.split('@')[1]; if (!correoGratis(p.email)) { const xs = cl.filter(c => [...(c.correosPedido || []), ...String(c.email || '').toLowerCase().split(/[\s,;]+/)].some(e => e.endsWith('@' + dom))); if (xs.length === 1) return xs[0].id; } }
   const cab = clienteDePedido({ ...o, nifs: [], lineas: [], texto: p.asunto + ' ' + (p.propio ? '' : p.nombre + ' ' + p.email.replace(/[@.]/g, ' ')) }); return cab || clienteDePedido({ ...o, nifs: o.nifs || [], lineas: o.lineas || [], texto: p.cuerpo });
 }
 const correoPdfs = m => (m.adj || []).filter(a => /pdf/i.test(a.tipo) || /\.pdf$/i.test(a.nombre));
@@ -5079,7 +5082,7 @@ async function correoRevisar(id, n) {
 }
 async function correoAprende(m, p, cid) {
   await correoEstado(m, 'hecho', { clienteId: cid }); const c = D.clientes.get(cid);
-  if (c && p.email && !p.propio && !(c.correosPedido || []).includes(p.email)) try { await put('clientes', cid, { ...c, correosPedido: [...(c.correosPedido || []), p.email] }, 'correo del cliente', c.nombre); } catch { }
+  if (c && correoEsDe(p, c) && !(c.correosPedido || []).includes(p.email)) try { await put('clientes', cid, { ...c, correosPedido: [...(c.correosPedido || []), p.email] }, 'correo del cliente', c.nombre); } catch { }
 }
 ACT.correoVer = k => { const [id, n] = k.split('|'); return correoRevisar(id, n === undefined ? null : +n); };
 ACT.correoNo = async id => { const m = CORREO.items.find(x => x.id === id); if (m) { await correoEstado(m, 'descartado'); render(); toast('Quitado de la lista. El correo sigue en Gmail'); } };
