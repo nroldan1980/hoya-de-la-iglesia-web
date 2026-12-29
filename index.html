@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="f4a5192238"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="a170def72a"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -197,7 +197,8 @@ function derive(D) {
       (movsByLote[m.loteId] || (movsByLote[m.loteId] = [])).push(m);
     } else if (m.ambito === 'mat') {
       mats[m.matLoteId] = (mats[m.matLoteId] || 0) + num(m.cantidad);
-      matByMaterial[m.materialId] = (matByMaterial[m.materialId] || 0) + num(m.cantidad);
+      const mid = (D.matlotes && D.matlotes.get(m.matLoteId) || {}).materialId || m.materialId; // manda el lote: así, al unir dos ingredientes repetidos, el stock se suma
+      matByMaterial[mid] = (matByMaterial[mid] || 0) + num(m.cantidad);
       (movsByMatLote[m.matLoteId] || (movsByMatLote[m.matLoteId] = [])).push(m);
       if (m.loteId) (movsByLote[m.loteId] || (movsByLote[m.loteId] = [])).push(m);
     }
@@ -1017,6 +1018,8 @@ ACT.anularRecepcion = async id => {
 };
 
 /* ---------- FABRICACIÓN ---------- */
+/* Ingrediente que quedó al unir dos repetidos (o él mismo) */
+const matVivo = id => { for (let i = 0; i < 5 && D.materiales.get(id)?.unidoA; i++) id = D.materiales.get(id).unidoA; return id; };
 const matLoteOpts = (materialId, incluir) => { const dv = DV(); return [...D.matlotes.values()].filter(ml => ml.materialId === materialId && ((dv.mats[ml.id] || 0) > 0.00001 || ml.id === incluir)).sort(by(ml => ml.caducidad || ml.fecha)).map(ml => [ml.id, `${ml.loteProv || ml.id} · quedan ${F.n(dv.mats[ml.id] || 0, 3)}${ml.caducidad ? ' · cad. ' + F.d(ml.caducidad) : ''}`]); };
 const ubicOpts = (filt = () => true) => opts('ubicaciones', filt, u => `${u.nombre}${u.tipo === 'camara' ? ' (cámara)' : ''}`);
 const cubaOpts = () => opts('cubas', () => true, c => `${c.nombre}${num(c.capacidad) ? ' (' + F.l(c.capacidad) + ')' : ''}`);
@@ -1091,7 +1094,7 @@ const puedeCorregir = () => S.isOwner || ['admin', 'gerente'].includes(S.rol);
 const verObs = () => puedeCorregir();
 ACT.corregirFabricacion = id => {
   const l = D.lotes.get(id); if (!l || l.anulado) return; if (!puedeCorregir()) return toast('Solo administración puede corregir fabricaciones', 'err');
-  ACT.nuevaFabricacion(null, { _edit: id, _vi: l.variedadId, fecha: l.fecha.slice(0, 10), cubaId: l.cubaId, variedadId: l.variedadId, ubicId: l.ubicIdInicial, operarios: l.operarios || [], horas: l.horas || '', origen: (l.origen || []).map(o => ({ recepcionId: o.recepcionId, litros: o.litros })), ingredientes: (l.ingredientes || []).map(i => ({ ...i })), formatos: l.formatos ? l.formatos.map(f => ({ nombre: f.nombre, cantidad: f.cantidad })) : [{ nombre: 'Normal', cantidad: l.piezas }], segunReceta: l.receta ? !!l.receta.segun : true, cambios: l.receta?.cambios || '', obs: l.obs || '' });
+  ACT.nuevaFabricacion(null, { _edit: id, _vi: l.variedadId, fecha: l.fecha.slice(0, 10), cubaId: l.cubaId, variedadId: l.variedadId, ubicId: l.ubicIdInicial, operarios: l.operarios || [], horas: l.horas || '', origen: (l.origen || []).map(o => ({ recepcionId: o.recepcionId, litros: o.litros })), ingredientes: (l.ingredientes || []).map(i => ({ ...i, materialId: matVivo(i.materialId) })), formatos: l.formatos ? l.formatos.map(f => ({ nombre: f.nombre, cantidad: f.cantidad })) : [{ nombre: 'Normal', cantidad: l.piezas }], segunReceta: l.receta ? !!l.receta.segun : true, cambios: l.receta?.cambios || '', obs: l.obs || '' });
 };
 /* Litros de más: la entrada decía 1.000 l y en la cuba había 1.100. La entrada no se toca (es lo que se paga); los litros de más se apuntan
    aparte (movimiento de ajuste + lote.lecheExtra) para que la entrada quede a cero y no en negativo */
@@ -1108,7 +1111,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
   const litrosV = v => sum(v.origen || [], o => o.litros);
   const recalc = (row, lt, vid) => { const d = dosisDe(vid, row.materialId); if (d != null) { row._auto = true; row.cantidad = lt > 0 ? cantidadPara(row.materialId, d, lt) : ''; } };
   const recetaInicial = (vid, lt) => { const rec = (D.variedades.get(vid)?.receta || []).filter(x => x.materialId); const base = rec.length ? rec.map(x => ({ materialId: elegirRotacion(vid, x) })) : ingrPrevios(vid); return base.map(r => { const row = { ...r, matLoteId: r.matLoteId || matLoteOpts(r.materialId)[0]?.[0] || '' }; recalc(row, lt, vid); return row; }); };
-  const ingrPrevios = vid => { const ult = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado).sort(by(l => l.fecha + l.id, -1))[0]; return (ult?.ingredientes || []).map(i => { const ops = matLoteOpts(i.materialId); const sigue = ops.find(o => o[0] === i.matLoteId); return { materialId: i.materialId, matLoteId: sigue ? i.matLoteId : (ops[0]?.[0] || ''), cantidad: i.cantidad }; }); };
+  const ingrPrevios = vid => { const ult = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado).sort(by(l => l.fecha + l.id, -1))[0]; return (ult?.ingredientes || []).map(i => ({ ...i, materialId: matVivo(i.materialId) })).map(i => { const ops = matLoteOpts(i.materialId); const sigue = ops.find(o => o[0] === i.matLoteId); return { materialId: i.materialId, matLoteId: sigue ? i.matLoteId : (ops[0]?.[0] || ''), cantidad: i.cantidad }; }); };
   const fields = [
     { k: 'fecha', l: 'Fecha de elaboración', t: 'date', req: 1 },
     { k: 'cubaId', l: 'Cuba', t: 'select', opts: cubaOpts, req: 1, help: cubaOpts().length ? 'El nº de lote se genera con la fecha y el nº de cuba.' : 'Crea las cubas en Configuración.' },
@@ -1224,8 +1227,8 @@ function pasosHtml(variedadId) {
 function elegirRotacion(variedadId, x) {
   if (!x.alt || x.alt === x.materialId) return x.materialId;
   const par = [x.materialId, x.alt];
-  const ult = [...D.lotes.values()].filter(l => l.variedadId === variedadId && !l.anulado && (l.ingredientes || []).some(i => par.includes(i.materialId))).sort(by(l => l.fecha + (l._crea || '') + l.id, -1))[0];
-  const usado = ult && (ult.ingredientes || []).find(i => par.includes(i.materialId))?.materialId;
+  const ult = [...D.lotes.values()].filter(l => l.variedadId === variedadId && !l.anulado && (l.ingredientes || []).some(i => par.includes(matVivo(i.materialId)))).sort(by(l => l.fecha + (l._crea || '') + l.id, -1))[0];
+  const usado = ult && matVivo((ult.ingredientes || []).find(i => par.includes(matVivo(i.materialId)))?.materialId);
   const toca = usado === x.materialId ? x.alt : usado === x.alt ? x.materialId : x.materialId;
   const otro = toca === x.materialId ? x.alt : x.materialId;
   return matLoteOpts(toca).length || !matLoteOpts(otro).length ? toca : otro;
@@ -2254,7 +2257,7 @@ VIEWS.ajustes = {
     else if (t === 'productos') body = simple('Productos', 'variedades', [{ l: 'Producto', f: v => `<b>${esc(v.nombre)}</b>${v.inactivo ? ' ' + badge('inactivo', 'mute') : ''}`, v: v => v.nombre }, { l: 'Código', k: 'codigo' }, { l: 'Tipo', k: 'categoria' }, { l: 'Maduración mín.', num: 1, f: v => v.diasMin ? v.diasMin + ' d' : '', v: v => num(v.diasMin) }, { l: 'Vida útil', num: 1, f: v => v.vidaUtil ? v.vidaUtil + ' d' : '', v: v => num(v.vidaUtil) }, { l: 'Precio', num: 1, f: v => v.precio ? `${F.n(v.precio, 2)} €/${v.unidadPrecio}` : '', v: v => num(v.precio) }, { l: 'IVA', num: 1, f: v => v.iva !== '' && v.iva != null ? v.iva + '%' : '' }], 'editProducto') + btn('editProducto', '+ Nuevo producto', 'primary');
     else if (t === 'cubas') body = simple('Cubas', 'cubas', [{ l: 'Cuba', f: x => `<b>${esc(x.nombre)}</b>`, v: x => x.nombre }, { l: 'Nº (para el lote)', k: 'numero', num: 1 }, { l: 'Capacidad', num: 1, f: x => F.l(x.capacidad), v: x => num(x.capacidad) }], 'editCuba') + btn('editCuba', '+ Nueva cuba', 'primary') + card('Tanques de recepción de leche', `<p>${tanques().map(t => `<b>${esc(t.nombre)}</b> (${F.l(t.capacidad)})`).join(' · ') || 'Sin tanques'}</p>${btn('editTanques', 'Editar tanques')}`);
     else if (t === 'ubicaciones') body = simple('Ubicaciones', 'ubicaciones', [{ l: 'Nombre', f: x => `<b>${esc(x.nombre)}</b>`, v: x => x.nombre }, { l: 'Tipo', k: 'tipo' }, { l: 'Capacidad (piezas)', num: 1, k: 'capacidad' }, { l: 'Temp. objetivo', f: x => x.tempMin !== '' && x.tempMin != null ? `${x.tempMin}–${x.tempMax} °C` : '' }, { l: 'Humedad objetivo', f: x => x.humMin ? `${x.humMin}–${x.humMax} %` : '' }], 'editUbicacion') + btn('editUbicacion', '+ Nueva cámara / ubicación', 'primary');
-    else if (t === 'materiales') body = simple('Ingredientes', 'materiales', [{ l: 'Ingrediente', f: x => `<b>${esc(x.nombre)}</b>`, v: x => x.nombre }, { l: 'Categoría', k: 'categoria' }, { l: 'Unidad', k: 'unidad' }, { l: 'Stock mínimo', num: 1, k: 'stockMin' }], 'editMaterial') + btn('editMaterial', '+ Nuevo ingrediente', 'primary') + btn('nuevoProdLimpieza', '+ Producto de limpieza') + ' ' + btn('altaLoteMaterial', 'Alta de lote existente (inventario inicial)');
+    else if (t === 'materiales') body = simple('Ingredientes', 'materiales', [{ l: 'Ingrediente', f: x => `<b>${esc(x.nombre)}</b>`, v: x => x.nombre }, { l: 'Categoría', k: 'categoria' }, { l: 'Unidad', k: 'unidad' }, { l: 'Stock mínimo', num: 1, k: 'stockMin' }], 'editMaterial') + btn('editMaterial', '+ Nuevo ingrediente', 'primary') + ' ' + btn('unirMateriales', '🔗 Unir dos que son el mismo') + ' ' + btn('nuevoProdLimpieza', '+ Producto de limpieza') + ' ' + btn('altaLoteMaterial', 'Alta de lote existente (inventario inicial)');
     else if (t === 'operarios') body = card('Operarios', `<p class="sub">Personas que aparecen en recepciones, fabricaciones y registros (no necesitan usuario en la app).</p><p>${(S.data.config.get('operarios')?.lista || []).map(esc).join(', ') || '—'}</p>${btn('editOperarios', 'Editar lista', 'primary')}`) + card('Zonas de limpieza', `<p>${(S.data.config.get('zonas')?.lista || []).map(esc).join(', ') || '—'}</p>${btn('editZonas', 'Editar zonas')}`) + card('Plantillas de check-list', `<p class="sub">Una línea por zona: <code>ZONA: punto1, punto2…</code></p>${btn('editPlantilla', 'Check-list de higiene', '', 'higiene')} ${btn('editPlantilla', 'Control de plagas', '', 'plagas')} ${btn('editPlantilla', 'Limpieza del camión', '', 'camion')}`);
     else if (t === 'usuarios') body = usuariosHtml();
     else if (t === 'datos') body = card('Importar datos del Access', `<p>Datos de TRAZABILIDAD.accdb (2019–2026), ya convertidos. Se crean los ganaderos, operarios, productos y cubas que falten y se guarda todo el histórico (2019–2026) como consulta de solo lectura.</p>${btn('importarIncluido', 'Importar el histórico de TRAZABILIDAD.accdb', 'primary')} <span class="sub">o sube otro archivo:</span> <input type="file" id="impAccess" accept=".json"> <span id="impMsg" class="sub"></span>${S.data.historico.size || [...D.proveedores.values(), ...D.variedades.values(), ...D.cubas.values()].some(x => x.origen === 'access') ? `<p style="margin-top:12px">${btn('quitarAccess', '🗑 Quitar todo lo importado del Access', 'danger')} <span class="sub">Borra el histórico y los ganaderos, productos, cubas y operarios que creó la importación (los que ya uséis en la app se quedan).</span></p>` : ''}`) +
@@ -2322,6 +2325,30 @@ function factorMat(m) { if (!m || !m.unidadCompra || m.unidadCompra === m.unidad
 /* Los productos de limpieza suelen venir en garrafas de 25 l y se gastan en ml */
 ACT.nuevoProdLimpieza = () => ACT.editMaterial(null, null, { categoria: 'limpieza', unidad: 'ml', unidadCompra: 'garrafa', factorCompra: 25000 });
 ACT.editMaterial = (id, onSaved, preset) => { const x = id ? D.materiales.get(id) : null; formModal({ title: x ? 'Editar ingrediente' : 'Nuevo ingrediente', values: x || preset || {}, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'categoria', l: 'Categoría', t: 'select', opts: CAT_MAT, req: 1 }, { k: 'unidad', l: 'Se gasta en', t: 'select', opts: UNID_USO, req: 1, help: 'La unidad de la receta y de la fabricación.' }, { k: 'unidadCompra', l: 'Se compra en', t: 'select', opts: UNID_COMPRA, ph: '— la misma —', help: 'Si se compra en otra unidad (litros, garrafas, sacos…), al dar de alta un lote la app lo convierte sola.' }, { k: 'factorCompra', l: 'Cada unidad de compra trae…', t: 'number', show: v => v.unidadCompra && v.unidadCompra !== v.unidad && !factorAuto(v.unidadCompra, v.unidad), help: 'En la unidad de gasto. Ej.: una garrafa de 5 l = 5000 ml.' }, { k: 'convTxt', t: 'html', html: v => { const f = factorMat(v); return v.unidadCompra && v.unidadCompra !== v.unidad && f ? `<div class="calcbox">1 ${esc(unidTxt(v.unidadCompra))} = <b>${F.n(f)} ${esc(unidTxt(v.unidad))}</b></div>` : ''; } }, { k: 'stockMin', l: 'Stock mínimo', t: 'number' }, { k: 'dosis', l: 'Dosis habitual por cada 1.000 l de leche', t: 'number', help: 'Ej.: 1 sobre de fermento para 1.000 l. Al fabricar se calcula solo según los litros de la cuba.' }, { k: 'entero', l: 'Se usa en unidades enteras (sobres, botes…), con un 10 % de margen: de 900 a 1.100 l, uno', t: 'check' }, { k: 'gtin', l: 'Código de barras del producto (EAN)', scan: code => gs1(code).gtin || code, help: 'Opcional. Escanéalo una vez y al dar entrada a un lote la app reconocerá el ingrediente sola.' }, { k: 'inactivo', l: 'Inactivo', t: 'check' }], async onSubmit(v) { delete v.convTxt; v.gtin = String(v.gtin || '').trim().replace(/^0+(?=\d{8,})/, ''); if (v.unidadCompra === v.unidad) v.unidadCompra = ''; if (v.unidadCompra && !factorMat(v)) throw new Error('Indica cuánto trae cada unidad de compra'); if (x && (x.unidad !== v.unidad) && [...D.matlotes.values()].some(ml => ml.materialId === id)) { if (!(await confirmar(`Ya hay lotes de ${esc(x.nombre)} dados de alta en ${esc(unidTxt(x.unidad))}. Cambiar la unidad de gasto no cambia lo que ya está en stock: después haz un inventario para cuadrarlo. ¿Seguir?`, 'Seguir'))) throw new Error('No se ha cambiado'); } const mid = id || newId('MT'); await put('materiales', mid, v, 'ingrediente', v.nombre); toast('Guardado'); typeof onSaved === 'function' && onSaved(mid, v); } }); };
+/* Dos fichas del mismo ingrediente (p. ej. «Geotricum» y «GEO 17»): los lotes, el stock y las recetas pasan a una y la otra se guarda como inactiva */
+const mismaUnidad = (a, b) => a === b || ['ud', 'dosis'].includes(a) && ['ud', 'dosis'].includes(b);
+async function unirMateriales(quedaId, sobraId) {
+  const q = D.materiales.get(quedaId), s = D.materiales.get(sobraId); if (!q || !s || quedaId === sobraId) throw new Error('Elige dos ingredientes distintos');
+  if (!mismaUnidad(q.unidad, s.unidad)) throw new Error(`No se pueden unir: ${q.nombre} se gasta en ${unidTxt(q.unidad)} y ${s.nombre} en ${unidTxt(s.unidad)}. Pon la misma unidad en los dos.`);
+  const vacio = v => v === '' || v == null || v === false; const { id: _i, ...n } = q;
+  for (const k of ['dosis', 'stockMin', 'gtin', 'entero', 'categoria']) if (vacio(n[k]) && !vacio(s[k])) n[k] = s[k];
+  if (vacio(n.unidadCompra) && s.unidadCompra) { n.unidadCompra = s.unidadCompra; n.factorCompra = s.factorCompra ?? ''; }
+  n.otrosNombres = [...new Set([...(q.otrosNombres || []), s.nombre, ...(s.otrosNombres || [])])]; n.palabrasEtiqueta = [...new Set([...(q.palabrasEtiqueta || []), ...(s.palabrasEtiqueta || [])])].slice(-24);
+  await put('materiales', quedaId, n, 'unir ingredientes', `${s.nombre} → ${q.nombre}`);
+  for (const ml of [...D.matlotes.values()].filter(x => x.materialId === sobraId)) { const { id, ...r } = ml; await put('matlotes', id, { ...r, materialId: quedaId }, 'unir ingredientes', ml.loteProv || id); }
+  for (const v of [...D.variedades.values()].filter(v => (v.receta || []).some(r => r.materialId === sobraId || r.alt === sobraId))) {
+    const rec = []; for (const r0 of v.receta) { const r = { ...r0, materialId: r0.materialId === sobraId ? quedaId : r0.materialId, alt: (r0.alt === sobraId ? quedaId : r0.alt) || '' }; if (r.alt === r.materialId) r.alt = ''; const ya = rec.find(x => x.materialId === quedaId); if (r.materialId === quedaId && ya) { if (vacio(ya.dosis)) ya.dosis = r.dosis ?? ''; if (!ya.alt) ya.alt = r.alt; continue; } rec.push(r); }
+    const { id, ...r } = v; await put('variedades', id, { ...r, receta: rec }, 'unir ingredientes', `${s.nombre} → ${q.nombre}`);
+  }
+  const { id: _s, ...r } = s; await put('materiales', sobraId, { ...r, inactivo: true, unidoA: quedaId }, 'unir ingredientes', `${s.nombre} → ${q.nombre}`);
+}
+ACT.unirMateriales = () => {
+  const act = [...D.materiales.values()].filter(m => !m.inactivo); const geo = act.filter(m => /GEOTRI|\bGEO ?-?17\b/.test(sinAcET(m.nombre))); const enRec = m => [...D.variedades.values()].some(v => (v.receta || []).some(r => r.materialId === m.id || r.alt === m.id));
+  geo.sort((a, b) => enRec(b) - enRec(a)); const o = () => opts('materiales', () => true, m => `${m.nombre} (${m.unidad}) · hay ${F.n(DV().matByMaterial[m.id] || 0, 2)}`);
+  formModal({ title: 'Unir dos ingredientes que son el mismo', intro: '<p class="sub">Los lotes, el stock y las recetas del repetido pasan al que se queda. El repetido deja de salir en las listas.</p>', values: geo.length === 2 ? { queda: geo[0].id, sobra: geo[1].id } : {}, submit: '🔗 Unir',
+    fields: [{ k: 'queda', l: 'El que se queda', t: 'select', opts: o, req: 1 }, { k: 'sobra', l: 'El repetido (desaparece)', t: 'select', opts: o, req: 1 }],
+    async onSubmit(v) { const a = nombre('materiales', v.queda), b = nombre('materiales', v.sobra); if (v.queda !== v.sobra && !(await confirmar(`«${esc(b)}» pasa a ser «${esc(a)}», con todos sus lotes y su stock. ¿Seguro que son el mismo?`, 'Sí, unir'))) throw new Error('No se ha unido'); await unirMateriales(v.queda, v.sobra); toast(`Unidos: ahora todo es ${a}`); } });
+};
 ACT.altaLoteMaterial = () => formModal({ title: 'Alta de lote de ingrediente existente', intro: '<p class="sub">Para registrar lo que ya tenéis en almacén al empezar a usar la app. Las compras nuevas se registran en Compras.</p>', values: { fecha: hoy() }, fields: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales'), req: 1 }, { k: 'proveedorId', l: 'Proveedor', t: 'select', opts: () => opts('proveedores') }, { k: 'loteProv', l: 'Lote del proveedor', req: 1, scan: code => gs1(code).lote || code }, { k: 'caducidad', l: 'Caducidad', t: 'date' }, { k: 'cantidad', l: 'Cantidad existente (en la unidad de gasto: ml, g, sobres…)', t: 'number', req: 1, min: 0.0001 }, { k: 'precio', l: 'Precio por unidad', t: 'number' }, { k: 'fecha', l: 'Fecha', t: 'date', req: 1 }], async onSubmit(v) { const id = newId('ML'); await put('matlotes', id, { ...v, cantidad: num(v.cantidad), precio: num(v.precio) }, 'lote ingrediente', v.loteProv); await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'mat', tipo: 'entrada', matLoteId: id, materialId: v.materialId, cantidad: num(v.cantidad), nota: 'Inventario inicial' }); toast('Lote dado de alta'); } });
 const editLista = (key, titulo) => () => formModal({ title: titulo, values: { t: (S.data.config.get(key)?.lista || []).join('\n') }, fields: [{ k: 't', l: 'Uno por línea', t: 'textarea', rows: 12 }], async onSubmit(v) { await put('config', key, { lista: v.t.split('\n').map(x => x.trim()).filter(Boolean) }, titulo); toast('Guardado'); } });
 ACT.editOperarios = editLista('operarios', 'Operarios');
@@ -3903,7 +3930,7 @@ function gs1(raw) {
   if (o.gtin) o.gtin = o.gtin.replace(/^0+(?=\d{8,})/, '');
   return o;
 }
-const matPorGtin = g => g ? [...D.materiales.values()].find(m => m.gtin && String(m.gtin).replace(/^0+/, '') === g) : null;
+const matPorGtin = g => { const m = g ? [...D.materiales.values()].find(m => m.gtin && String(m.gtin).replace(/^0+/, '') === g) : null; return m ? D.materiales.get(matVivo(m.id)) : m; };
 /* Lote de ingrediente a partir de lo escaneado: por lote del proveedor, o por GTIN → el más antiguo con existencias */
 function matLotePorCodigo(code, filt = () => true) {
   const dv = DV(); const g = gs1(code); const quedan = m => dv.mats[m.id] || 0;
@@ -4265,6 +4292,7 @@ Lee las etiquetas de lote de la app, las de la báscula y los códigos de los pr
 Con el móvil se puede hacer una foto del código, pero la cámara en directo no funciona dentro de claude.ai: para el día a día es mejor un lector 2D.` },
   { id: 'compras', t: 'Ingredientes y envases (entradas de lotes)', p: ['ingrediente', 'cuajo', 'fermento', 'envase', 'proveedor', 'compra', 'garrafa', 'litros', 'etiqueta', 'foto', 'leer', 'texto', 'lote', 'caducidad'], x: `
 En **Proveedores y lotes → 📦 Entrada de ingredientes** apuntas lo que llega con su lote de proveedor y caducidad. Si escaneas la etiqueta, la app rellena el lote y aprende el código del producto para la próxima vez.
+**Ingrediente repetido** (el mismo con dos nombres): **Configuración → Ingredientes → 🔗 Unir dos que son el mismo**. Se juntan los lotes, el stock y las recetas.
 **Sobres de fermento**: si el cuadrado está arrugado o roto, la app lee el lote y la caducidad del texto del sobre. Si lees la etiqueta de la **caja**, entran todos los sobres que trae (p. ej. 50).
 **Productos sin código de barras** (cuajo, cloruro cálcico, ácido láctico…): pulsa **📷 Leer etiqueta sin código** y haz una foto a la etiqueta. La app lee el texto y saca el ingrediente, el lote, la caducidad y el tamaño (5 l, 25 l…). Antes de añadirlo te lo enseña para que lo revises y corrijas. Cada vez que lo confirmas aprende cómo se llama ese producto en su etiqueta. Foto de cerca, recta y con luz; la primera vez tarda un poco más porque prepara el lector.
 Al dar entrada eliges en qué viene: por ejemplo el cuajo y el cloruro cálcico llegan en **garrafas de 5 l**, pero se gastan en ml (= cc). Puedes apuntar 3 garrafas o 15 litros: la app lo pasa sola a ml. En el stock verás las dos cosas, por ejemplo **20.000 ml (= 20 l = 4 garrafas de 5 l)**: es lo mismo dicho de tres formas, está bien.
@@ -4631,7 +4659,8 @@ function afinadoLoteHtml(id) {
 const OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 const MESES_ET = { ENE: 1, JAN: 1, FEB: 2, MAR: 3, ABR: 4, APR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, AUG: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12, DEC: 12 };
 /* Otros nombres con los que salen los ingredientes en las etiquetas */
-const SIN_ET = { cuajo: ['RENNET', 'QUIMOSINA', 'CHYMOSIN', 'CHY', 'CAGLIO', 'PRESURE'], cloruro: ['CALCIUM CHLORIDE', 'CACL2', 'CLORURO DE CALCIO', 'CALCIO'], calcico: ['CALCIUM', 'CALCIO', 'CACL2'], lactico: ['LACTIC', 'E270', 'E-270'], acido: ['ACID', 'ACIDO'], sal: ['SALT', 'NACL', 'SODIUM CHLORIDE', 'CLORURO SODICO', 'CLORURO DE SODIO'], fermento: ['CULTURE', 'CULTIVO', 'STARTER', 'FERMENT'] };
+const GEO_ET = ['GEO17', 'GEO 17', 'GEO', 'GEOTRICHUM', 'GEOTRICUM'];
+const SIN_ET = { geotricum: GEO_ET, geotrichum: GEO_ET, geo17: GEO_ET, geo: GEO_ET, cuajo: ['RENNET', 'QUIMOSINA', 'CHYMOSIN', 'CHY', 'CAGLIO', 'PRESURE'], cloruro: ['CALCIUM CHLORIDE', 'CACL2', 'CLORURO DE CALCIO', 'CALCIO'], calcico: ['CALCIUM', 'CALCIO', 'CACL2'], lactico: ['LACTIC', 'E270', 'E-270'], acido: ['ACID', 'ACIDO'], sal: ['SALT', 'NACL', 'SODIUM CHLORIDE', 'CLORURO SODICO', 'CLORURO DE SODIO'], fermento: ['CULTURE', 'CULTIVO', 'STARTER', 'FERMENT'] };
 const PAL_COMUNES = new Set('LOTE LOT BATCH CADUCIDAD CONSUMIR PREFERENTEMENTE ANTES FECHA PRODUCTO INGREDIENTES CONSERVAR LUGAR FRESCO SECO TEMPERATURA ENTRE CONTENIDO NETO PESO VOLUMEN LITROS LITRO USO ALIMENTARIO INDUSTRIAL MANTENER ALCANCE NINOS PELIGRO ATENCION CONTIENE FABRICADO ENVASADO SPAIN ESPANA EXPIRY BEFORE BEST DATE PRODUCTION STORE KEEP WITH FROM THE AND PARA CON POR DEL LAS LOS UNA DOSIFICACION RECOMENDADA ELABORACION QUESOS QUESO LECHE PASTERIZADA PASTERIZAR PASTEURIZADA MEZCLAR DURANTE MINUTO CONSERVACION AMBIENTE ENVASE CERRADO DEVOLVER RESTOS STOCK CONSULTAR FICHA TECNICA KILOGRAMOS DURACION MINIMA DESTINADO ALIMENTACION VENTA MENOR COADYUVANTE TECNOLOGICO ADITIVO LIQUIDO'.split(' '));
 const sinAcET = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const finMes = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
@@ -4674,8 +4703,9 @@ function analizarEtiqueta(texto) {
   const repetidas = (w, id) => [...D.materiales.values()].some(x => x.id !== id && (x.palabrasEtiqueta || []).includes(w));
   for (const m of D.materiales.values()) {
     if (m.inactivo) continue;
-    const ws = sinAcET(m.nombre).split(/[^A-Z0-9]+/).filter(w => w.length >= 3 && !['DEL', 'LAS', 'LOS', 'PARA', 'CON'].includes(w));
-    let s = 0; for (const w of ws) { if (tiene(w)) s += 2; else if ((SIN_ET[w.toLowerCase()] || []).some(tiene)) s += 1.5; }
+    let s = 0; for (const nom of [m.nombre, ...(m.otrosNombres || [])]) { // también los nombres de los repetidos que se unieron a este
+      const ws = sinAcET(nom).split(/[^A-Z0-9]+/).filter(w => w.length >= 3 && !['DEL', 'LAS', 'LOS', 'PARA', 'CON'].includes(w));
+      let x = 0; for (const w of ws) { if (tiene(w)) x += 2; else if ((SIN_ET[w.toLowerCase()] || []).some(tiene)) x += 1.5; } s = Math.max(s, x); }
     // Lo aprendido de otras etiquetas solo desempata: la dirección o la marca del proveedor salen en todos sus productos. Manda el nombre
     if (!s && /\b(CUAJO|CLORURO|LACTICO|FERMENTO|LISOZIMA|SAL)\b/.test(t)) continue; // la etiqueta dice qué es y no es este
     s += Math.min(1, (m.palabrasEtiqueta || []).filter(w => tiene(w) && !deProv.has(w) && !repetidas(w, m.id)).length * 0.25);
