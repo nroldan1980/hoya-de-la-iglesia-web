@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="611442ceaa"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="9732ba51fb"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -116,9 +116,9 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .tbl.plan.sem tr.hoy td{background:color-mix(in srgb,var(--pedido) 7%,transparent)}.tbl.plan tr.st td{color:var(--mute);background:var(--bg)}.tbl.plan tr.totp td{border-top:2px solid var(--ink)}.tbl.plan tr.quedan td{background:var(--bg)}
 .tbl.plan td.pc{padding:3px 4px}.tbl.plan td.pc button{width:100%;min-width:64px;min-height:36px;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding:6px 9px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer;position:relative}
 .tbl.plan td.pc button:hover{border-color:var(--pedido)}.tbl.plan td.pc i,.leyenda i.okc{font-style:normal;color:var(--ok);margin-left:4px}.tbl.plan td.pc em{font-style:normal;color:var(--warn);position:absolute;left:5px;top:2px}
-.pc.mandado button,.leyenda .mandado{background:#e9b94233!important;border-color:#c9952a!important;border-style:solid!important}
-.pc.modificado button,.leyenda .modificado{background:#7a4f6d26!important;border-color:var(--pedido)!important;border-style:solid!important}
-.pc.preparado button,.leyenda .preparado{background:#2f7a4f26!important;border-color:var(--ok)!important;border-style:solid!important}
+.pc.mandado button:not(.pkg),.pitem.mandado .pnom,.leyenda .mandado{background:#e9b94233!important;border-color:#c9952a!important;border-style:solid!important}
+.pc.modificado button:not(.pkg),.pitem.modificado .pnom,.leyenda .modificado{background:#7a4f6d26!important;border-color:var(--pedido)!important;border-style:solid!important}
+.pc.preparado button:not(.pkg),.pitem.preparado .pnom,.leyenda .preparado{background:#2f7a4f26!important;border-color:var(--ok)!important;border-style:solid!important}
 .leyenda{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}.leyenda span{padding:3px 10px;border-radius:8px;border:1px solid transparent}
 /* Hoja de fabricación de la semana */
 .hojadia{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;box-shadow:var(--sh);overflow:hidden}.hojadia.hoy{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
@@ -149,7 +149,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .tdl li{grid-template-columns:54px minmax(0,1fr)!important}.tdn{font-size:22px;text-align:right;color:var(--ink)!important}.tdnota{background:color-mix(in srgb,var(--ocre) 14%,transparent);border-radius:8px;padding:6px 10px;margin:6px 0}
 .tdp{border:1px solid var(--line);border-left:5px solid var(--ocre);border-radius:12px;padding:10px 12px;margin-top:10px}.tdp.ok{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}.tdc{display:flex;gap:12px;align-items:center;font-size:19px;cursor:pointer;min-height:40px}.tdc input{width:26px;height:26px;flex:none;accent-color:var(--ok)}.tdq{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin-top:6px}.tdq label:first-child{grid-column:1/-1}.tdq label,.tdlo{font-size:13px;font-weight:600;color:var(--mute);min-width:0}.tdq input,.tdq select,.tdlo input{display:block;width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .porDias summary{cursor:pointer;font-weight:600;padding:8px 0}.diasprod{margin:4px 0 12px}.diasprod b{display:block;margin-bottom:4px}@media (max-width:600px){.diasprod .diasrep{grid-template-columns:repeat(3,1fr)}}
-.otroc{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:12px;line-height:1.3;white-space:normal;text-align:right}
+.pitem+.pitem{margin-top:8px}.tbl.plan td.pc .pnom{min-width:104px;white-space:normal;font-weight:400;font-size:13px;line-height:1.25;border-style:solid}.tbl.plan td.pc .pnom b{font-size:16px;margin-left:3px}
 </style>
 </head>
 <body>
@@ -3397,9 +3397,9 @@ VIEWS.plan = {
     const th = semanas.map(s => `<th class="num ${s === cur ? 'hoy' : ''}">${s === cur ? 'Esta semana<br>' : ''}<span>${esc(semTxt(s))}</span></th>`).join('');
     const filaSt = (lab, f, cls2 = '') => `<tr class="st ${cls2}"><td></td><td>${lab}</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}">${f(st[s])}</td>`).join('')}<td></td></tr>`;
     const filtro = comNorm(TAB.planCli);
-    const filas = cls.map(cid => { const c = D.clientes.get(cid); const conf = semanas.some(s => celda(vid, s, cid).conf);
-      return `<tr data-clinom="${esc(comNorm(c.nombre + ' ' + (c.numero || '')))}"${filtro && !comNorm(c.nombre + ' ' + (c.numero || '')).includes(filtro) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const x = celda(vid, s, cid); const u = num(x.u);
-        return `<td class="num pc ${x.est || ''} ${s === cur ? 'hoy' : ''}"><button type="button" data-act="celdaPlan" data-id="${esc(vid + '|' + s + '|' + cid)}" title="${esc((EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '') + (x.conf ? ' · confirmado por el cliente' : '') + (x.nota ? ' · ' + x.nota : ''))}">${u ? F.n(u) : (x.est || x.nota ? '0' : '')}${x.conf ? '<i>✓</i>' : ''}${x.nota ? '<em>•</em>' : ''}${x.dias ? `<small class="dias">${esc(diasTxt(x))}</small>` : ''}</button>${botonPeso(x, vid + '|' + s + '|' + cid, s <= addDays(cur, 7))}${otrosCliente(vid, s, cid).map(z => `<div class="otroc"><span>${esc(comNom(z.vid))} <b>${F.n(num(z.x.u))}</b></span>${botonPeso(z.x, z.vid + '|' + s + '|' + cid, s <= addDays(cur, 7))}</div>`).join('')}</td>`; }).join('')}<td class="num">${conf ? '<span class="badge ok">✓</span>' : ''}</td></tr>`; }).join('');
+    const filas = cls.map(cid => { const c = D.clientes.get(cid); const conf = semanas.some(s => productosCliente(s, cid).some(z => z.x.conf));
+      return `<tr data-clinom="${esc(comNorm(c.nombre + ' ' + (c.numero || '')))}"${filtro && !comNorm(c.nombre + ' ' + (c.numero || '')).includes(filtro) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const pr = productosCliente(s, cid);
+        return `<td class="num pc ${s === cur ? 'hoy' : ''}">${pr.map(({ vid: k, x }) => `<div class="pitem ${x.est || ''}"><button type="button" class="pnom" data-act="celdaPlan" data-id="${esc(k + '|' + s + '|' + cid)}" title="${esc((EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '') + (x.conf ? ' · confirmado por el cliente' : '') + (x.nota ? ' · ' + x.nota : ''))}">${esc(comNom(k))} <b>${F.n(num(x.u))}</b>${x.conf ? '<i>✓</i>' : ''}${x.nota ? '<em>•</em>' : ''}${x.dias ? `<small class="dias">${esc(diasTxt(x))}</small>` : ''}</button>${botonPeso(x, k + '|' + s + '|' + cid, s <= addDays(cur, 7))}</div>`).join('') || `<button type="button" data-act="celdaPlan" data-id="${esc(vid + '|' + s + '|' + cid)}" aria-label="Apuntar pedido de ${esc(c.nombre)}"></button>`}</td>`; }).join('')}<td class="num">${conf ? '<span class="badge ok">✓</span>' : ''}</td></tr>`; }).join('');
     const prepSem = s => cls.reduce((a, cid) => { const p = celda(vid, s, cid).prep; if (p) { a.q += num(p.piezas); a.kg += num(p.kg); } return a; }, { q: 0, kg: 0 });
     const tot = `<tr class="totp"><td></td><td>Total pedido</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}"><b>${F.n(pedidoSemana(vid, s))}</b></td>`).join('')}<td class="num"><b>${F.n(sum(semanas, s => pedidoSemana(vid, s)))}</b></td></tr>
       <tr class="totp kgp"><td></td><td>Pesado y preparado</td>${semanas.map(s => { const p = prepSem(s); return `<td class="num ${s === cur ? 'hoy' : ''}">${p.q ? `${F.n(p.q)} q · <b>${F.n(p.kg, 1)} kg</b>` : ''}</td>`; }).join('')}<td></td></tr>`;
@@ -3468,6 +3468,8 @@ function planLotesHtml(vid, base, cur) {
 }
 /* Lo demás que pide un cliente esa semana (todos los productos menos «vid») */
 const otrosCliente = (vid, sem, cid) => [...D.plansem.values()].filter(d => d.semana === sem && d.variedadId && d.variedadId !== vid && (num(d.c?.[cid]?.u) > 0 || d.c?.[cid]?.prep)).map(d => ({ vid: d.variedadId, x: d.c[cid] })).sort(by(o => comNom(o.vid)));
+/* Todo lo que tiene apuntado un cliente esa semana, cada producto por igual y por orden alfabético */
+const productosCliente = (sem, cid) => [...D.plansem.values()].filter(d => d.semana === sem && d.variedadId && d.c?.[cid]).map(d => ({ vid: d.variedadId, x: d.c[cid] })).filter(({ x }) => num(x.u) > 0 || x.prep || x.est || x.nota || x.conf).sort(by(o => comNom(o.vid)));
 /* Pedido de un cliente en una semana: todos sus productos en la misma lista, sin que mande ninguno (el tocado sale el primero, ya puesto) */
 ACT.celdaPlan = key => {
   const [vid, sem, cid] = key.split('|'); const cel = k => celda(k, sem, cid); const x = cel(vid);
@@ -4389,7 +4391,7 @@ La primera vez con cada cliente puede que tengas que elegir algún producto; la 
 La app no depende de un formato fijo: busca la tabla por sus columnas (Unidades, Cajas, Kilos…) y los datos del cliente en el bloque que tiene su NIF, su nombre de empresa o «Entregar en». Si algún PDF no lo lee bien, pásaselo a Claude.` },
   { id: 'pedidos', t: 'Pedidos de la semana (clientes)', p: ['pedido', 'cliente', 'semana', 'unidades', 'mandado', 'preparado', 'confirmado', 'nota'], x: `
 En **Pedidos de la semana → Pedidos por cliente** cada fila es un cliente y cada columna una semana. Salen **todos los clientes**: primero los que ya piden ese producto. Con **Buscar cliente** encuentras uno rápido. Elige el producto arriba.
-Toca la casilla y sale el pedido del cliente: arriba, en **Productos que pide esta semana**, están todos juntos (4 Picos, fresco, atroje…). Elige el producto y pon cuántos: sale otra línea sola. Con ✕ se quita uno. El estado (mandado a preparar, modificado, preparado), la confirmación y la nota son de todo el pedido. En la casilla de la semana se ve también lo demás que pide, cada producto con su botón **⚖ pesar**.
+Toca la casilla y sale el pedido del cliente: arriba, en **Productos que pide esta semana**, están todos juntos (4 Picos, fresco, atroje…). Elige el producto y pon cuántos: sale otra línea sola. Con ✕ se quita uno. El estado (mandado a preparar, modificado, preparado), la confirmación y la nota son de todo el pedido. En la casilla de la semana salen todos los productos que pide, por igual: nombre, cantidad y su botón **⚖ pesar**.
 Arriba ves lo que entra a la venta cada semana y el stock; abajo lo que queda después de los pedidos.
 **Clientes que vienen más de una vez por semana**: en esa ventana abre **Repartir por días** y pon los quesos de cada producto (lunes a sábado). La semana es la suma.` },
   { id: 'preparar', t: 'Preparar un pedido: pesar con el lector', p: ['preparar', 'pesar', 'lector', 'báscula', 'etiqueta', 'entrega', 'faltan'], x: `
