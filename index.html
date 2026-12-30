@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="72c014ba6d"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="17835f204c"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -124,7 +124,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .hojadia{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;box-shadow:var(--sh);overflow:hidden}.hojadia.hoy{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
 .hojadia h3{font-size:17px;padding:10px 14px;background:color-mix(in srgb,var(--acc) 7%,var(--card));border-bottom:1px solid var(--line)}.hojadia h3 span{color:var(--mute);font-weight:400;margin-left:6px}
 .tbl.hojafab td{vertical-align:middle}.tbl.hojafab td:last-child{white-space:nowrap}.tbl.hojafab tr.nueva td{background:var(--bg)}.tbl.hojafab select,.tbl.hojafab input{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;min-width:90px}
-.tbl.hojafab tr.totp td{border-top:2px solid var(--line)}.tbl.hojafab td.proc{min-width:150px}
+.fabcas{display:flex;flex-wrap:wrap;gap:6px 8px}.fabcas label{display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;gap:2px}.fabcas small{color:var(--mut,inherit);opacity:.8}.tbl.hojafab .fabcas input{width:78px;min-width:0}@media (max-width:640px){.tbl.hojafab td:has(>[data-h=fabcas]){grid-column:1/-1}}.tbl.hojafab tr.totp td{border-top:2px solid var(--line)}.tbl.hojafab td.proc{min-width:150px}
 @media (max-width:640px){.tbl.hojafab thead{display:none}.tbl.hojafab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.tbl.hojafab td{border:0;padding:2px}.tbl.hojafab tr.nueva td:last-child{grid-column:1/-1}.tbl.hojafab tr.nueva .btn{width:100%;padding:11px}}
 /* Formularios en el móvil: cada línea (lote, ingrediente, entrada de leche…) se apila como una ficha */
 .ltab td.del span{display:none}
@@ -1078,7 +1078,7 @@ const XL_PROD = { TIERNO: '4 PICOS', 'TIERNO NEVADO': '4 PICOS NEVADO', 'TIERNO 
 /* Fabricaciones de la app y de los Excel en el mismo formato */
 function fabRegistros(desde, hasta) {
   const app = [...D.lotes.values()].filter(l => !l.anulado && l.fecha.slice(0, 10) >= desde && l.fecha.slice(0, 10) <= hasta)
-    .map(l => ({ id: l.id, f: l.fecha.slice(0, 10), cuba: D.cubas.get(l.cubaId)?.nombre || '', proc: procedencia(l), litros: num(l.litros), prod: D.variedades.get(l.variedadId)?.nombre || '?', piezas: num(l.piezas), fab: '', obs: verObs() ? l.obs || (l.receta && !l.receta.segun ? 'Cambios: ' + l.receta.cambios : '') : '', go: 'lote-' + l.id }));
+    .map(l => ({ id: l.id, f: l.fecha.slice(0, 10), cuba: D.cubas.get(l.cubaId)?.nombre || '', proc: procedencia(l), litros: num(l.litros), prod: D.variedades.get(l.variedadId)?.nombre || '?', piezas: num(l.piezas), fab: l.formatos ? formatosLoteTxt(l) : '', obs: verObs() ? l.obs || (l.receta && !l.receta.segun ? 'Cambios: ' + l.receta.cambios : '') : '', go: 'lote-' + l.id }));
   const ya = new Set(app.map(x => x.id));
   const xl = (typeof xlRows === 'function' ? xlRows('queso') : []).filter(q => q.f >= desde && q.f <= hasta && !ya.has(q.lote))
     .map(q => ({ id: q.lote, f: q.f, cuba: 'Cuba ' + q.cu, proc: q.proc, litros: num(q.l), prod: XL_PROD[q.pr] || q.pr, piezas: num(q.pz), fab: q.fab, obs: '', go: 'hlote-' + q.lote, xl: true }));
@@ -1164,6 +1164,12 @@ const pesoFila = (vid, r) => num(r.peso) || num(fmtDe(vid, r.nombre)?.peso) || p
 const kgFormatos = (vid, filas) => r2(sum(filas || [], r => r.uds != null ? num(r.uds) * (num(r.peso) || pesoMedio(vid)) : udsFila(vid, r) * pesoFila(vid, r)));
 const formatoTxt = (f, cant) => f.cuenta === 'caja' ? `${F.n(cant)} caja${num(cant) === 1 ? '' : 's'} de ${f.nombre.toLowerCase()} (${F.n(cant * udsFormato(f))} uds)` : `${F.n(cant)} ${f.nombre.toLowerCase()}`;
 const formatosLoteTxt = l => (l?.formatos || []).filter(x => num(x.cantidad) || num(x.sueltos)).map(x => num(x.sueltos) ? `${F.n(x.cantidad)} caja${num(x.cantidad) === 1 ? '' : 's'} de ${x.nombre.toLowerCase()} + ${F.n(x.sueltos)} en otra (${F.n(x.uds)} uds)` : formatoTxt(x, num(x.cantidad))).join(' · ');
+/* Lo escrito en cada formato, listo para guardar en el lote (lo usan la ficha de fabricación y la hoja de la semana) */
+function formatosGuardar(vid, filas) {
+  return (filas || []).filter(r => String(r.nombre || '').trim() && (num(r.cantidad) > 0 || sueltosFila(vid, r) > 0)).map(r => { const f = fmtDe(vid, r.nombre), su = sueltosFila(vid, r); if (su && su >= udsFormato(f)) throw new Error(`La última caja de ${f.nombre} lleva menos de ${udsFormato(f)}: si está llena, súmala a las cajas enteras`); if (su && !Number.isInteger(num(r.cantidad))) throw new Error('Pon las cajas enteras sin decimales'); return { ...(su ? { sueltos: su } : {}), nombre: f ? f.nombre : String(r.nombre).trim(), cuenta: f?.cuenta || 'ud', porCaja: udsFormato(f), cantidad: num(r.cantidad), uds: udsFila(vid, r), ...(f ? {} : { extra: true }) }; });
+}
+/* Lo que ha salido de una fabricación, por formatos. Manda lo que hay dentro del lote; lo que se escribió a mano solo vale si aún cuadra */
+const fabTxt = l => l.formatos?.length ? formatosLoteTxt(l) : l.fab && piezasDe(l.fab) === num(l.piezas) ? l.fab : F.n(l.piezas);
 /* Corregir una fabricación ya registrada: solo administración/gerencia (los de fábrica no) */
 const puedeCorregir = () => S.isOwner || ['admin', 'gerente'].includes(S.rol);
 /* Observaciones de recepción y fabricación: solo las ve (y escribe) quien tiene acceso restringido: José y administradores */
@@ -1262,7 +1268,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
         if (usoML[i.matLoteId] > matDisp(i.matLoteId) + 1e-6) throw new Error(`${nombre('materiales', i.materialId)}: solo quedan ${F.n(matDisp(i.matLoteId), 3)} en ese lote`);
         ingr.push({ materialId: i.materialId, matLoteId: i.matLoteId, cantidad: num(i.cantidad) });
       }
-      const formatos = (v.formatos || []).filter(r => String(r.nombre || '').trim() && (num(r.cantidad) > 0 || sueltosFila(v.variedadId, r) > 0)).map(r => { const f = fmtDe(v.variedadId, r.nombre), su = sueltosFila(v.variedadId, r); if (su && su >= udsFormato(f)) throw new Error(`La última caja de ${f.nombre} lleva menos de ${udsFormato(f)}: si está llena, súmala a las cajas enteras`); if (su && !Number.isInteger(num(r.cantidad))) throw new Error('Pon las cajas enteras sin decimales'); return { ...(su ? { sueltos: su } : {}), nombre: f ? f.nombre : String(r.nombre).trim(), cuenta: f?.cuenta || 'ud', porCaja: udsFormato(f), cantidad: num(r.cantidad), uds: udsFila(v.variedadId, r), ...(f ? {} : { extra: true }) }; });
+      const formatos = formatosGuardar(v.variedadId, v.formatos);
       if (!formatos.length) throw new Error('Indica cuántos quesos han salido');
       const soloNormal = formatos.length === 1 && formatos[0].nombre === 'Normal';
       const piezas = Math.round(sum(formatos, x => x.uds)); const kg = edit?.pesoReal ? r2(num(edit.pesoReal.kgPieza) * piezas) : (edit && !edit.sinPesar ? num(edit.kg) : 0); /* los kilos se ponen al pesar el lote */
@@ -3690,7 +3696,7 @@ function pesoDeCodigo(raw) {
     if (junto) { const z = '30' + junto[1] + '10' + junto[2]; for (let i = 3; i <= 5; i++) if (z.slice(i, i + 2) === '10' && D.lotes.has(z.slice(i + 2))) { g.piezas = num(z.slice(2, i)); g.lote = z.slice(i + 2); break; } }
     else if (g.lote && (m = /^(.+)30(\d{1,3})$/.exec(g.lote)) && D.lotes.has(m[1])) { g.lote = m[1]; g.piezas = num(m[2]); } }
   if (g.kg > 0) o.kg = r3(g.kg); if (g.piezas > 0) o.piezas = g.piezas; if (g.cad) o.cad = g.cad; if (g.gtin) o.gtin = g.gtin;
-  const lid = g.lote && D.lotes.has(g.lote) ? g.lote : loteDeCodigo(s); if (lid) o.loteId = lid; else if (g.lote) o.loteTxt = g.lote;
+  const lid = g.lote && D.lotes.has(g.lote) ? g.lote : loteDeCodigo(s); if (lid) o.loteId = lid; else if (g.lote) o.loteTxt = g.lote; const cj = !(g.kg > 0) && cajaDeCodigo(s); if (cj) o.caja = cj.n;
   if (o.kg == null && !o.loteId && /^2\d{12}$/.test(s) && gtinOk(s)) { const d = num(cfg().decimalesPesoEtiqueta) || 3; o.kg = num(s.slice(7, 12)) / Math.pow(10, d); o.ean = true; }
   return o;
 }
@@ -3935,25 +3941,32 @@ function ingredientesAuto(variedadId, litros) {
   return { ingr: out, faltan };
 }
 const cabeExtra = L => { const u = L.origen[L.origen.length - 1]; return !!u && L.falta + extraDe(u.recepcionId) <= num(D.recepciones.get(u.recepcionId)?.litros) * 0.2; }; // hasta un 20 % más de lo que decía la entrada
-async function fabricarDesdeHoja({ fecha, cubaId, litros, variedadId, fab }) {
+/* Casillas de «Fabricamos»: las del producto (cassoleta en cajas y quesos sueltos, barra, servifres; o normal, grande y pequeño) */
+function fabCasillas(vid) {
+  if (!vid) return '<span class="sub">Elige el queso</span>';
+  return `<div class="fabcas">${formatosProd(vid).map(f => { const n = fmtRotulo(f.nombre), caja = f.cuenta === 'caja'; return `<label>${esc(n)}${caja ? ` <small>cajas de ${F.n(udsFormato(f))}</small>` : ''}<input data-hf="${esc(f.nombre)}" type="number" min="0" step="1" inputmode="numeric" aria-label="${esc(n)}${caja ? ': cajas enteras' : ''}"></label>${caja ? `<label><small>+ sueltos</small><input data-hs="${esc(f.nombre)}" type="number" min="0" step="1" inputmode="numeric" aria-label="${esc(n)}: quesos de la última caja"></label>` : ''}`; }).join('')}</div>`;
+}
+async function fabricarDesdeHoja({ fecha, cubaId, litros, variedadId, filas }) {
   if (!fecha || fecha > hoy()) throw new Error('La fecha no puede ser futura');
   const cuba = D.cubas.get(cubaId); if (!cuba) throw new Error('Elige la cuba');
   const vari = D.variedades.get(variedadId); if (!vari) throw new Error('Elige el queso');
   litros = num(litros); if (!(litros > 0)) throw new Error('Pon los litros');
+  const formatos = formatosGuardar(variedadId, filas), piezas = Math.round(sum(formatos, x => x.uds)); if (!(piezas > 0)) throw new Error('Pon cuántos quesos han salido');
+  const soloNormal = formatos.length === 1 && formatos[0].nombre === 'Normal';
   const L = lecheFIFO(litros, fecha);
   const extra = {}; const ul = L.origen[L.origen.length - 1]; /* algo más de lo apuntado: se añade a la última entrada */
   if (L.falta > 0.005 && cabeExtra(L)) { extra[ul.recepcionId] = L.falta; ul.litros = r2(ul.litros + L.falta); L.falta = 0; }
   if (L.falta > 0.5) throw new Error(`Solo hay ${F.l(L.hay)} de leche sin elaborar hasta ese día. Faltan ${F.l(L.falta)}: registra antes la entrada de leche.`);
   const { ingr, faltan } = ingredientesAuto(variedadId, litros);
-  const piezas = piezasDe(fab), kg = 0; /* sin pesar: los kilos se ponen al pesar el lote */
+  const kg = 0; /* sin pesar: los kilos se ponen al pesar el lote */
   const id = loteLibre(fecha, cuba.numero, loteOcupado).id;
   const origen = L.origen.map(o => ({ recepcionId: o.recepcionId, litros: o.litros, comp: { [o.recepcionId]: o.litros } }));
   const ubic = opts('ubicaciones', u => u.tipo === 'camara')[0]?.[0] || opts('ubicaciones')[0]?.[0] || '';
   const tipoLeche = [...new Set(origen.map(o => D.recepciones.get(o.recepcionId)?.tipoLeche))].join('+');
   const pasos = (vari.pasos || []).slice();
-  const lote = { fecha, cubaId, variedadId, tipoLeche, ubicIdInicial: ubic, operarios: [], horas: 0, origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: true, cambios: '' } : null, piezas, kg, sinPesar: true, fab: String(fab || ''), hoja: true, obs: faltan.length ? 'Sin lote de: ' + faltan.join(', ') : '', ...(Object.keys(extra).length ? { lecheExtra: extra } : {}) };
+  const lote = { fecha, cubaId, variedadId, tipoLeche, ubicIdInicial: ubic, operarios: [], horas: 0, origen, litros, ingredientes: ingr, receta: pasos.length ? { pasos, segun: true, cambios: '' } : null, piezas, kg, sinPesar: true, ...(soloNormal ? {} : { formatos }), hoja: true, obs: faltan.length ? 'Sin lote de: ' + faltan.join(', ') : '', ...(Object.keys(extra).length ? { lecheExtra: extra } : {}) };
   const ts = fecha + 'T' + localISO().slice(11);
-  await put('lotes', id, lote, 'fabricación (hoja)', `${piezas} pz`);
+  await put('lotes', id, lote, 'fabricación (hoja)', soloNormal ? `${piezas} quesos` : formatosLoteTxt(lote));
   for (const rid in extra) await movExtra(rid, extra[rid], id, ts);
   for (const o of origen) await addMov({ fecha: ts, ambito: 'leche', tipo: 'consumo', litros: -o.litros, comp: o.comp, loteId: id, ref: { col: 'lotes', id } });
   for (const i of ingr) await addMov({ fecha: ts, ambito: 'mat', tipo: 'consumo', matLoteId: i.matLoteId, materialId: i.materialId, cantidad: -i.cantidad, loteId: id, ref: { col: 'lotes', id } });
@@ -3968,16 +3981,17 @@ function hojaFabHtml() {
   const dias = Array.from({ length: 7 }, (_, i) => addDays(sem, i)).filter((d, i) => i < 5 || lotes.some(l => l.fecha.slice(0, 10) === d) || d === hoy());
   const bloques = dias.map(d => {
     const del = lotes.filter(l => l.fecha.slice(0, 10) === d); const i = (diaSem(d) + 6) % 7; const futuro = d > hoy();
-    const filas = del.map(l => `<tr class="click" data-go="lote-${esc(l.id)}"><td><b>${esc(D.cubas.get(l.cubaId)?.numero ?? nombre('cubas', l.cubaId))}</b></td><td>${esc(procedencia(l))}</td><td class="num">${F.n(l.litros)}</td><td>${esc(nombre('variedades', l.variedadId))}</td><td><b>${esc(l.fab || F.n(l.piezas))}</b></td><td><span class="sub">${esc(l.id)}</span> <button class="btn sm ghost" data-act="etiquetaFab" data-id="${esc(l.id)}" title="Etiqueta con código de barras" aria-label="Etiqueta de fabricación del lote ${esc(l.id)}">${ICO_BAR}</button></td></tr>`).join('');
-    const nueva = futuro ? '' : `<tr class="nueva" data-hojadia="${d}"><td><select data-h="cubaId" aria-label="Cuba"><option value="">Cuba</option>${cubas.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></td><td class="proc sub" data-h="proc">—</td><td><input data-h="litros" type="number" inputmode="decimal" placeholder="Litros" aria-label="Litros"></td><td><select data-h="variedadId" aria-label="Queso"><option value="">Queso</option>${quesos.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></td><td><input data-h="fab" placeholder="Ej. 47 o 17+6BAR" aria-label="Fabricamos"></td><td><button class="btn primary sm" data-hojaguardar="${d}">Guardar</button></td></tr>`;
+    const filas = del.map(l => `<tr class="click" data-go="lote-${esc(l.id)}"><td><b>${esc(D.cubas.get(l.cubaId)?.numero ?? nombre('cubas', l.cubaId))}</b></td><td>${esc(procedencia(l))}</td><td class="num">${F.n(l.litros)}</td><td>${esc(nombre('variedades', l.variedadId))}</td><td><b>${esc(fabTxt(l))}</b></td><td><span class="sub">${esc(l.id)}</span> <button class="btn sm ghost" data-act="etiquetaFab" data-id="${esc(l.id)}" title="Etiqueta con código de barras" aria-label="Etiqueta de fabricación del lote ${esc(l.id)}">${ICO_BAR}</button></td></tr>`).join('');
+    const nueva = futuro ? '' : `<tr class="nueva" data-hojadia="${d}"><td><select data-h="cubaId" aria-label="Cuba"><option value="">Cuba</option>${cubas.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></td><td class="proc sub" data-h="proc">—</td><td><input data-h="litros" type="number" inputmode="decimal" placeholder="Litros" aria-label="Litros"></td><td><select data-h="variedadId" aria-label="Queso"><option value="">Queso</option>${quesos.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></td><td><div data-h="fabcas">${fabCasillas('')}</div></td><td><button class="btn primary sm" data-hojaguardar="${d}">Guardar</button></td></tr>`;
     const tot = del.length ? `<tr class="totp"><td colspan="2"><b>Total litros</b></td><td class="num"><b>${F.n(sum(del, l => l.litros))}</b></td><td colspan="3" class="sub">${Object.entries(del.reduce((a, l) => { const n = nombre('variedades', l.variedadId); a[n] = (a[n] || 0) + num(l.litros); return a; }, {})).map(([n, x]) => `${esc(n)}: ${F.n(x)} l`).join(' · ')}</td></tr>` : '';
     return `<section class="hojadia${d === hoy() ? ' hoy' : ''}"><h3>${DIAS_HOJA[i]} <span>${F.d(d).slice(0, 5)}</span>${del.length ? `<button class="btn sm ghost" data-act="etiquetaFab" data-id="dia:${d}" title="Etiquetas de fabricación de todos los lotes del día">${ICO_BAR} Etiquetas del día</button>` : ''}</h3><div class="tscroll"><table class="tbl hojafab"><thead><tr><th>Cuba</th><th>Procedencia leche</th><th class="num">Litros</th><th>Queso</th><th>Fabricamos</th><th></th></tr></thead><tbody>${filas}${nueva}${tot}</tbody></table></div></section>`;
   }).join('');
   const porQ = {}; for (const l of lotes) { const n = nombre('variedades', l.variedadId); const p = porQ[n] || (porQ[n] = { l: 0, pz: 0 }); p.l += num(l.litros); p.pz += num(l.piezas); }
   const totSem = lotes.length ? `<div class="kpis">${kpi('Total litros semana', F.l(sum(lotes, l => l.litros)), `${lotes.length} cubas`)}${Object.entries(porQ).map(([n, p]) => kpi('Total ' + n.toLowerCase(), F.l(p.l), `${F.n(p.pz)} piezas`)).join('')}</div>` : '';
   const pend = sum(Object.values(DV().leche), x => Math.max(0, x));
-  return nav + `<p class="sub">Escribe cada cuba como en la hoja de Excel. Al pulsar <b>Guardar</b> se crea el lote, la procedencia de la leche sale sola (de la leche más antigua sin elaborar) y se descuentan la leche y los ingredientes de la receta. Leche sin elaborar ahora: <b>${F.l(pend)}</b>.</p>` + bloques + totSem;
+  return nav + `<p class="sub">Escribe cada cuba como en la hoja de Excel. Al elegir el queso salen sus casillas (en el fresco, cajas de cassoleta, barras y servifres). Al pulsar <b>Guardar</b> se crea el lote, la procedencia de la leche sale sola (de la leche más antigua sin elaborar) y se descuentan la leche y los ingredientes de la receta. Leche sin elaborar ahora: <b>${F.l(pend)}</b>.</p>` + bloques + totSem;
 }
+document.addEventListener('change', e => { const tr = e.target.closest('tr[data-hojadia]'); if (tr && e.target.dataset.h === 'variedadId') tr.querySelector('[data-h=fabcas]').innerHTML = fabCasillas(e.target.value); });
 /* Vista previa de la procedencia al escribir los litros */
 document.addEventListener('input', e => {
   const tr = e.target.closest('tr[data-hojadia]'); if (!tr || e.target.dataset.h !== 'litros') return;
@@ -3988,13 +4002,13 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-hojaguardar]'); if (!b) return; e.preventDefault();
   const tr = b.closest('tr'); const g = k => tr.querySelector(`[data-h="${k}"]`)?.value || '';
   b.disabled = true; b.textContent = 'Guardando…';
-  try { const r = await fabricarDesdeHoja({ fecha: tr.dataset.hojadia, cubaId: g('cubaId'), litros: g('litros'), variedadId: g('variedadId'), fab: g('fab') }); toast(`Lote ${r.id} creado · pulsa el código de barras de su fila para imprimir la etiqueta con el código` + (r.faltan.length ? ` · sin lote de ${r.faltan.join(', ')}` : ''), r.faltan.length ? 'warn' : ''); render(); }
+  try { const r = await fabricarDesdeHoja({ fecha: tr.dataset.hojadia, cubaId: g('cubaId'), litros: g('litros'), variedadId: g('variedadId'), filas: [...tr.querySelectorAll('[data-hf]')].map(i => ({ nombre: i.dataset.hf, cantidad: num(i.value), sueltos: num([...tr.querySelectorAll('[data-hs]')].find(x => x.dataset.hs === i.dataset.hf)?.value) })) }); toast(`Lote ${r.id} creado · pulsa el código de barras de su fila para imprimir la etiqueta con el código` + (r.faltan.length ? ` · sin lote de ${r.faltan.join(', ')}` : ''), r.faltan.length ? 'warn' : ''); render(); }
   catch (err) { toast(err.message || String(err), 'err'); b.disabled = false; b.textContent = 'Guardar'; }
 });
 ACT.excelHojaFab = () => {
   const sem = TAB.fabSem || lunesDe(hoy()); const fin = addDays(sem, 6);
   const ls = [...D.lotes.values()].filter(l => !l.anulado && l.fecha.slice(0, 10) >= sem && l.fecha.slice(0, 10) <= fin).sort(by(l => l.fecha + l.id));
-  const body = ls.map(l => [DIAS_HOJA[(diaSem(l.fecha.slice(0, 10)) + 6) % 7] + ' ' + F.d(l.fecha), D.cubas.get(l.cubaId)?.numero ?? '', procedencia(l), num(l.litros), nombre('variedades', l.variedadId), l.fab || num(l.piezas), l.id]);
+  const body = ls.map(l => [DIAS_HOJA[(diaSem(l.fecha.slice(0, 10)) + 6) % 7] + ' ' + F.d(l.fecha), D.cubas.get(l.cubaId)?.numero ?? '', procedencia(l), num(l.litros), nombre('variedades', l.variedadId), l.formatos?.length || l.fab ? fabTxt(l) : num(l.piezas), l.id]);
   body.push(['TOTAL LITROS', '', '', sum(ls, l => l.litros), '', '', '']);
   const b = xlsxBlob([{ name: 'Fabricación ' + semTxt(sem), head: ['Día', 'Cuba', 'Procedencia leche', 'Litros', 'Queso', 'Fabricamos', 'Lote'], body }]); if (b) guardarArchivo(`fabricacion_semana_${sem}.xlsx`, b);
 };
@@ -4129,8 +4143,10 @@ function loteDeCodigo(code) {
   const p = s.match(/^LOTE[:\s-]+(.+)$/i); if (p) s = p[1].trim();
   if (D.lotes.has(s)) return s;
   const g = gs1(s); if (g.lote && D.lotes.has(g.lote)) return g.lote;
-  return null;
+  return cajaDeCodigo(s)?.loteId || null;
 }
+/* Etiqueta de una caja de quesos afinados: lote + X + quesos que lleva (p. ej. L2345X12) */
+function cajaDeCodigo(code) { const m = /^(.+)X(\d{1,3})$/i.exec(String(code ?? '').trim()); return m && +m[2] > 0 && !D.lotes.has(m[0]) && D.lotes.has(m[1]) ? { loteId: m[1], n: +m[2] } : null; }
 
 /* ---------- Lector ---------- */
 const H5Q_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js', 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js', 'https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'];
@@ -4385,6 +4401,7 @@ En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel
 2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian.
 3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO sale una lista con **Cassoleta, Barra Villalón y Servifres**: elige y pon cuántos; con «Añadir otro» sale la siguiente. Todo va al mismo lote. **Al fabricar**: la cassoleta se cuenta por cajas enteras (18 por caja) y, si la última no está llena, sus quesos van en **Quesos de la última caja**; barras y servifres, por unidad. **Al vender y pesar**: la cassoleta va por cubos (unos 10 quesos) y el servifres por cubos de 2, y se pesa el cubo entero; las barras, una a una. Si un cubo lleva 9 u 11, cambia el número en **con … quesos** al pesarlo, para que el stock cuadre. Para cuevas hay también **Cassoleta (cubo pequeño, 2 quesos)**.
 Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
+También se puede fabricar desde la **Hoja de la semana**: al elegir el queso salen sus casillas en «Fabricamos» (en el fresco, cajas de cassoleta y sueltos, barras y servifres) y luego la hoja enseña lo que hay dentro de cada fabricación.
 4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. Sale directamente la ventana de la impresora, sin PDF. Si la etiqueta sale grande o partida, el tamaño de papel de la impresora no es el de la etiqueta: cámbialo en las preferencias de la impresora.
 **Número de lote**: lo pone la app sola (último dígito del año + día del año + nº de cuba). Si la misma cuba se usa otra vez el mismo día, el lote cambia solo: 01 pasa a 11, y la tercera vez a 21. No se puede repetir un lote.
 Al fabricar **no se ponen kilos**: el lote queda «sin pesar» hasta que se pesa al preparar los pedidos.
@@ -4403,7 +4420,8 @@ Los nombres de las salmueras los pone el administrador con **Nombres de las salm
 En **Fabricación → 🖨 Previsión semana siguiente** sale una plantilla para organizar lo que se va a elaborar. No se registra nada en la app: rellena lo que quieras (o déjala en blanco para escribir a mano) y pulsa **🖨 Imprimir**.` },
   { id: 'afinados', t: 'Quesos afinados (comprados para madurar)', p: ['afinado', 'afinar', 'comprado', 'compra queso', 'merma', 'madurar'], x: `
 Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Quesos afinados** en el menú.
-1. **+ Entrada de quesos para afinar**: proveedor, producto, lote del proveedor, nº de quesos y **kilos pesados al entrar** (se puede escanear la etiqueta de la báscula). La app crea un lote propio (año + día + A1, A2…), lo mete en la cámara de maduración y saca su etiqueta.
+1. **+ Entrada de quesos para afinar**: proveedor, producto, lote que traen puesto, cajas, quesos por caja y **kilos pesados al entrar** (se puede escanear la etiqueta de la báscula). La app respeta el lote que traen; si ese lote ya estaba, porque es otra entrega, le añade -2.
+   Si vienen 10 cajas salen **10 etiquetas**, cada una con el lote, los quesos que lleva y «caja 1 de 10». Se vuelven a sacar con **🏷 Cajas**.
 2. Cuando salen a la cámara de frío: **⚖ Pesar y pasar a frío**. Pon cuántos quesos salen y los kilos de ahora. La app enseña lo que pesaban al entrar y la **merma** (kg y %), la apunta como pérdida de peso y los pasa a frío.
 3. Abajo, **Mermas por proveedor y producto**: cuánto pierde de media cada queso y cuántos días ha estado.
 Estos lotes no cuentan en los rendimientos de leche ni en la producción propia.` },
@@ -4464,7 +4482,7 @@ En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo 
   { id: 'tienda', t: 'Cuevas y online: trozos de queso y vino', p: ['cuevas', 'online', 'web', 'tienda', 'vino', 'cuarto', 'medio', 'trozo', 'cuña'], x: `
 En **Pedidos de la semana → 🍷 Cuevas y online** (al lado de Comercial) se apunta lo que se prepara para bajar a las cuevas y los pedidos de la web. En cuevas no se pone cliente: allí se vende y se hace el ticket. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol: cuevas con su número (un albarán por día) y online con el número de cada cliente.
 1. Pulsa **+ Pedido para cuevas** o **+ Pedido online**.
-2. En **Quesos** elige el queso, si va entero, medio o cuarto, y cuántos.
+2. En **Quesos** elige el queso, si va entero, medio, cuarto o por **cajas**, y cuántos. En las cajas pone solo los quesos que lleva cada una; se puede cambiar. Al preparar, pasa el lector por la etiqueta de cada caja y las va contando.
 3. En **Vino y otras cosas** escribe lo que lleve además.
 Para prepararlo pulsa **✓ Preparar** y marca cada cosa al meterla: no deja guardar si falta algo. La app propone el lote más antiguo; se puede cambiar, escanear la etiqueta o repartir entre varios lotes.
 Un cuarto descuenta 0,25 quesos del lote y un medio 0,5. El vino que solo se sirve en talleres y catas no sale en los albaranes ni lleva stock.
@@ -4773,11 +4791,22 @@ document.addEventListener('click', async e => {
    Entrada: se compran quesos de otro productor, se pesan y entran en la cámara de maduración con su propio lote.
    Salida: cuando pasan a la cámara de frío se vuelven a pesar; la diferencia queda como merma (pérdida de peso). */
 const esAfinado = l => !!l?.afinado;
-function loteAfinadoId(fecha) {
-  const d = new Date(fecha + 'T12:00'); const j = Math.round((d - new Date(d.getFullYear() + '-01-01T12:00')) / 864e5) + 1;
-  const base = String(d.getFullYear()).slice(-1) + String(j).padStart(3, '0') + 'A'; let n = 1;
-  while (D.lotes.has(base + n) || (typeof loteOcupado === 'function' && loteOcupado(base + n))) n++;
-  return base + n;
+/* El lote es el que trae puesto el proveedor. Solo se le añade algo si ese número ya está cogido (otra entrega: -2, -3…) o si es como los nuestros de ese año */
+function loteAfinadoId(loteProv, fecha) {
+  let base = String(loteProv || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[^A-Za-z0-9.\-_]+/g, '-').replace(/^[.\-_]+|[\-_.]+$/g, '');
+  if (!base) throw new Error('Pon el lote que trae la etiqueta del proveedor');
+  if (/^\d{6}$/.test(base) && base[0] === fecha.slice(3, 4) && +base.slice(1, 4) >= 1 && +base.slice(1, 4) <= 366) base += '-P';
+  let id = base; for (let n = 2; loteOcupado(id); n++) id = base + '-' + n;
+  return id;
+}
+const cajasTxt = c => c?.n ? `${F.n(c.n)} caja${c.n === 1 ? '' : 's'} de ${F.n(c.porCaja)}` : '';
+/* Quesos por caja de un producto: los de la última entrada por cajas o, si no hay, los de su ficha */
+const porCajaDe = vid => [...D.lotes.values()].filter(l => esAfinado(l) && !l.anulado && l.variedadId === vid && l.afinado.cajas?.porCaja).sort(by(l => l.afinado.entrada.fecha + (l._crea || ''), -1))[0]?.afinado.cajas.porCaja || quesosCaja(vid) || '';
+/* Reparte los quesos en cajas: todas llenas menos, si acaso, la última */
+function repartoCajas(n, porCaja, piezas) {
+  n = Math.round(num(n)); porCaja = Math.round(num(porCaja)); piezas = Math.round(num(piezas)); if (n < 1) throw new Error('Pon cuántas cajas'); if (porCaja < 1 || porCaja > 999) throw new Error('Pon cuántos quesos lleva cada caja');
+  const ult = piezas - (n - 1) * porCaja; if (ult < 1 || ult > porCaja) throw new Error(`${n} cajas de ${porCaja} son ${n * porCaja} quesos y has puesto ${piezas}: revisa las cajas o los quesos`);
+  return Array.from({ length: n }, (_, i) => i === n - 1 ? ult : porCaja);
 }
 const ubicMadur = () => [...D.ubicaciones.values()].filter(u => !u.inactivo && (u.tipo === 'camara' || /madur/i.test(u.nombre)));
 const ubicFrio = () => [...D.ubicaciones.values()].filter(u => !u.inactivo && (/fr[ií]o|refrig|conserva/i.test(u.nombre) || u.tipo === 'frio'));
@@ -4798,7 +4827,7 @@ VIEWS.afinados = {
     const todas = rows.flatMap(r => r.d.sal.map(s => ({ ...s, l: r.l })));
     const grupo = {}; for (const s of todas) { const k = (s.l.afinado.proveedorId || '') + '|' + s.l.variedadId; const g = grupo[k] || (grupo[k] = { prov: s.l.afinado.proveedorId, vid: s.l.variedadId, n: 0, p: 0, a: 0, k: 0, dias: 0 }); g.n++; g.p += num(s.piezas); g.a += num(s.kgAntes); g.k += num(s.kgSalida); g.dias += num(s.dias) * num(s.piezas); }
     const tabla = `<div class="tblwrap"><div class="tscroll"><table class="tbl"><thead><tr><th>Lote</th><th>Producto</th><th>Proveedor · lote</th><th>Entrada</th><th class="num">Entró</th><th class="num">Días</th><th class="num">En maduración</th><th class="num">Pasado a frío</th><th class="num">Merma</th><th></th></tr></thead><tbody>
-      ${rows.map(({ l, d }) => `<tr><td>${link('lote-' + l.id, l.id)}</td><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}</td><td>${esc(D.proveedores.get(l.afinado.proveedorId)?.nombre || '—')}<div class="sub">lote ${esc(l.afinado.loteProv || '—')}</div></td><td>${F.d(l.afinado.entrada.fecha)}</td><td class="num">${F.n(l.afinado.entrada.piezas)} q<div class="sub">${F.n(l.afinado.entrada.kg, 2)} kg</div></td><td class="num">${d.qM ? d.dias : ''}</td><td class="num">${d.qM ? `${F.n(d.qM)} q<div class="sub">${F.n(d.kM, 2)} kg</div>` : ''}</td><td class="num">${d.sP ? `${F.n(d.sP)} q<div class="sub">${F.n(d.sK, 2)} kg</div>` : ''}</td><td class="num">${d.sP ? `<b>${F.n(d.mer, 2)} kg</b><div class="sub">${F.n(d.pct, 1)} %</div>` : ''}</td><td>${d.qM ? btn('salidaAfinado', '⚖ Pesar y pasar a frío', 'sm primary', l.id) : badge('en frío', 'ok')}</td></tr>`).join('') || `<tr><td colspan="10" class="empty">Todavía no hay quesos comprados para afinar. Pulsa «+ Entrada de quesos para afinar».</td></tr>`}
+      ${rows.map(({ l, d }) => `<tr><td>${link('lote-' + l.id, l.id)}</td><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}</td><td>${esc(D.proveedores.get(l.afinado.proveedorId)?.nombre || '—')}<div class="sub">lote ${esc(l.afinado.loteProv || '—')}</div></td><td>${F.d(l.afinado.entrada.fecha)}</td><td class="num">${F.n(l.afinado.entrada.piezas)} q<div class="sub">${F.n(l.afinado.entrada.kg, 2)} kg</div>${l.afinado.cajas ? `<div class="sub">${cajasTxt(l.afinado.cajas)}</div>` : ''}</td><td class="num">${d.qM ? d.dias : ''}</td><td class="num">${d.qM ? `${F.n(d.qM)} q<div class="sub">${F.n(d.kM, 2)} kg</div>` : ''}</td><td class="num">${d.sP ? `${F.n(d.sP)} q<div class="sub">${F.n(d.sK, 2)} kg</div>` : ''}</td><td class="num">${d.sP ? `<b>${F.n(d.mer, 2)} kg</b><div class="sub">${F.n(d.pct, 1)} %</div>` : ''}</td><td>${d.qM ? btn('salidaAfinado', '⚖ Pesar y pasar a frío', 'sm primary', l.id) : badge('en frío', 'ok')} ${btn('etiquetasCajas', '🏷 Cajas', 'sm', l.id)}</td></tr>`).join('') || `<tr><td colspan="10" class="empty">Todavía no hay quesos comprados para afinar. Pulsa «+ Entrada de quesos para afinar».</td></tr>`}
       </tbody></table></div></div>`;
     const tMer = Object.values(grupo).length ? `<table class="tbl"><thead><tr><th>Proveedor</th><th>Producto</th><th class="num">Salidas</th><th class="num">Quesos</th><th class="num">Kg al entrar</th><th class="num">Kg al salir</th><th class="num">Merma</th><th class="num">Días de media</th></tr></thead><tbody>${Object.values(grupo).map(g => `<tr><td>${esc(D.proveedores.get(g.prov)?.nombre || '—')}</td><td>${esc(D.variedades.get(g.vid)?.nombre || '')}</td><td class="num">${g.n}</td><td class="num">${F.n(g.p)}</td><td class="num">${F.n(g.a, 2)}</td><td class="num">${F.n(g.k, 2)}</td><td class="num"><b>${F.n(g.a - g.k, 2)} kg · ${F.n(g.a ? (g.a - g.k) / g.a * 100 : 0, 1)} %</b></td><td class="num">${g.p ? Math.round(g.dias / g.p) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">Las mermas salen aquí cuando los primeros quesos pasen a frío.</p>';
     return head('Quesos afinados', btn('entradaAfinado', '+ Entrada de quesos para afinar', 'primary'), 'Quesos que compramos para madurar: se pesan al entrar en la cámara de maduración y otra vez al pasar a frío, y la diferencia es la merma.') +
@@ -4808,20 +4837,23 @@ VIEWS.afinados = {
 };
 ACT.entradaAfinado = () => {
   const mad = ubicMadur(); const ultProv = [...D.lotes.values()].filter(esAfinado).sort(by(l => l.afinado.entrada.fecha, -1))[0]?.afinado.proveedorId || '';
-  formModal({ title: 'Entrada de quesos para afinar', intro: '<p class="sub">Pesa los quesos al recibirlos. La app les da un lote propio (año + día + A1, A2…) y los mete en la cámara de maduración.</p>',
+  formModal({ title: 'Entrada de quesos para afinar', intro: '<p class="sub">Pesa los quesos al recibirlos. Se queda el lote que traen puesto y entran en la cámara de maduración. Si vienen en cajas, sale una etiqueta para cada una.</p>',
     values: { fecha: hoy(), proveedorId: ultProv, ubicId: mad[0]?.id || '' },
     fields: [{ k: 'fecha', l: 'Fecha de entrada', t: 'date', req: 1 }, { k: 'proveedorId', l: 'Proveedor (quién nos vende el queso)', t: 'select', opts: () => opts('proveedores'), req: 1 },
       { k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades', v => !v.inactivo), req: 1, help: 'Si es un queso nuevo, créalo antes en Configuración → Productos.' },
-      { k: 'loteProv', l: 'Lote del proveedor', req: 1, scan: code => { const g = gs1(code); return g.lote || code; } }, { k: 'fabProv', l: 'Fecha de fabricación (del proveedor)', t: 'date' },
-      { k: 'piezas', l: 'Nº de quesos', t: 'number', req: 1, min: 1 }, { k: 'kg', l: 'Kilos pesados al entrar', t: 'number', req: 1, scan: code => { const o = pesoDeCodigo(code); if (!(o.kg > 0)) { toast('Esa etiqueta no lleva peso', 'err'); return ''; } return String(o.kg); }, help: 'Puedes escanear la etiqueta de la báscula.' },
+      { k: 'loteProv', l: 'Lote que traen puesto', req: 1, help: 'Es el lote que usará la app.', scan: code => { const g = gs1(code); return g.lote || code; } }, { k: 'fabProv', l: 'Fecha de fabricación (del proveedor)', t: 'date' },
+      { k: 'cajas', l: 'Cajas que vienen', t: 'number', min: 1, help: 'Si no vienen en cajas, déjalo vacío.' }, { k: 'porCaja', l: 'Quesos en cada caja', t: 'number', min: 1 },
+      { k: 'piezas', l: 'Nº de quesos en total', t: 'number', req: 1, min: 1, help: 'Con las cajas sale solo. Si la última no va llena, pon aquí los que son.' }, { k: 'kg', l: 'Kilos pesados al entrar', t: 'number', req: 1, scan: code => { const o = pesoDeCodigo(code); if (!(o.kg > 0)) { toast('Esa etiqueta no lleva peso', 'err'); return ''; } return String(o.kg); }, help: 'Puedes escanear la etiqueta de la báscula.' },
       { k: 'ubicId', l: 'Cámara de maduración', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'obs', l: 'Observaciones', t: 'textarea' }],
+    liveInput: true, onInput(v, form) { const t = Math.round(num(v.cajas)) * Math.round(num(v.porCaja)), el = form.querySelector('[data-k=piezas]'); if (!el || t === (v._auto || 0)) return; if (el.value === '' || num(el.value) === v._auto) { el.value = t || ''; v.piezas = el.value; } v._auto = t; },
     submit: 'Dar entrada', async onSubmit(v) {
       const p = Math.round(num(v.piezas)), kg = r3(num(v.kg)); if (p < 1) throw new Error('Pon cuántos quesos'); if (!(kg > 0)) throw new Error('Pon los kilos pesados');
       const kp = kg / p; if (kp < 0.05 || kp > 40) throw new Error(`Salen ${F.n(kp, 3)} kg por queso: revisa los datos`);
-      const id = loteAfinadoId(v.fecha); const va = D.variedades.get(v.variedadId);
-      await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, tipoLeche: va?.tipoLeche || '', ubicIdInicial: v.ubicId, operarios: [], litros: 0, origen: [], ingredientes: [], piezas: p, kg, pesoReal: { fecha: v.fecha, piezas: p, kg, kgPieza: r3(kp), de: 'entrada afinado' }, afinado: { proveedorId: v.proveedorId, loteProv: v.loteProv, fabProv: v.fabProv || '', entrada: { fecha: v.fecha, piezas: p, kg, ubicId: v.ubicId }, salidas: [] }, obs: v.obs || '' }, 'queso para afinar', `${p} quesos · ${kg} kg`);
+      const cajas = num(v.cajas) || num(v.porCaja) ? { n: repartoCajas(v.cajas, v.porCaja, p).length, porCaja: Math.round(num(v.porCaja)) } : null;
+      const id = loteAfinadoId(v.loteProv, v.fecha); const va = D.variedades.get(v.variedadId);
+      await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, tipoLeche: va?.tipoLeche || '', ubicIdInicial: v.ubicId, operarios: [], litros: 0, origen: [], ingredientes: [], piezas: p, kg, pesoReal: { fecha: v.fecha, piezas: p, kg, kgPieza: r3(kp), de: 'entrada afinado' }, afinado: { proveedorId: v.proveedorId, loteProv: v.loteProv, fabProv: v.fabProv || '', ...(cajas ? { cajas } : {}), entrada: { fecha: v.fecha, piezas: p, kg, ubicId: v.ubicId }, salidas: [] }, obs: v.obs || '' }, 'queso para afinar', `${p} quesos · ${kg} kg`);
       await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas: p, kg, ref: { col: 'lotes', id }, nota: 'Compra para afinar · lote proveedor ' + v.loteProv });
-      toast(`Lote ${id}: ${p} quesos · ${F.kg(kg)} en maduración`); setTimeout(() => { try { ACT.etiquetaFab && ACT.etiquetaFab(id); } catch (e) { console.warn(e); } }, 300);
+      toast(`Lote ${id}: ${p} quesos · ${F.kg(kg)} en maduración`); setTimeout(() => { try { cajas ? ACT.etiquetasCajas(id) : ACT.etiquetaFab(id); } catch (e) { console.warn(e); } }, 300);
     } });
 };
 ACT.salidaAfinado = id => {
@@ -4852,9 +4884,39 @@ ACT.salidaAfinado = id => {
 };
 function afinadoLoteHtml(id) {
   const l = D.lotes.get(id); if (!esAfinado(l)) return ''; const a = l.afinado;
-  return card('🧀 Queso comprado para afinar', `<p>Proveedor <b>${esc(D.proveedores.get(a.proveedorId)?.nombre || '—')}</b> · lote del proveedor <b>${esc(a.loteProv || '—')}</b>${a.fabProv ? ` · fabricado ${F.d(a.fabProv)}` : ''}</p><p>Entró el ${F.d(a.entrada.fecha)}: ${F.n(a.entrada.piezas)} quesos · ${F.kg(a.entrada.kg)}</p>` +
+  return card('🧀 Queso comprado para afinar', `<p>Proveedor <b>${esc(D.proveedores.get(a.proveedorId)?.nombre || '—')}</b> · lote del proveedor <b>${esc(a.loteProv || '—')}</b>${a.fabProv ? ` · fabricado ${F.d(a.fabProv)}` : ''}</p><p>Entró el ${F.d(a.entrada.fecha)}: ${F.n(a.entrada.piezas)} quesos · ${F.kg(a.entrada.kg)}${a.cajas ? ' · ' + cajasTxt(a.cajas) : ''} ${btn('etiquetasCajas', '🏷 Etiquetas de cajas', 'sm', id)}</p>` +
     ((a.salidas || []).length ? `<table class="tbl"><thead><tr><th>Pasó a frío</th><th class="num">Quesos</th><th class="num">Kg al entrar</th><th class="num">Kg al salir</th><th class="num">Merma</th><th class="num">Días</th></tr></thead><tbody>${a.salidas.map(s => `<tr><td>${F.d(s.fecha)}</td><td class="num">${F.n(s.piezas)}</td><td class="num">${F.n(s.kgAntes, 2)}</td><td class="num">${F.n(s.kgSalida, 2)}</td><td class="num"><b>${F.n(s.merma, 2)} kg · ${F.n(s.pct, 1)} %</b></td><td class="num">${s.dias}</td></tr>`).join('')}</tbody></table>` : `<p class="sub">Aún en maduración. ${btn('salidaAfinado', '⚖ Pesar y pasar a frío', 'sm primary', id)}</p>`));
 }
+
+/* ---------- Una etiqueta por caja: lote, producto, quesos que lleva y «caja 1 de 10» ----------
+   El código lleva el lote y los quesos, para prepararla con el lector en los pedidos de las cuevas. */
+function dibujaCaja(doc, { id, nom, q, i, n, fecha }, x, y, w, h) {
+  const pie = h > w, s = pie ? Math.min(w / 60, h / 80) : Math.min(w / 80, h / 60), pad = (pie ? 3 : 4) * s, af = w - 2 * pad;
+  const T = (t, tx, ty, tam, o = {}) => { doc.setFont('helvetica', o.fino ? 'normal' : 'bold'); doc.setFontSize(tam); const a = doc.getTextWidth(t); if (o.max && a > o.max) doc.setFontSize(tam * o.max / a); doc.text(t, tx, ty, { align: o.al || 'left' }); };
+  const qw = (pie ? 27 : 32) * s, qh = (pie ? 19 : 20) * s, qx = x + w - pad - qw; doc.setDrawColor(0); doc.setLineWidth(0.3 * s); doc.rect(qx, y + pad, qw, qh);
+  T(String(q), qx + qw / 2, y + pad + qh * 0.7, 42 * s, { al: 'center', max: qw - 3 * s }); T(q === 1 ? 'QUESO' : 'QUESOS', qx + qw / 2, y + pad + qh - 1.5 * s, 8 * s, { al: 'center', fino: 1 });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(13 * s); doc.splitTextToSize(nom, w - qw - 3 * pad).slice(0, 3).forEach((t, k) => T(t, x + pad, y + pad + (4 + k * 5) * s, 13 * s, { max: w - qw - 3 * pad }));
+  T('LOTE', x + pad, y + pad + qh + 0.3 * s, 7.5 * s, { fino: 1 }); T(id, x + pad, y + pad + qh + 9 * s, 26 * s, { max: af });
+  const by0 = y + pad + qh + 12 * s, bh = (pie ? 18 : 12) * s; pdfBarcode(doc, `${id}X${q}`, x + pad, by0, af, bh);
+  const yc = by0 + bh + (pie ? 9 : 6.5) * s, ent = 'Entrada ' + F.d(fecha); T(`CAJA ${i} de ${n}`, x + pad, yc, (pie ? 20 : 16) * s, { max: pie ? af : af * 0.55 });
+  if (pie) T(ent, x + pad, yc + 6 * s, 10 * s, { fino: 1, max: af }); else T(ent, x + w - pad, yc, 9 * s, { fino: 1, al: 'right', max: af * 0.42 });
+}
+ACT.etiquetasCajas = id => {
+  const l = D.lotes.get(id); if (!esAfinado(l)) return; const c = l.afinado.cajas, tot = num(l.afinado.entrada.piezas), pc = c?.porCaja || porCajaDe(l.variedadId) || ''; let pref = S.data.config.get('empresa')?.formatoFab; if (!FORMATOS_FAB[pref]) pref = 'r80x60';
+  formModal({ title: `Etiquetas de cajas · lote ${id}`, intro: `<p class="sub">Una etiqueta por caja con el lote, los quesos que lleva y su código. En los pedidos de las cuevas se pasa el lector y ya sabe cuántos quesos son.</p>`,
+    values: { formato: pref, cajas: c?.n || (pc ? Math.ceil(tot / pc) : ''), porCaja: pc, piezas: tot }, submit: '🖨 Imprimir',
+    fields: [{ k: 'cajas', l: 'Cajas', t: 'number', req: 1, min: 1 }, { k: 'porCaja', l: 'Quesos en cada caja', t: 'number', req: 1, min: 1 }, { k: 'piezas', l: 'Quesos en total', t: 'number', req: 1, min: 1, help: 'Si la última caja no va llena, su etiqueta dice los que lleva.' },
+      { k: 'formato', l: 'Tamaño de la etiqueta', t: 'select', opts: Object.entries(FORMATOS_FAB).map(([k, f]) => [k, f.l.replace(/ · solo lote, quesos y código/, '')]), req: 1 }],
+    async onSubmit(v) {
+      const qs = repartoCajas(v.cajas, v.porCaja, v.piezas); if (qs.length > 300) throw new Error('Como mucho 300 etiquetas de una vez');
+      const fm = FORMATOS_FAB[v.formato], vert = fm.h > fm.w, doc = fm.a4 ? pdfDoc('p', 'a4') : pdfDoc(vert ? 'p' : 'l', [fm.w, fm.h]); if (!doc) throw new Error('PDF no disponible');
+      const nom = D.variedades.get(l.variedadId)?.nombre || '';
+      qs.forEach((q, i) => { const d = { id, nom, q, i: i + 1, n: qs.length, fecha: l.afinado.entrada.fecha }; if (!fm.a4) { if (i) doc.addPage([fm.w, fm.h], vert ? 'p' : 'l'); return dibujaCaja(doc, d, 0, 0, fm.w, fm.h); }
+        const k = i % (fm.cols * fm.rows); if (i && !k) doc.addPage(); dibujaCaja(doc, d, (210 - fm.cols * fm.w) / 2 + (k % fm.cols) * fm.w, (297 - fm.rows * fm.h) / 2 + Math.floor(k / fm.cols) * fm.h, fm.w, fm.h); });
+      const cj = { n: qs.length, porCaja: Math.round(num(v.porCaja)) }, a = D.lotes.get(id); if (a.afinado.cajas?.n !== cj.n || a.afinado.cajas?.porCaja !== cj.porCaja) { const { id: _i, ...x } = a; await put('lotes', id, { ...x, afinado: { ...x.afinado, cajas: cj } }, 'cajas del lote', cajasTxt(cj)); }
+      await imprimirPDF(`cajas_${id}.pdf`, doc.output('blob'));
+    } });
+};
 
 /* ===================== LEER LA ETIQUETA (SIN CÓDIGO DE BARRAS) =====================
    Para el cuajo, el cloruro cálcico, el ácido láctico… que no traen código.
@@ -5683,9 +5745,9 @@ function repartoLoteHtml(id) {
    Pedidos sueltos de la tienda de las cuevas y de la web: quesos enteros, medios o cuartos, y otras cosas (vino…).
    Van aparte de los pedidos de la semana, pero salen en los albaranes de FactuSol (lineasTienda). Al preparar, el queso sale del stock de su lote.
    pedtienda: { canal, nombre, fecha, nota, estado, lineas:[{ vid, fr, n, partes:[{loteId, loteTxt, n, kg, kgEst, salidas}] } | { otro, n, lote }] } */
-const FRAC = [['1', 'Entero'], ['0.5', 'Medio (½)'], ['0.25', 'Cuarto (¼)']];
+const FRAC = [['1', 'Entero'], ['0.5', 'Medio (½)'], ['0.25', 'Cuarto (¼)'], ['caja', 'Caja']]; // una caja se guarda como { fr: quesos que lleva, caja: quesos que lleva }
 const fracTxt = fr => num(fr) === 0.5 ? 'Medio ' : num(fr) === 0.25 ? 'Cuarto de ' : '';
-const tdNom = l => l.otro ? l.otro : fracTxt(l.fr) + (l.fmt && l.fmt !== 'Normal' ? nomFmt(l.vid, fmtRotulo(l.fmt)) : comNom(l.vid)) + (l.qc ? ` (cubo de ${l.qc})` : '');
+const tdNom = l => l.otro ? l.otro : (l.caja ? `Caja de ${l.caja} · ` : fracTxt(l.fr)) + (l.fmt && l.fmt !== 'Normal' ? nomFmt(l.vid, fmtRotulo(l.fmt)) : comNom(l.vid)) + (l.qc ? ` (cubo de ${l.qc})` : '');
 /* El fresco y 4 PICOS se eligen ya con su formato («id|formato»), porque cada uno lleva su artículo de FactuSol */
 const tdQuesos = () => opts('variedades').flatMap(([id, n]) => esFresco(id) || picosTallas(id) ? formatosDe(id).flatMap(f => { const o = [id + '|' + f.nombre, f.nombre === 'Normal' ? n : (frescoFam(D.variedades.get(id)) ? '' : n + ' · ') + fmtRotulo(f.nombre) + (CUBO[fmtFam(f.nombre)] ? ' (cubo)' : '')]; return fmtFam(f.nombre) === 'CASSOLETA' ? [[o[0], o[1].replace('(cubo)', '(cubo de 10)')], [o[0] + '|2', o[1].replace('(cubo)', '(cubo pequeño, 2 quesos)')]] : [o]; }) : [[id, n]]);
 const tdK = (x, l) => l.qc || factorLote(x, l.fmt); // quesos de stock por unidad vendida
@@ -5704,8 +5766,8 @@ function lineasTienda(desde, hasta, solo, sinCod) {
     const base = { docId: t.id, tienda: true, cid: c.cid, volcado: t.factusol || null, fecha: t.preparado, codCli: c.cod, cliente: c.nombre, nif: c.nif };
     for (const l of t.lineas || []) { if (l.otro && tdArt(l)?.vende === 'no') continue; const nom = tdNom(l), codArt = tdCod(l); if (!codArt) sinCod.add(nom);
       if (l.otro) { const o = tdArt(l); lin.push({ ...base, vid: '', prod: nom, codArt, desc: nom, descFs: nom, lote: l.lote || '', quesos: 0, uds: l.n, kg: 0, unidad: 'ud', cantidad: l.n, precio: null, iva: o?.iva === '' || o?.iva == null ? null : o.iva, importe: null }); continue; }
-      const v = D.variedades.get(l.vid), kgs = tdPorKg(l); for (const q of l.partes || []) { const lote = q.loteId || q.loteTxt || ''; const cantidad = kgs ? r3(num(q.kg)) : q.n; const precio = kgs && S.verPrecios ? precioDe(t.clienteId, l.vid) || null : null;
-        lin.push({ ...base, vid: l.vid, prod: nom, codArt, desc: nom + (lote ? ' · Lote ' + lote : ''), descFs: `${nom}${lote ? ' · Lote ' + lote : ''} · ${q.n} ud${q.n > 1 ? 's' : ''}${num(q.kg) ? ' · ' + F.n(q.kg, 3) + ' kg' : ''}`, lote, quesos: r2(q.n * num(l.fr)), uds: q.n, kg: r3(num(q.kg)), unidad: kgs ? 'kg' : 'ud', cantidad, precio, iva: v?.iva || '4', importe: precio ? r2(precio * cantidad) : null }); } } }
+      const v = D.variedades.get(l.vid), kgs = tdPorKg(l); for (const q of l.partes || []) { const lote = q.loteId || q.loteTxt || ''; const cantidad = kgs ? r3(num(q.kg)) : l.caja ? q.n * l.caja : q.n; const precio = kgs && S.verPrecios ? precioDe(t.clienteId, l.vid) || null : null;
+        lin.push({ ...base, vid: l.vid, prod: nom, codArt, desc: nom + (lote ? ' · Lote ' + lote : ''), descFs: `${nom}${lote ? ' · Lote ' + lote : ''} · ${q.n} ${l.caja ? 'caja' : 'ud'}${q.n > 1 ? 's' : ''}${num(q.kg) ? ' · ' + F.n(q.kg, 3) + ' kg' : ''}`, lote, quesos: r2(q.n * num(l.fr)), uds: q.n, kg: r3(num(q.kg)), unidad: kgs ? 'kg' : 'ud', cantidad, precio, iva: v?.iva || '4', importe: precio ? r2(precio * cantidad) : null }); } } }
   return lin;
 }
 ACT.tiendaCfg = () => { const c = tdCfg();
@@ -5740,15 +5802,16 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tdc]
 ACT.pedidoTienda = id => {
   const t = D.pedtienda.get(id); if (t?.estado === 'preparado') return toast('Ya está preparado: anula antes la preparación', 'err');
   const canal = t?.canal || (id === 'online' ? 'online' : 'cuevas'); const q = (t?.lineas || []).filter(l => !l.otro), o = (t?.lineas || []).filter(l => l.otro);
-  formModal({ title: (t ? 'Cambiar pedido' : 'Nuevo pedido') + (canal === 'online' ? ' · Online' : ' para bajar a cuevas'), values: { clienteId: t?.clienteId || '', nombre: t?.nombre || '', fecha: t?.fecha || hoy(), nota: t?.nota || '', quesos: q.length ? q.map(l => ({ vid: l.fmt ? l.vid + '|' + l.fmt + (l.qc ? '|' + l.qc : '') : l.vid, fr: String(l.fr), n: l.n })) : [{ fr: '1', n: 1 }], otros: o.map(l => ({ otro: l.otro, n: l.n })) },
+  formModal({ title: (t ? 'Cambiar pedido' : 'Nuevo pedido') + (canal === 'online' ? ' · Online' : ' para bajar a cuevas'), values: { clienteId: t?.clienteId || '', nombre: t?.nombre || '', fecha: t?.fecha || hoy(), nota: t?.nota || '', quesos: q.length ? q.map(l => ({ vid: l.fmt ? l.vid + '|' + l.fmt + (l.qc ? '|' + l.qc : '') : l.vid, fr: l.caja ? 'caja' : String(l.fr), pc: l.caja || '', n: l.n })) : [{ fr: '1', n: 1 }], otros: o.map(l => ({ otro: l.otro, n: l.n })) },
     fields: [...(canal === 'online' ? [...camposCliente(), { k: 'numero', l: 'Nº de cliente en FactuSol', t: 'number', min: 1, help: 'El que le des al darlo de alta. Si el cliente ya lo tiene puesto, déjalo vacío.' }] : []), { k: 'fecha', l: canal === 'online' ? 'Para enviar el' : 'Para bajar el día', t: 'date', req: 1 },
-      { k: 'quesos', l: 'Quesos', t: 'lines', add: 'Añadir queso', newRow: () => ({ fr: '1', n: 1 }), cols: [{ k: 'vid', l: 'Queso', t: 'select', opts: tdQuesos }, { k: 'fr', l: 'Tamaño', t: 'select', opts: FRAC }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
+      { k: 'quesos', l: 'Quesos', t: 'lines', add: 'Añadir queso', newRow: () => ({ fr: '1', n: 1 }), cols: [{ k: 'vid', l: 'Queso', t: 'select', opts: tdQuesos }, { k: 'fr', l: 'Tamaño', t: 'select', opts: FRAC }, { k: 'pc', l: 'Quesos por caja', t: r => r.fr === 'caja' ? 'number' : 'calc', f: () => '', w: '100px' }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }],
+        onRow(row, c) { if (c === 'vid' && row.fr === 'caja') row.pc = porCajaDe(row.vid.split('|')[0]); if (c === 'fr' && row.fr === 'caja' && !num(row.pc) && row.vid) row.pc = porCajaDe(row.vid.split('|')[0]); } },
       { k: 'otros', l: 'Vino y otras cosas', t: 'lines', add: 'Añadir vino u otra cosa', newRow: () => ({ n: 1 }), cols: [{ k: 'otro', l: 'Qué es', list: tdOtros, ph: 'Bag in Box B…' }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
       { k: 'nota', l: 'Nota', t: 'textarea' }],
     async onSubmit(v) {
       const ent = x => { const n = num(x); return Number.isInteger(n) && n > 0 ? n : 0; }; const lineas = [];
-      for (const l0 of v.quesos) { if (!l0.vid) continue; const [vid, fmt, qc0] = l0.vid.split('|'), qc = num(qc0) || undefined, l = { ...l0, vid, fmt, qc }, nom = tdNom({ vid, fmt, qc, fr: 1 }); if (!num(l.fr)) throw new Error(`Elige el tamaño de ${nom}`); if (!ent(l.n)) throw new Error(`Pon cuántos de ${nom} (número entero)`);
-        const ya = lineas.find(z => z.vid === l.vid && z.fmt === l.fmt && z.qc === l.qc && z.fr === num(l.fr)); if (ya) ya.n += ent(l.n); else lineas.push({ vid: l.vid, ...(l.fmt ? { fmt: l.fmt } : {}), ...(l.qc ? { qc: l.qc } : {}), fr: num(l.fr), n: ent(l.n) }); }
+      for (const l0 of v.quesos) { if (!l0.vid) continue; const [vid, fmt, qc0] = l0.vid.split('|'), qc = num(qc0) || undefined, l = { ...l0, vid, fmt, qc }, nom = tdNom({ vid, fmt, qc, fr: 1 }); const caja = l0.fr === 'caja' ? ent(l0.pc) : 0; if (l0.fr === 'caja') { if (!caja) throw new Error(`Pon cuántos quesos lleva la caja de ${nom}`); if (fmt && CUBO[fmtFam(fmt)]) throw new Error(`${nom} se pide por cubos, no por cajas`); l.fr = caja; } if (!num(l.fr)) throw new Error(`Elige el tamaño de ${nom}`); if (!ent(l.n)) throw new Error(`Pon cuántos de ${nom} (número entero)`);
+        const ya = lineas.find(z => z.vid === l.vid && z.fmt === l.fmt && z.qc === l.qc && z.fr === num(l.fr) && (z.caja || 0) === caja); if (ya) ya.n += ent(l.n); else lineas.push({ vid: l.vid, ...(l.fmt ? { fmt: l.fmt } : {}), ...(l.qc ? { qc: l.qc } : {}), fr: num(l.fr), ...(caja ? { caja } : {}), n: ent(l.n) }); }
       for (const l of v.otros) { const nom = String(l.otro || '').trim(); if (!nom) continue; if (!ent(l.n)) throw new Error(`Pon cuántos de ${nom} (número entero)`); lineas.push({ otro: nom, n: ent(l.n) }); }
       if (!lineas.length) throw new Error('Añade al menos un producto');
       let clienteId = null; if (canal === 'online') { const nro = String(v.numero || '').trim(), nuevoN = String(v.clienteNuevo || '').trim(); const ya = nuevoN ? [...D.clientes.values()].find(c => comNorm(c.nombre) === comNorm(nuevoN)) : D.clientes.get(v.clienteId);
@@ -5772,15 +5835,20 @@ ACT.prepararTienda = id => {
     <div id="tdL"></div><div class="ferr" id="tdErr" hidden></div><div class="acts"><button type="button" class="btn" data-cancel>Cerrar</button><button type="button" class="btn primary" data-tdok></button></div>`, { wide: true });
   const box = m.querySelector('#tdL'), err = m.querySelector('#tdErr'), okB = m.querySelector('[data-tdok]');
   const pinta = () => {
-    box.innerHTML = L.map((l, i) => `<div class="tdp ${l.ok ? 'ok' : ''}"><label class="tdc"><input type="checkbox" data-tdx="${i}" ${l.ok ? 'checked' : ''}><b>${F.n(l.n)} × ${esc(tdNom(l))}</b></label>
+    box.innerHTML = L.map((l, i) => `<div class="tdp ${l.ok ? 'ok' : ''}"><label class="tdc"><input type="checkbox" data-tdx="${i}" ${l.ok ? 'checked' : ''}><b>${F.n(l.n)} × ${esc(tdNom(l))}</b>${l.leidas ? ` <span class="sub">leídas ${F.n(sum(Object.values(l.leidas), z => z))} de ${F.n(l.n)}</span>` : ''}</label>
       ${l.otro ? `<label class="tdlo">Lote (opcional)<input data-tdol="${i}" value="${esc(l.lote || '')}"></label>` : l.partes.map((q, j) => `<div class="tdq"><label>Lote<select data-tdf="loteId" data-i="${i}" data-j="${j}"><option value="">No está en la app</option>${lotesDe(l.vid).map(x => `<option value="${esc(x.id)}" ${x.id === q.loteId ? 'selected' : ''}>${esc(x.id)} · fab. ${F.d(x.fecha)} · ${F.n(dv.lotes[x.id].piezas)} quesos</option>`).join('')}</select></label>
         ${q.loteId ? '' : `<label>Nº de lote de la etiqueta<input data-tdf="loteTxt" data-i="${i}" data-j="${j}" value="${esc(q.loteTxt || '')}"></label>`}
         ${l.partes.length > 1 ? `<label>Cuántos<input type="number" min="1" step="1" inputmode="numeric" data-tdf="n" data-i="${i}" data-j="${j}" value="${q.n || ''}"></label>` : ''}${l.fmt && CUBO[fmtFam(l.fmt)] ? `<label>Quesos que lleva${l.n > 1 ? 'n' : ''}<input type="number" min="1" step="1" inputmode="numeric" data-tdf="qs" data-i="${i}" data-j="${j}" value="${tdQs(D.lotes.get(q.loteId), l, q)}"></label>` : ''}<label>${tdPorKg(l) ? 'Kilos *' : 'Kilos (opcional)'}<input type="number" min="0" step="any" inputmode="decimal" data-tdf="kg" data-i="${i}" data-j="${j}" value="${q.kg || ''}"></label>${l.partes.length > 1 ? `<button type="button" class="btn sm ghost" data-tdq="${i}|${j}" aria-label="Quitar este lote">✕</button>` : ''}</div>`).join('') + (l.n > 1 ? `<button type="button" class="btn sm ghost" data-tdm="${i}">+ Otro lote</button>` : '')}</div>`).join('');
     const f = L.filter(l => !l.ok).length; okB.textContent = f ? `Faltan ${f} por marcar` : 'Guardar preparado'; okB.disabled = !!f; err.hidden = true;
   };
-  pinta(); const lee = code => { const e = pesoDeCodigo(code), lo = e.loteId && D.lotes.get(e.loteId); const l = lo && (L.find(z => z.vid === lo.variedadId && !z.ok) || L.find(z => z.vid === lo.variedadId));
+  pinta(); const lee = code => { const e = pesoDeCodigo(code), lo = e.loteId && D.lotes.get(e.loteId); const l = lo && ((e.caja && L.find(z => z.vid === lo.variedadId && z.caja === e.caja && !z.ok)) || L.find(z => z.vid === lo.variedadId && !z.ok) || L.find(z => z.vid === lo.variedadId));
     if (!l) return toast(lo ? `Este pedido no lleva ${comNom(lo.variedadId)}` : 'No reconozco el lote de esa etiqueta', 'err');
     if (!(dv.lotes[lo.id]?.piezas > 0)) return toast(`El lote ${lo.id} no tiene quesos en stock`, 'err');
+    if (l.caja && e.caja) { // cajas: cada pasada del lector es una caja
+      if (e.caja !== l.caja) return toast(`Esa caja lleva ${e.caja} quesos y el pedido es de cajas de ${l.caja}`, 'err'); if (l.ok) return toast(`Ya están las ${l.n} cajas de ${comNom(l.vid)}`, 'err');
+      const c = l.leidas = l.leidas || {}; c[lo.id] = (c[lo.id] || 0) + 1; const van = sum(Object.values(c), z => z), kgs = Object.fromEntries(l.partes.map(q => [q.loteId, q.kg]));
+      l.partes = Object.entries(c).map(([loteId, n]) => ({ loteId, n, ...(kgs[loteId] ? { kg: kgs[loteId] } : {}) })); if (van < l.n) l.partes.find(q => q.loteId === lo.id).n += l.n - van; else l.ok = true;
+      toast(`${van} de ${l.n} cajas`); return pinta(); }
     if (l.partes.length === 1) { l.partes[0].loteId = lo.id; if (e.kg && l.n === 1) l.partes[0].kg = e.kg; } else if (!l.partes.some(q => q.loteId === lo.id)) { l.partes.find(q => !q.loteId) ? Object.assign(l.partes.find(q => !q.loteId), { loteId: lo.id }) : l.partes.push({ loteId: lo.id, n: 0 }); }
     if (l.n === 1) l.ok = true; pinta(); };
   const inp = m.querySelector('#tdIn'); m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const c = inp.value.trim(); inp.value = ''; if (c) lee(c); });
@@ -5799,7 +5867,7 @@ ACT.prepararTienda = id => {
       for (const k in pide) if (pide[k] > (d0.lotes[k]?.piezas || 0) + 1e-6) throw new Error(`Del lote ${k} hacen falta ${F.n(pide[k])} quesos y quedan ${F.n(d0.lotes[k]?.piezas || 0)}`);
       const porF = {}; for (const l of L) if (l.fmt) for (const q of l.partes) if (q.loteId) { const k = q.loteId + '|' + l.fmt; porF[k] = (porF[k] || 0) + tdQs(D.lotes.get(q.loteId), l, q); if (porF[k] > hay(D.lotes.get(q.loteId), l) * margenCubo(l.fmt) + 1e-6) throw new Error(`Del lote ${q.loteId} no quedan tantos de ${tdNom({ ...l, fr: 1 })}`); }
       const lineas = [];
-      for (const l of L) { const { ok: _o, ...ln } = l; if (l.otro) { lineas.push(ln); continue; } ln.partes = [];
+      for (const l of L) { const { ok: _o, leidas: _l, ...ln } = l; if (l.otro) { lineas.push(ln); continue; } ln.partes = [];
         for (const q of l.partes) { const { ...r } = q; if (!q.loteId) { ln.partes.push({ loteTxt: q.loteTxt || '', n: q.n, kg: num(q.kg) }); continue; }
           delete r.loteTxt; const st = DV().lotes[q.loteId], pz = Math.min(st.piezas, tdQs(D.lotes.get(q.loteId), l, q)), pesado = !!D.lotes.get(q.loteId).pesoReal; r.kg = r3(num(q.kg)); if (!r.kg && pesado && st.piezas > 0) { r.kg = r3(st.kg * pz / st.piezas); r.kgEst = true; }
           let falta = pz; r.salidas = []; const ubs = Object.entries(st.ubic).filter(([, z]) => z.piezas > 0).sort((a, b) => b[1].piezas - a[1].piezas);
