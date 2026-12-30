@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="17835f204c"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="e841922d23"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -4420,7 +4420,7 @@ Los nombres de las salmueras los pone el administrador con **Nombres de las salm
 En **Fabricación → 🖨 Previsión semana siguiente** sale una plantilla para organizar lo que se va a elaborar. No se registra nada en la app: rellena lo que quieras (o déjala en blanco para escribir a mano) y pulsa **🖨 Imprimir**.` },
   { id: 'afinados', t: 'Quesos afinados (comprados para madurar)', p: ['afinado', 'afinar', 'comprado', 'compra queso', 'merma', 'madurar'], x: `
 Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Quesos afinados** en el menú.
-1. **+ Entrada de quesos para afinar**: proveedor, producto, lote que traen puesto, cajas, quesos por caja y **kilos pesados al entrar** (se puede escanear la etiqueta de la báscula). La app respeta el lote que traen; si ese lote ya estaba, porque es otra entrega, le añade -2.
+1. **+ Entrada de quesos para afinar**: proveedor, producto, lote que traen puesto, cajas, quesos por caja y **kilos pesados al entrar** (se puede escanear la etiqueta de la báscula). **La Peral y El Amanecer respetan el lote que traen** (si ya estaba, porque es otra entrega, le añade -2); los demás llevan un lote nuestro (año + día + A1, A2…). Se puede cambiar en «Lote que llevará en la app» y lo recuerda para la próxima.
    Si vienen 10 cajas salen **10 etiquetas**, cada una con el lote, los quesos que lleva y «caja 1 de 10». Se vuelven a sacar con **🏷 Cajas**.
 2. Cuando salen a la cámara de frío: **⚖ Pesar y pasar a frío**. Pon cuántos quesos salen y los kilos de ahora. La app enseña lo que pesaban al entrar y la **merma** (kg y %), la apunta como pérdida de peso y los pasa a frío.
 3. Abajo, **Mermas por proveedor y producto**: cuánto pierde de media cada queso y cuántos días ha estado.
@@ -4791,7 +4791,17 @@ document.addEventListener('click', async e => {
    Entrada: se compran quesos de otro productor, se pesan y entran en la cámara de maduración con su propio lote.
    Salida: cuando pasan a la cámara de frío se vuelven a pesar; la diferencia queda como merma (pérdida de peso). */
 const esAfinado = l => !!l?.afinado;
-/* El lote es el que trae puesto el proveedor. Solo se le añade algo si ese número ya está cogido (otra entrega: -2, -3…) o si es como los nuestros de ese año */
+/* Lote nuestro para los comprados: año + día + A1, A2… */
+function loteAfinadoNuestro(fecha) {
+  const base = codigoLote(fecha, 0).slice(0, 4) + 'A'; let n = 1; while (loteOcupado(base + n)) n++;
+  return base + n;
+}
+/* La Peral y El Amanecer (como producto o como proveedor) respetan el lote que traen; en los demás, lo que se eligió la última vez con ese producto y proveedor o, si no, lote nuestro */
+function respetaLote(vid, prov) {
+  const ult = [...D.lotes.values()].filter(l => esAfinado(l) && !l.anulado && l.variedadId === vid && l.afinado.proveedorId === prov && l.afinado.respeta != null).sort((a, b) => num(b.afinado.ts) - num(a.afinado.ts))[0];
+  return ult ? !!ult.afinado.respeta : /\bPERAL\b|\bAMANECER\b/.test(sinAcET(`${D.variedades.get(vid)?.nombre || ''} ${D.proveedores.get(prov)?.nombre || ''}`));
+}
+/* Lote que trae puesto el proveedor. Solo se le añade algo si ese número ya está cogido (otra entrega: -2, -3…) o si es como los nuestros de ese año */
 function loteAfinadoId(loteProv, fecha) {
   let base = String(loteProv || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/[^A-Za-z0-9.\-_]+/g, '-').replace(/^[.\-_]+|[\-_.]+$/g, '');
   if (!base) throw new Error('Pon el lote que trae la etiqueta del proveedor');
@@ -4837,21 +4847,22 @@ VIEWS.afinados = {
 };
 ACT.entradaAfinado = () => {
   const mad = ubicMadur(); const ultProv = [...D.lotes.values()].filter(esAfinado).sort(by(l => l.afinado.entrada.fecha, -1))[0]?.afinado.proveedorId || '';
-  formModal({ title: 'Entrada de quesos para afinar', intro: '<p class="sub">Pesa los quesos al recibirlos. Se queda el lote que traen puesto y entran en la cámara de maduración. Si vienen en cajas, sale una etiqueta para cada una.</p>',
+  formModal({ title: 'Entrada de quesos para afinar', intro: '<p class="sub">Pesa los quesos al recibirlos. Entran en la cámara de maduración con su lote: el que traen puesto (La Peral y El Amanecer) o uno nuestro. Si vienen en cajas, sale una etiqueta para cada una.</p>',
     values: { fecha: hoy(), proveedorId: ultProv, ubicId: mad[0]?.id || '' },
     fields: [{ k: 'fecha', l: 'Fecha de entrada', t: 'date', req: 1 }, { k: 'proveedorId', l: 'Proveedor (quién nos vende el queso)', t: 'select', opts: () => opts('proveedores'), req: 1 },
       { k: 'variedadId', l: 'Producto', t: 'select', opts: () => opts('variedades', v => !v.inactivo), req: 1, help: 'Si es un queso nuevo, créalo antes en Configuración → Productos.' },
-      { k: 'loteProv', l: 'Lote que traen puesto', req: 1, help: 'Es el lote que usará la app.', scan: code => { const g = gs1(code); return g.lote || code; } }, { k: 'fabProv', l: 'Fecha de fabricación (del proveedor)', t: 'date' },
+      { k: 'loteProv', l: 'Lote que traen puesto', req: 1, scan: code => { const g = gs1(code); return g.lote || code; } }, { k: 'modo', l: 'Lote que llevará en la app', t: 'select', opts: [['suyo', 'Respetar el que trae'], ['nuestro', 'Uno nuestro (año + día + A1)']], req: 1, help: 'La próxima vez con este producto y proveedor sale lo mismo.' }, { k: 'fabProv', l: 'Fecha de fabricación (del proveedor)', t: 'date' },
       { k: 'cajas', l: 'Cajas que vienen', t: 'number', min: 1, help: 'Si no vienen en cajas, déjalo vacío.' }, { k: 'porCaja', l: 'Quesos en cada caja', t: 'number', min: 1 },
       { k: 'piezas', l: 'Nº de quesos en total', t: 'number', req: 1, min: 1, help: 'Con las cajas sale solo. Si la última no va llena, pon aquí los que son.' }, { k: 'kg', l: 'Kilos pesados al entrar', t: 'number', req: 1, scan: code => { const o = pesoDeCodigo(code); if (!(o.kg > 0)) { toast('Esa etiqueta no lleva peso', 'err'); return ''; } return String(o.kg); }, help: 'Puedes escanear la etiqueta de la báscula.' },
       { k: 'ubicId', l: 'Cámara de maduración', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'obs', l: 'Observaciones', t: 'textarea' }],
-    liveInput: true, onInput(v, form) { const t = Math.round(num(v.cajas)) * Math.round(num(v.porCaja)), el = form.querySelector('[data-k=piezas]'); if (!el || t === (v._auto || 0)) return; if (el.value === '' || num(el.value) === v._auto) { el.value = t || ''; v.piezas = el.value; } v._auto = t; },
+    liveInput: true, onInput(v, form) { const kp = v.variedadId + '|' + v.proveedorId; if (v._kp !== kp) { v._kp = kp; const sel = form.querySelector('[data-k=modo]'); v.modo = respetaLote(v.variedadId, v.proveedorId) ? 'suyo' : 'nuestro'; if (sel) sel.value = v.modo; }
+      const t = Math.round(num(v.cajas)) * Math.round(num(v.porCaja)), el = form.querySelector('[data-k=piezas]'); if (!el || t === (v._auto || 0)) return; if (el.value === '' || num(el.value) === v._auto) { el.value = t || ''; v.piezas = el.value; } v._auto = t; },
     submit: 'Dar entrada', async onSubmit(v) {
       const p = Math.round(num(v.piezas)), kg = r3(num(v.kg)); if (p < 1) throw new Error('Pon cuántos quesos'); if (!(kg > 0)) throw new Error('Pon los kilos pesados');
       const kp = kg / p; if (kp < 0.05 || kp > 40) throw new Error(`Salen ${F.n(kp, 3)} kg por queso: revisa los datos`);
       const cajas = num(v.cajas) || num(v.porCaja) ? { n: repartoCajas(v.cajas, v.porCaja, p).length, porCaja: Math.round(num(v.porCaja)) } : null;
-      const id = loteAfinadoId(v.loteProv, v.fecha); const va = D.variedades.get(v.variedadId);
-      await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, tipoLeche: va?.tipoLeche || '', ubicIdInicial: v.ubicId, operarios: [], litros: 0, origen: [], ingredientes: [], piezas: p, kg, pesoReal: { fecha: v.fecha, piezas: p, kg, kgPieza: r3(kp), de: 'entrada afinado' }, afinado: { proveedorId: v.proveedorId, loteProv: v.loteProv, fabProv: v.fabProv || '', ...(cajas ? { cajas } : {}), entrada: { fecha: v.fecha, piezas: p, kg, ubicId: v.ubicId }, salidas: [] }, obs: v.obs || '' }, 'queso para afinar', `${p} quesos · ${kg} kg`);
+      const suyo = v.modo === 'suyo', id = suyo ? loteAfinadoId(v.loteProv, v.fecha) : loteAfinadoNuestro(v.fecha); const va = D.variedades.get(v.variedadId);
+      await put('lotes', id, { fecha: v.fecha, variedadId: v.variedadId, tipoLeche: va?.tipoLeche || '', ubicIdInicial: v.ubicId, operarios: [], litros: 0, origen: [], ingredientes: [], piezas: p, kg, pesoReal: { fecha: v.fecha, piezas: p, kg, kgPieza: r3(kp), de: 'entrada afinado' }, afinado: { proveedorId: v.proveedorId, loteProv: v.loteProv, respeta: suyo, ts: Date.now(), fabProv: v.fabProv || '', ...(cajas ? { cajas } : {}), entrada: { fecha: v.fecha, piezas: p, kg, ubicId: v.ubicId }, salidas: [] }, obs: v.obs || '' }, 'queso para afinar', `${p} quesos · ${kg} kg`);
       await addMov({ fecha: v.fecha + 'T' + localISO().slice(11), ambito: 'queso', tipo: 'produccion', loteId: id, ubicId: v.ubicId, piezas: p, kg, ref: { col: 'lotes', id }, nota: 'Compra para afinar · lote proveedor ' + v.loteProv });
       toast(`Lote ${id}: ${p} quesos · ${F.kg(kg)} en maduración`); setTimeout(() => { try { cajas ? ACT.etiquetasCajas(id) : ACT.etiquetaFab(id); } catch (e) { console.warn(e); } }, 300);
     } });
