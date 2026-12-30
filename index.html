@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="ccfb2622f0"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="7f906ac569"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -3356,6 +3356,7 @@ async function guardarComDia(key, valor) {
   const [vid, sem, cid, di] = key.split('|'); await comAsegura(vid); const id = planId(vid, sem); const doc = D.plansem.get(id) || { variedadId: vid, semana: sem, c: {} }; const c = { ...(doc.c || {}) };
   const x = c[cid] || {};
   const dias = x.dias ? x.dias.slice() : Array(6).fill(0); const sinDia = x.dias ? num(x.sinDia) : num(x.u);
+  if (num(valor) > 9999) throw new Error('Esa cantidad no puede ser: parece un código de barras');
   dias[+di] = Math.max(0, Math.round(num(valor))); const u = sum(dias, n => num(n)) + sinDia;
   const pd = pesadoDia(x, +di).q; if (pd && dias[+di] < pd) throw new Error(`El ${DIAS6[+di]} ya hay ${pd} quesos pesados: no puede quedar en menos`);
   if (x.prep && u < num(x.prep.piezas)) throw new Error(`Ya hay ${x.prep.piezas} quesos pesados esa semana: no puede quedar en menos`);
@@ -3370,6 +3371,7 @@ ACT.crearComercial = () => formModal({ title: 'Hoja del comercial', values: { no
   async onSubmit(v) { const nom = v.nombre.trim(); const ya = [...D.clientes.values()].find(c => c.nombre.trim().toUpperCase() === nom.toUpperCase()); const id = ya?.id || newId('K'); await put('clientes', id, { ...(ya || { tarifas: [] }), nombre: ya?.nombre || nom, comercial: true }, 'comercial', nom); TAB.comercial = id; toast('Hoja del comercial creada'); } });
 async function guardarCom(key, valor) {
   const [vid, sem, cid] = key.split('|'); await comAsegura(vid); const id = planId(vid, sem); const doc = D.plansem.get(id) || { variedadId: vid, semana: sem, c: {} }; const c = { ...(doc.c || {}) };
+  if (num(valor) > 9999) throw new Error('Esa cantidad no puede ser: parece un código de barras');
   const u = Math.max(0, Math.round(num(valor))); const x = c[cid] || {}; if (x.prep && u < num(x.prep.piezas)) throw new Error(`Ya hay ${x.prep.piezas} quesos pesados esa semana: no puede quedar en menos`);
   if (!u && !x.est && !x.nota && !x.prep) delete c[cid]; else c[cid] = { ...x, u, ...(x.est === 'preparado' ? {} : { est: x.est === 'mandado' ? 'modificado' : x.est || '' }) };
   await put('plansem', id, { ...doc, variedadId: vid, semana: sem, c }, 'hoja comercial', `${D.clientes.get(cid)?.nombre}: ${u} ${D.variedades.get(vid)?.nombre}`);
@@ -3683,6 +3685,10 @@ function datosAlbaranes(desde, hasta, solo) {
    La báscula imprime una etiqueta por queso y otra con el total; se escanean y la app saca quesos y kilos. */
 function pesoDeCodigo(raw) {
   const s = String(raw ?? '').trim(); const o = { raw: s }; const g = gs1(s);
+  // quesos en el código (30): si el lector se come el separador, el número y el lote llegan pegados y se separan con los lotes que hay en la app
+  if (g.kg > 0 && !(g.lote && D.lotes.has(g.lote))) { const junto = !g.lote && /^30(\d{1,3})10(.+)$/.exec((s.replace(/^\][A-Za-z]\d/, '').match(/3103\d{6}(30\d+)$/) || [])[1] || ''); let m;
+    if (junto) { const z = '30' + junto[1] + '10' + junto[2]; for (let i = 3; i <= 5; i++) if (z.slice(i, i + 2) === '10' && D.lotes.has(z.slice(i + 2))) { g.piezas = num(z.slice(2, i)); g.lote = z.slice(i + 2); break; } }
+    else if (g.lote && (m = /^(.+)30(\d{1,3})$/.exec(g.lote)) && D.lotes.has(m[1])) { g.lote = m[1]; g.piezas = num(m[2]); } }
   if (g.kg > 0) o.kg = r3(g.kg); if (g.piezas > 0) o.piezas = g.piezas; if (g.cad) o.cad = g.cad; if (g.gtin) o.gtin = g.gtin;
   const lid = g.lote && D.lotes.has(g.lote) ? g.lote : loteDeCodigo(s); if (lid) o.loteId = lid; else if (g.lote) o.loteTxt = g.lote;
   if (o.kg == null && !o.loteId && /^2\d{12}$/.test(s) && gtinOk(s)) { const d = num(cfg().decimalesPesoEtiqueta) || 3; o.kg = num(s.slice(7, 12)) / Math.pow(10, d); o.ean = true; }
@@ -4321,10 +4327,12 @@ irACodigo = function (q) {
   let buf = '', t0 = 0;
   document.addEventListener('keydown', e => {
     const el = e.target; if (el && (el.closest?.('input,textarea,select,[contenteditable]'))) return;
-    if (MODALS.length || e.ctrlKey || e.metaKey || e.altKey) { buf = ''; return; }
+    if (e.key === 'Shift' || e.key === 'Control') return;
+    const ven = MODALS[MODALS.length - 1], sep = e.ctrlKey && e.key === ']'; // algunas pistolas mandan el separador del código como Ctrl+]
+    if ((ven && !ven._pistola) || ((e.ctrlKey || e.metaKey || e.altKey) && !sep)) { buf = ''; return; }
     const now = performance.now(); if (now - t0 > 80) buf = ''; t0 = now;
-    if (e.key === 'Enter') { if (buf.length >= 4) { const c = buf; buf = ''; e.preventDefault(); if (!irACodigo(c)) codigoNoEncontrado(c); } buf = ''; return; }
-    if (e.key.length === 1) buf += e.key;
+    if (e.key === 'Enter') { if (buf.length >= 4) { const c = buf; buf = ''; e.preventDefault(); if (ven) ven._pistola(c); else if (enHojaComercial() && pesoDeCodigo(c).kg > 0) ACT.comLeer([], [c]); else if (!irACodigo(c)) codigoNoEncontrado(c); } buf = ''; return; }
+    if (sep) { e.preventDefault(); buf += '\x1d'; } else if (e.key.length === 1) buf += e.key;
   });
 })();
 
@@ -4440,7 +4448,7 @@ En **Pedidos de la semana → 🚐 Comercial** está la hoja del comercial con t
 - **Por días**: es la hoja de pedido, con todos los productos y los días de lunes a viernes (el sábado se añade con **+ Sábado**). Debajo de cada día está **⚖ pesar** para pesar lo de ese día.
 - **Por semanas**: un número por semana, editable directamente.
 - **Por meses**: quesos y kilos de cada producto mes a mes.
-**📷 Foto de la etiqueta**: haz una foto a la etiqueta de la báscula, una por foto. La app saca el producto, el lote, los quesos (el número de arriba a la derecha) y los kilos. Revísalo, elige el día si no es hoy y guarda: lo apunta aunque no estuviera pedido y lo descuenta del lote. Si algo no lo lee, te lo pide en su línea. En **⚖ pesar** también está la foto.
+**Con la pistola**: en la hoja del comercial, dispara a la etiqueta de la báscula sin tocar nada. Se abre la ventana con el día de hoy (se puede cambiar) y sigues disparando a las demás. También hay botones de **Código de barras** y **📷 Foto de la etiqueta**. La app saca el producto, el lote y los kilos, lo apunta aunque no estuviera pedido y lo descuenta del lote. Los quesos los coge solos si la báscula los pone en el código, en el campo (30) de cantidad; si no, se escriben en la línea o se hace una foto, que lee el número de arriba a la derecha.
 **🗑 Vaciar esta hoja** borra todo lo del comercial de la semana que estás viendo; lo que estuviera pesado vuelve al stock.
 Con **+ Añadir producto nuevo** pones uno que no esté; con **✕** lo quitas y con **✎** le pones una nota. El botón **Excel del día o de la semana** saca la hoja con los lotes.
 Los productos nunca se suman entre sí: cada uno va por separado.` },
@@ -5518,16 +5526,22 @@ async function leerFotoBascula(file, aviso) {
   return o.kg > 0 || o.loteId || o.loteTxt || o.vid ? o : null;
 }
 /* Hoja del comercial: se pasan las etiquetas y la app sabe sola qué producto es cada una */
-ACT.comLeer = files => { const cid = comCid(); if (!cid) return; const cur = lunesDe(hoy()), sem = TAB.comVista === 'semanas' ? cur : TAB.comSem || cur; ACT.repartir('', cid, sem, null, { dia: sem === cur ? Math.min(5, (diaSem(hoy()) + 6) % 7) : 0, files: Array.isArray(files) ? files : [] }); };
+const enHojaComercial = () => location.hash === '#plan' && TAB.plan === 'comercial' && TAB.comVista !== 'meses' && !!comCid() && puede('plan');
+ACT.comLeer = (files, codigos = []) => { const cid = comCid(); if (!cid) return; const cur = lunesDe(hoy()), sem = TAB.comVista === 'semanas' ? cur : TAB.comSem || cur; ACT.repartir('', cid, sem, null, { dia: sem === cur ? Math.min(5, (diaSem(hoy()) + 6) % 7) : 0, files: Array.isArray(files) ? files : [], codigos: Array.isArray(codigos) ? codigos : [] }); };
+/* Si se dispara la pistola con el cursor en una casilla de cantidad, el código no se queda ahí: se lee como etiqueta */
+document.addEventListener('keydown', e => {
+  const i = e.target; if (e.key !== 'Enter' || !i.matches?.('[data-comdia],[data-com],[data-rpn]')) return; const v = String(i.value), k = v.search(/01\d{14}(?:17|15|31|10)\d{6}/); if (v.length < 24 || k < 0) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const c = v.slice(k); i.value = i.defaultValue; const ven = MODALS[MODALS.length - 1]; if (ven?._pistola) ven._pistola(c); else { i.blur(); ACT.comLeer([], [c]); }
+}, true);
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-comfoto]'); if (!i) return; const fs = [...i.files]; i.value = ''; if (fs.length) ACT.comLeer(fs); });
-const comFotoBtn = () => '<label class="btn primary">📷 Foto de la etiqueta<input type="file" accept="image/*" capture="environment" data-comfoto hidden></label>';
+const comFotoBtn = () => btn('comLeer', ICO_BAR + ' Código de barras', 'primary') + '<label class="btn">📷 Foto de la etiqueta<input type="file" accept="image/*" capture="environment" data-comfoto hidden></label>';
 ACT.repartir = (arg, cid0, sem0, vid0, com = null) => {
   const lote0 = arg && D.lotes.get(arg); let filas = []; let guardando = false; const cods = new Map();
   const cls = opts('clientes');
-  const m = modal(`<h3>${com ? '📷 Etiquetas para ' + esc(D.clientes.get(cid0)?.nombre || '') : '📦 Repartir' + (lote0 ? ' el lote ' + esc(lote0.id) : '')}</h3><p class="sub">${com ? 'Haz una foto a cada etiqueta de la báscula. La app saca el producto, el lote, los quesos y los kilos. Revísalo y guarda.' : 'Elige el cliente y pasa el lector por la etiqueta de la báscula de cada caja o cubo que se lleva. Al guardar, eliges el siguiente.'}</p>
+  const m = modal(`<h3>${com ? '📷 Etiquetas para ' + esc(D.clientes.get(cid0)?.nombre || '') : '📦 Repartir' + (lote0 ? ' el lote ' + esc(lote0.id) : '')}</h3><p class="sub">${com ? 'Dispara la pistola a cada etiqueta, una detrás de otra. Si el código no lleva los quesos, escríbelos en su línea o haz una foto a la etiqueta.' : 'Elige el cliente y pasa el lector por la etiqueta de la báscula de cada caja o cubo que se lleva. Al guardar, eliges el siguiente.'}</p>
     ${com ? `<div class="fld"><label for="rpDia">¿Para qué día?</label><select id="rpDia">${DIAS6.map((d, i) => `<option value="${i}" ${i === com.dia ? 'selected' : ''}>${d} ${F.d(addDays(sem0, i)).slice(0, 5)}</option>`).join('')}</select></div>` : ''}<div class="cols2" ${com ? 'hidden style="display:none"' : ''}><div class="fld"><label for="rpCli">¿Para quién?</label><select id="rpCli"><option value="">— elegir cliente —</option>${cls.map(([v, t]) => `<option value="${esc(v)}" ${v === cid0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fld"><label for="rpNue">…o un cliente nuevo</label><input id="rpNue" autocomplete="off" placeholder="P. ej. Tienda de la cueva"></div></div>
-    <form class="lector" novalidate ${com ? 'hidden style="display:none"' : ''}><label for="rpIn">Etiqueta de la báscula</label><div class="lrow"><input id="rpIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-rpcam aria-label="Leer con la cámara">${ICO_BAR}</button></div></form>
-    <div class="lfoto"><label class="btn ${com ? 'big primary' : ''}">📷 ${com ? 'Foto de otra etiqueta' : 'Foto de la etiqueta'}<input type="file" accept="image/*" capture="environment" data-rpfoto hidden></label><label class="btn">🖼 Elegir fotos<input type="file" accept="image/*" multiple data-rpfoto hidden></label></div>
+    <form class="lector" novalidate><label for="rpIn">Etiqueta de la báscula</label><div class="lrow"><input id="rpIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-rpcam aria-label="Leer con la cámara">${ICO_BAR}</button></div></form>
+    <div class="lfoto"><label class="btn ">📷 Foto de la etiqueta<input type="file" accept="image/*" capture="environment" data-rpfoto hidden></label><label class="btn">🖼 Elegir fotos<input type="file" accept="image/*" multiple data-rpfoto hidden></label></div>
     <div id="rpList"></div>${lote0 ? '<p><button type="button" class="btn sm" data-rpmano>+ Añadir sin etiqueta</button></p>' : ''}<p class="sub" id="rpMsg" role="status"></p><div id="rpQueda"></div>
     <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-rpok>${com ? 'Guardar' : 'Guardar y seguir'}</button></div>`, { wide: true });
   const $m = s => m.querySelector(s); const msg = (t, mal) => { $m('#rpMsg').textContent = t || ''; $m('#rpMsg').classList.toggle('err', !!mal); };
@@ -5555,15 +5569,19 @@ ACT.repartir = (arg, cid0, sem0, vid0, com = null) => {
   const meteFoto = o => { let casi = false; if (!o.loteId && o.loteTxt && o.vid) { // una cifra mal leída: si solo hay un lote de ese producto que se le parezca, es ese (y se avisa)
       const c = lotesPara(o).filter(z => (z.variedadId === o.vid) && z.id.length === o.loteTxt.length && [...z.id].filter((x, i) => x !== o.loteTxt[i]).length === 1); if (c.length === 1) { o = { ...o, loteId: c[0].id }; casi = true; } }
     const l = D.lotes.get(o.loteId); if (l?.anulado || l?.bloqueo) { msg(`El lote ${l.id} está ${l.anulado ? 'anulado' : 'bloqueado'}: no se puede repartir.`, true); return; } const gt = gtinLimpio(o.gtin); filas.push({ code: '', foto: true, gtin: gt, kg: o.kg || 0, cant: cuantos(l, o.kg, o.n), loteId: l ? l.id : '', loteTxt: o.loteTxt || '', vid: o.vid, fam: o.fam, n: o.n, casi, nFoto: o.n > 0, elige: !l, fmt: fmtLeido(l, gt, o.fam) }); pinta(); if (l && !(o.kg > 0)) msg('No he podido leer los kilos de la foto: escríbelos en su línea.', true); };
-  const leeFotos = async fs => { let mal = 0; for (const f of fs) { try { const o = await leerFotoBascula(f, x => msg(x)); if (!document.body.contains(m)) return; if (!o) mal++; else if (o.code) leer(o.code, o.n); else meteFoto(o); } catch (x) { console.error(x); mal++; } } if (mal) msg(`${mal > 1 ? mal + ' fotos no se han podido leer' : 'No he podido leer la foto'}. Hazla más de cerca, recta y sin brillos${com ? '' : ', o pasa el lector'}.`, true); };
+  const leeFotos = async fs => { let mal = 0; for (const f of fs) { try { const o = await leerFotoBascula(f, x => msg(x)); if (!document.body.contains(m)) return; if (!o) mal++; else if (o.code) leer(o.code, o.n); else meteFoto(o); } catch (x) { console.error(x); mal++; } } if (mal) msg(`${mal > 1 ? mal + ' fotos no se han podido leer' : 'No he podido leer la foto'}. Hazla más de cerca, recta y sin brillos, o pasa el lector.`, true); };
   const leer = (code, n) => {
     code = String(code || '').trim(); if (!code) return; const e = pesoDeCodigo(code); const l = D.lotes.get(e.loteId);
     if (l && !(e.kg > 0)) { msg(`Esa es la etiqueta del lote ${l.id}, sin kilos. Pasa la de la báscula.`, true); return; }
     if (l?.anulado || l?.bloqueo) { msg(`El lote ${l.id} está ${l.anulado ? 'anulado' : 'bloqueado'}: no se puede repartir.`, true); return; }
     const gt = gtinLimpio(e.gtin); const fs = l ? formatosReparto(l) : []; const f = fmtLeido(l, gt);
-    filas.push({ code, gtin: gt, kg: e.kg || 0, cant: e.piezas > 0 && !fs.length ? e.piezas : cuantos(l, e.kg, n), nFoto: n > 0, loteId: l ? l.id : '', loteTxt: e.loteTxt || '', elige: !l && !e.loteTxt && e.kg > 0, vid: gt && [...D.variedades.values()].find(v => !v.inactivo && formatosDe(v.id).some(z => z.gtin && gtinLimpio(z.gtin) === gt))?.id, fmt: f }); pinta();
+    filas.push({ code, gtin: gt, kg: e.kg || 0, cant: e.piezas > 0 && (!fs.length || (l && !esFresco(l.variedadId))) ? e.piezas : cuantos(l, e.kg, n), qs: e.piezas > 0 && l && esFresco(l.variedadId) && CUBO[fmtFam(f)] ? e.piezas : 0, nFoto: n > 0, loteId: l ? l.id : '', loteTxt: e.loteTxt || '', elige: !l && !e.loteTxt && e.kg > 0, vid: gt && [...D.variedades.values()].find(v => !v.inactivo && formatosDe(v.id).some(z => z.gtin && gtinLimpio(z.gtin) === gt))?.id, fmt: f }); pinta(); trasLeer();
   };
-  const inp = $m('#rpIn'); setTimeout(() => { if (!cid0) $m('#rpCli').focus(); else if (!com && !matchMedia('(pointer: coarse)').matches) inp.focus(); }, 50);
+  const tactil = matchMedia('(pointer: coarse)').matches;
+  const trasLeer = () => { const k = filas.length - 1, c = filas[k]?.loteId && !filas[k].cant && !filas[k].total && $m(`[data-rpn="${k}"]`); if (c) { c.focus(); msg('Escribe cuántos quesos lleva y pulsa Intro. Luego, la siguiente etiqueta.'); } else if (!tactil) inp.focus(); };
+  m._pistola = c => leer(c);
+  m.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.dataset?.rpn == null) return; e.preventDefault(); const f = filas[+e.target.dataset.rpn]; if (!(num(e.target.value) > 0)) return; if (num(e.target.value) !== num(f.cant)) { f.cant = Math.round(num(e.target.value)); f.qs = 0; pinta(); } if (!tactil) inp.focus(); });
+  const inp = $m('#rpIn'); setTimeout(() => { if (!cid0) $m('#rpCli').focus(); else if (!tactil && !filas.length) inp.focus(); }, 50);
   m.querySelector('form').addEventListener('submit', e => e.preventDefault());
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); leer(inp.value); inp.value = ''; } });
   m.addEventListener('change', async e => {
@@ -5607,7 +5625,7 @@ ACT.repartir = (arg, cid0, sem0, vid0, com = null) => {
       toast(`${nom}: entregado y descontado del lote`); msg(`Guardado para ${nom}. Elige el siguiente cliente o cierra.`);
     } catch (x) { msg(x.message || String(x), true); } finally { guardando = false; }
   });
-  pinta(); if (com?.files?.length) leeFotos(com.files);
+  pinta(); if (com?.files?.length) leeFotos(com.files); for (const c of com?.codigos || []) leer(c);
 };
 /* Tarjeta en la ficha del lote: a quién ha ido y qué queda */
 function repartoLoteHtml(id) {
