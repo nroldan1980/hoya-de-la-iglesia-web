@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="b53f20bb66"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="6f72fe1289"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -124,7 +124,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .hojadia{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;box-shadow:var(--sh);overflow:hidden}.hojadia.hoy{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
 .hojadia h3{font-size:17px;padding:10px 14px;background:color-mix(in srgb,var(--acc) 7%,var(--card));border-bottom:1px solid var(--line)}.hojadia h3 span{color:var(--mute);font-weight:400;margin-left:6px}
 .tbl.hojafab td{vertical-align:middle}.tbl.hojafab td:last-child{white-space:nowrap}.tbl.hojafab tr.nueva td{background:var(--bg)}.tbl.hojafab select,.tbl.hojafab input{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;min-width:90px}
-.fabcas{display:flex;flex-wrap:wrap;gap:6px 8px}.fabcas label{display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;gap:2px}.fabcas small{color:var(--mut,inherit);opacity:.8}.tbl.hojafab .fabcas input{width:78px;min-width:0}@media (max-width:640px){.tbl.hojafab td:has(>[data-h=fabcas]){grid-column:1/-1}}.tbl.hojafab tr.totp td{border-top:2px solid var(--line)}.tbl.hojafab td.proc{min-width:150px}
+.cuac{display:flex;gap:4px;justify-content:flex-end;align-items:center;margin-top:5px}.cuac .btn{padding:5px 7px}.fabcas{display:flex;flex-wrap:wrap;gap:6px 8px}.fabcas label{display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;gap:2px}.fabcas small{color:var(--mut,inherit);opacity:.8}.tbl.hojafab .fabcas input{width:78px;min-width:0}@media (max-width:640px){.tbl.hojafab td:has(>[data-h=fabcas]){grid-column:1/-1}}.tbl.hojafab tr.totp td{border-top:2px solid var(--line)}.tbl.hojafab td.proc{min-width:150px}
 @media (max-width:640px){.tbl.hojafab thead{display:none}.tbl.hojafab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.tbl.hojafab td{border:0;padding:2px}.tbl.hojafab tr.nueva td:last-child{grid-column:1/-1}.tbl.hojafab tr.nueva .btn{width:100%;padding:11px}}
 /* Formularios en el móvil: cada línea (lote, ingrediente, entrada de leche…) se apila como una ficha */
 .ltab td.del span{display:none}
@@ -3403,7 +3403,7 @@ VIEWS.plan = {
     const cur = lunesDe(hoy()); const base = TAB.planSem || addDays(cur, -7);
     const semanas = [0, 1, 2, 3, 4, 5].map(i => addDays(base, i * 7));
     const tab = TAB.plan || 'pedidos';
-    const tabsH = tabs('plan', [['pedidos', 'Pedidos por cliente'], ['comercial', '🚐 Comercial'], ['tienda', `🍷 Cuevas y online${tdPend() ? ' (' + tdPend() + ')' : ''}`], ['resumen', '📊 Totales y cuadre'], ['semanas', 'Ventas por semana'], ['lotes', 'Lotes y salidas'], ...(conCorreo() ? [['correo', `📧 Del correo${correoPend().length ? ' (' + correoPend().length + ')' : ''}`]] : [])], tab);
+    const tabsH = tabs('plan', [['pedidos', 'Pedidos por cliente'], ['comercial', '🚐 Comercial'], ['cuevas', `🍷 Cuevas${cuPend() ? ' (' + cuPend() + ')' : ''}`], ['tienda', `📦 Online${tdPend('online') ? ' (' + tdPend('online') + ')' : ''}`], ['resumen', '📊 Totales y cuadre'], ['semanas', 'Ventas por semana'], ['lotes', 'Lotes y salidas'], ...(conCorreo() ? [['correo', `📧 Del correo${correoPend().length ? ' (' + correoPend().length + ')' : ''}`]] : [])], tab);
     const nSem = semVenta(vid);
     const cls = planTodos(vid, semanas); const st = stockPlan(vid, semanas);
     const prodSel = `<select class="tq" data-planvar style="min-width:160px">${opts('variedades').map(([id, n]) => `<option value="${esc(id)}" ${id === vid ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
@@ -3424,6 +3424,7 @@ VIEWS.plan = {
     const cab = head(`Pedidos de la semana`, (tab === 'pedidos' ? btn('pedidoPDF', '📥 Meter pedido en PDF', 'primary') + btn('verAlbaranes', '📄 Datos para albaranes y lotes') + btn('planCliente', '+ Añadir cliente') : '') + btn('planExcel', 'Excel'), `${esc(v.nombre)}: se vende a las <b>${nSem} semanas</b> de fabricarse (se cambia en la ficha del producto). Lo vendido sale primero de los lotes más antiguos.`) +
       `<div class="filt">${prodSel}<span style="flex:1"></span>${nav}</div>` + tabsH;
     if (tab === 'correo' && conCorreo()) return head('Pedidos del correo', '', 'Lo que llega a ' + CORREO_DE + '. Revísalo y acéptalo: hasta entonces no entra en los pedidos.') + tabsH + correoHtml();
+    if (tab === 'cuevas') return head('Pedidos de la semana', btn('cuExcel', 'Excel de la semana') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Lo que baja a las cuevas cada día, todos los productos juntos.') + tabsH + cuevasHtml();
     if (tab === 'tienda') return tdCabecera() + tabsH + tdCuerpo();
     if (tab === 'comercial') return head('Pedidos de la semana', comerciales().length ? comFotoBtn() + btn('comExcel', 'Excel del día o de la semana') : '', 'Hoja del comercial: lo que se lleva en la furgoneta, todos los productos juntos.') + tabsH + (comerciales().length && TAB.comVista === 'semanas' ? `<div class="filt"><span style="flex:1"></span>${nav}</div>` : '') + comercialHtml(semanas, cur);
     if (tab === 'resumen') return head('Pedidos de la semana', btn('albaranesFactusol', '📄 Albaranes para FactuSol', 'primary') + btn('resumenExcel', 'Excel'), 'Totales de lo pesado y entregado por día, semana o mes: por cliente y por lote, para cuadrar.') + tabsH + resumenHtml(cur);
@@ -4480,9 +4481,16 @@ Para cuando de una cuba salen, por ejemplo, 50 cubos y van a varios sitios. En e
 En **4 PICOS** también: normales 040, pequeños 041 y grandes 042. Si el lote tiene varios tamaños, al pesar el pedido se elige cuáles son. Los códigos se cambian en Configuración → Productos.
 4. **Guardar y seguir**, y el siguiente cliente. Siempre ves lo que queda del lote.
 En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo que queda. Cada entrega sale también en los albaranes para FactuSol. Para deshacer una: Pedidos de la semana, en la casilla del cliente.` },
-  { id: 'tienda', t: 'Cuevas y online: trozos de queso y vino', p: ['cuevas', 'online', 'web', 'tienda', 'vino', 'cuarto', 'medio', 'trozo', 'cuña'], x: `
-En **Pedidos de la semana → 🍷 Cuevas y online** (al lado de Comercial) se apunta lo que se prepara para bajar a las cuevas y los pedidos de la web. En cuevas no se pone cliente: allí se vende y se hace el ticket. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol: cuevas con su número (un albarán por día) y online con el número de cada cliente.
-1. Pulsa **+ Pedido para cuevas** o **+ Pedido online**.
+  { id: 'cuevas', t: 'Hoja de las cuevas', p: ['cuevas', 'bajar', 'hoja', 'sábado', 'domingo', 'vino'], x: `
+En **Pedidos de la semana → 🍷 Cuevas** está la hoja de lo que baja a las cuevas, como la del comercial: todos los productos y los días de **lunes a domingo**.
+1. Escribe en cada casilla lo que baja ese día. Se guarda solo.
+2. Con **+ Añadir producto** pones otro queso, un medio, un cuarto, cajas, vino o lo que haga falta. Con **✎** cambias el tamaño de una fila y con **✕** la quitas; se puede volver a poner.
+3. Debajo de cada día está **✓ Preparar**: marca cada cosa al meterla o pasa el lector. Descuenta del lote y sale en FactuSol con el número de cuevas, un albarán por día.
+Si después de prepararlo hace falta más, sube la cantidad en la casilla: lo que falta queda como otro pedido de ese día. Para bajarla, pulsa antes **Anular**.
+Los productos nunca se suman entre sí.` },
+  { id: 'tienda', t: 'Online, trozos de queso y vino', p: ['online', 'web', 'tienda', 'vino', 'cuarto', 'medio', 'trozo', 'cuña'], x: `
+En **Pedidos de la semana → 📦 Online** se apuntan los pedidos de la web. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol, con el número de cada cliente.
+1. Pulsa **+ Pedido online**.
 2. En **Quesos** elige el queso, si va entero, medio, cuarto o por **cajas**, y cuántos. En las cajas pone solo los quesos que lleva cada una; se puede cambiar. Al preparar, pasa el lector por la etiqueta de cada caja y las va contando.
 3. En **Vino y otras cosas** escribe lo que lleve además.
 Para prepararlo pulsa **✓ Preparar** y marca cada cosa al meterla: no deja guardar si falta algo. La app propone el lote más antiguo; se puede cambiar, escanear la etiqueta o repartir entre varios lotes.
@@ -5786,11 +5794,11 @@ ACT.tiendaCfg = () => { const c = tdCfg();
 const tdCanal = c => c === 'online' ? '📦 Online' : '🍷 Cuevas';
 const tdOtros = () => [...new Set([...tdArts().map(o => o.nombre), ...[...D.pedtienda.values()].flatMap(t => (t.lineas || []).filter(l => l.otro).map(l => l.otro))])].sort();
 /* Es una pestaña de Pedidos de la semana; el enlace #tienda lleva a ella */
-const tdPend = () => [...D.pedtienda.values()].filter(t => !t.anulado && t.estado !== 'preparado').length;
+const tdPend = canal => [...D.pedtienda.values()].filter(t => !t.anulado && (!canal || t.canal === canal) && t.estado !== 'preparado').length;
 VIEWS.tienda = { mod: 'plan', render() { TAB.plan = 'tienda'; history.replaceState(null, '', '#plan'); return VIEWS.plan.render(); } };
-const tdCabecera = () => head('Pedidos de la semana', btn('pedidoTienda', '+ Pedido para cuevas', 'primary', 'cuevas') + btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Quesos enteros, medios o cuartos, vino y lo que haga falta. Van aparte de los pedidos de la semana.');
+const tdCabecera = () => head('Pedidos de la semana', btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Pedidos de la web: quesos enteros, medios o cuartos, vino y lo que haga falta. Lo de las cuevas se apunta en su hoja.');
 function tdCuerpo() {
-    const c = TAB.tdCanal || 'todos', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado); const enC = base.filter(t => c === 'todos' || t.canal === c);
+    const c = TAB.tdCanal || 'online', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado); const enC = base.filter(t => c === 'todos' || t.canal === c);
     const pend = enC.filter(t => t.estado !== 'preparado').sort(by(t => (t.fecha || '') + t._crea)), hechos = enC.filter(t => t.estado === 'preparado').sort(by(t => (t.preparado || '') + t._mod, -1));
     const ver = e === 'pendiente' ? pend : hechos.slice(0, 60);
     const n = k => base.filter(t => t.estado !== 'preparado' && (k === 'todos' || t.canal === k)).length;
@@ -5928,6 +5936,101 @@ ACT.unirClientes = () => {
         fields: ch.map(d => { const a = d.c[v.queda], b = d.c[v.sobra], pes = num(a.prep?.piezas) + num(b.prep?.piezas); return { k: 'n_' + d.id, l: `${comNom(d.variedadId)} · semana ${semTxt(d.semana)}`, t: 'number', req: 1, min: Math.max(1, pes), full: 1, help: `${esc(na)}: ${F.n(num(a.u))} · ${esc(nb)}: ${F.n(num(b.u))} · sumados ${F.n(num(a.u) + num(b.u))}${pes ? ` · ya pesados ${F.n(pes)}` : ''}` }; }),
         async onSubmit(w) { const cu = {}; for (const d of ch) cu[d.id] = Math.round(num(w['n_' + d.id])); await unirClientes(v.queda, v.sobra, cu); render(); toast(`Unidos: ahora todo está en ${na}`); } }), 60); } });
 };
+
+/* ===================== HOJA DE LAS CUEVAS (como la del comercial, de lunes a domingo) =====================
+   Una fila por producto y una columna por día. Lo de cada día es un pedido de cuevas de los de siempre (pedtienda con canal «cuevas»):
+   se prepara con el lector, descuenta del lote y sale en FactuSol igual. Las filas quitadas y las añadidas se guardan en plansem/comercial__cuevas.
+   Fila = clave: «q~producto~formato~tamaño~quesos por caja~cubo» o «o~nombre» (vino y otras cosas). */
+const DIAS7 = [...DIAS6, 'Domingo'];
+const cuClave = l => l.otro ? 'o~' + comNorm(l.otro) : ['q', l.vid, l.fmt || '', l.caja || num(l.fr) || 1, l.caja ? 'c' : '', l.qc || ''].join('~');
+function cuLinea(k) {
+  if (k.startsWith('o~')) { const n = k.slice(2); return { otro: tdArts().find(o => comNorm(o.nombre) === n)?.nombre || [...D.pedtienda.values()].flatMap(t => t.lineas || []).find(l => l.otro && comNorm(l.otro) === n)?.otro || n }; }
+  const [, vid, fmt, fr, caja, qc] = k.split('~'); return { vid, ...(fmt ? { fmt } : {}), ...(num(qc) ? { qc: num(qc) } : {}), fr: num(fr), ...(caja ? { caja: num(fr) } : {}) };
+}
+const cuNom = k => tdNom(cuLinea(k));
+const cuHoja = () => D.plansem.get('comercial__cuevas') || {};
+async function cuGuardaHoja(f, nota) { const { id: _i, ...h } = cuHoja(); await put('plansem', 'comercial__cuevas', { ...h, ...f(h) }, 'hoja de cuevas', nota); }
+const cuDocs = (desde, hasta) => [...D.pedtienda.values()].filter(t => t.canal === 'cuevas' && !t.anulado && t.fecha >= desde && t.fecha <= hasta).sort(by(t => (t._crea || '') + t.id));
+const cuHecho = t => t.estado === 'preparado';
+const cuSuma = (docs, k) => sum(docs.flatMap(t => t.lineas || []).filter(l => cuClave(l) === k), l => num(l.n));
+/* Todas las filas que puede haber, en el orden de la hoja: cada producto (con sus formatos), debajo sus trozos o cajas, y al final el vino y lo demás */
+function cuTodas(con = []) {
+  const fijos = COM_HOJA.map(n => comPorNombre(n)?.id || comIdFijo(n)), resto = [...D.variedades.values()].filter(v => !fijos.includes(v.id)).sort(by('nombre')).map(v => v.id);
+  const mas = [...new Set([...(cuHoja().extra || []), ...con])], out = [];
+  for (const vid of new Set([...fijos, ...resto])) {
+    if (!D.variedades.get(vid)?.inactivo) out.push(...(esFresco(vid) || picosTallas(vid) ? formatosDe(vid).map(f => cuClave({ vid, fmt: f.nombre, fr: 1 })) : [cuClave({ vid, fr: 1 })]));
+    out.push(...mas.filter(k => k.split('~')[0] === 'q' && k.split('~')[1] === vid).sort());
+  }
+  return [...new Set([...out, ...tdArts().map(o => cuClave({ otro: o.nombre })), ...mas.filter(k => k.startsWith('o~'))])];
+}
+const cuFilas = con => { const oc = new Set(cuHoja().ocultos || []), hay = new Set(con); return cuTodas(con).filter(k => hay.has(k) || !oc.has(k)); };
+const cuPend = () => [...D.pedtienda.values()].filter(t => t.canal === 'cuevas' && !t.anulado && !cuHecho(t)).length;
+function cuevasHtml() {
+  const cur = lunesDe(hoy()), sem = TAB.cuSem || cur, fechas = DIAS7.map((_, i) => addDays(sem, i)), docs = cuDocs(sem, fechas[6]), de = fechas.map(f => docs.filter(t => t.fecha === f));
+  const con = [...new Set(docs.flatMap(t => (t.lineas || []).map(cuClave)))], filas = cuFilas(con), oc = cuTodas(con).filter(k => !filas.includes(k));
+  const cab = fechas.map((f, i) => { const p = de[i].filter(t => !cuHecho(t)), h = de[i].filter(cuHecho), notas = de[i].map(t => t.nota).filter(Boolean).join(' · ');
+    return `<th class="num ${f === hoy() ? 'hoy' : ''}">${DIAS7[i]}<br><span>${F.d(f).slice(0, 5)}</span>${p.map(t => `<div class="cuac"><button type="button" class="btn sm primary" data-act="prepararTienda" data-id="${esc(t.id)}">✓ Preparar</button><button type="button" class="btn sm ghost" data-act="pedidoTienda" data-id="${esc(t.id)}" title="Nota y cambios del ${DIAS7[i]}" aria-label="Nota y cambios del ${DIAS7[i]}">✎</button></div>`).join('')}${h.map(t => `<div class="cuac">${badge('preparado', 'ok')}<button type="button" class="btn sm ghost" data-act="anularTienda" data-id="${esc(t.id)}">Anular</button></div>`).join('')}${notas ? `<span class="comnota">${esc(notas)}</span>` : ''}</th>`; }).join('');
+  const cuerpo = filas.map(k => { const nom = esc(cuNom(k)); let tot = 0;
+    return `<tr><td><b>${nom}</b></td>${fechas.map((f, i) => { const n = cuSuma(de[i], k), h = cuSuma(de[i].filter(cuHecho), k); tot += n; return `<td class="num pc ${h && h >= n ? 'preparado' : ''} ${f === hoy() ? 'hoy' : ''}"><input class="comin" type="number" min="0" step="1" inputmode="numeric" data-cu="${esc(f + '|' + k)}" data-tq="cu|${esc(f + '|' + k)}" value="${n || ''}" aria-label="${nom}, ${DIAS7[i]}"></td>`; }).join('')}<td class="num comtot"><b>${tot ? F.n(tot) : ''}</b></td><td class="comacc"><button type="button" class="btn sm ghost" data-act="cuProducto" data-id="${esc(k)}" title="Cambiar ${nom}" aria-label="Cambiar ${nom}">✎</button><button type="button" class="btn sm ghost" data-cuquitar="${esc(k)}" title="Quitar ${nom} de la hoja" aria-label="Quitar ${nom} de la hoja">✕</button></td></tr>`; }).join('');
+  return `<div class="filt"><button class="btn" data-cusem="${addDays(sem, -7)}" aria-label="Semana anterior">‹</button><button class="btn" data-cusem="${cur}">Esta semana</button><button class="btn" data-cusem="${addDays(sem, 7)}" aria-label="Semana siguiente">›</button><b>${F.d(sem)} al ${F.d(fechas[6])}</b><span style="flex:1"></span>${btn('cuVaciar', '🗑 Vaciar esta semana', 'ghost', sem)}</div>
+    <div class="tblwrap"><div class="tscroll"><table class="tbl plan comhoja comdias"><thead><tr><th>Productos</th>${cab}<th class="num">Total</th><th></th></tr></thead><tbody>${cuerpo}</tbody></table></div></div>
+    <div class="filt">${btn('cuProducto', '+ Añadir producto', 'primary')}${oc.length ? `<select data-cuadd aria-label="Volver a poner un producto"><option value="">Volver a poner uno quitado…</option>${oc.map(k => `<option value="${esc(k)}">${esc(cuNom(k))}</option>`).join('')}</select>` : ''}</div>
+    <p class="sub">Escribe lo que baja cada día: se guarda solo. Cuando esté, pulsa <b>✓ Preparar</b> debajo del día. Con ✎ cambias el tamaño (entero, medio, cuarto o caja) y con ✕ lo quitas de la hoja.</p>`;
+}
+/* Pone la cantidad de un producto en un día. Lo ya preparado no se toca: la diferencia va al pedido pendiente de ese día */
+async function cuPon(fecha, k, valor, nota = '') {
+  const v = Math.max(0, Math.round(num(valor))); if (v > 9999) throw new Error('Esa cantidad no puede ser: parece un código de barras');
+  const docs = cuDocs(fecha, fecha), hecho = cuSuma(docs.filter(cuHecho), k), pend = docs.filter(t => !cuHecho(t)); let falta = v - hecho;
+  if (falta < 0) throw new Error(`Ya hay ${F.n(hecho)} de ${cuNom(k)} preparados ese día: para bajar de ahí, anula la preparación`);
+  const l0 = cuLinea(k); if (l0.vid && falta) await comAsegura(l0.vid);
+  const destino = pend.find(t => (t.lineas || []).some(l => cuClave(l) === k)) || pend[0], txt = `${F.d(fecha)}: ${v} ${cuNom(k)}${nota}`;
+  for (const t of pend) { const tenia = (t.lineas || []).some(l => cuClave(l) === k), q = t === destino ? falta : 0; if (!tenia && !q) continue;
+    const lineas = tenia ? t.lineas.map(l => cuClave(l) === k ? { ...l, n: q } : l).filter((l, i, a) => num(l.n) > 0 && (cuClave(l) !== k || a.findIndex(z => cuClave(z) === k) === i)) : [...(t.lineas || []), { ...l0, n: q }];
+    const { id, ...x } = t; await put('pedtienda', id, { ...x, lineas, ...(lineas.length ? {} : { anulado: true }) }, 'hoja de cuevas', txt); }
+  if (!destino && falta) await put('pedtienda', newId('T'), { canal: 'cuevas', nombre: '', fecha, nota: '', estado: 'pendiente', lineas: [{ ...l0, n: falta }] }, 'hoja de cuevas', txt);
+}
+/* Añadir una fila o cambiar la que hay (otro tamaño, por cajas…). Al cambiarla, lo pendiente desde esa semana pasa a la nueva */
+ACT.cuProducto = k => {
+  const l = k && /^[qo]~/.test(k) ? cuLinea(k) : null, sem = TAB.cuSem || lunesDe(hoy());
+  formModal({ title: l ? 'Cambiar · ' + cuNom(k) : 'Añadir producto a la hoja de cuevas', submit: l ? 'Cambiar' : 'Añadir', intro: l ? '<p class="sub">Lo que esté por preparar desde esta semana pasa a lo que pongas aquí.</p>' : '',
+    values: l ? { que: l.otro ? 'otro' : 'queso', vid: l.vid ? l.vid + (l.fmt ? '|' + l.fmt : '') + (l.qc ? '|' + l.qc : '') : '', fr: l.caja ? 'caja' : String(l.fr || 1), pc: l.caja || '', nombre: l.otro || '' } : { que: 'queso', fr: '1' },
+    fields: [{ k: 'que', l: 'Qué es', t: 'select', req: 1, opts: [['queso', 'Un queso de la lista'], ['nuevo', 'Un queso nuevo'], ['otro', 'Vino u otra cosa']] },
+      { k: 'vid', l: 'Queso', t: 'select', opts: tdQuesos, show: v => v.que === 'queso', req: 1 }, { k: 'nombre', l: 'Nombre', req: 1, show: v => v.que !== 'queso' }, { k: 'categoria', l: 'Tipo', t: 'select', opts: CAT_PROD, req: 1, show: v => v.que === 'nuevo' },
+      { k: 'fr', l: 'Tamaño', t: 'select', opts: FRAC, req: 1, show: v => v.que !== 'otro' }, { k: 'pc', l: 'Quesos por caja', t: 'number', min: 1, req: 1, show: v => v.que !== 'otro' && v.fr === 'caja' }],
+    onInput(v, form) { const e = form.querySelector('[data-k=pc]'); if (e && !e.value && v.vid && v._pc !== v.vid) { v._pc = v.vid; e.value = v.pc = porCajaDe(v.vid.split('|')[0]); } },
+    async onSubmit(v) {
+      let n; const nom = String(v.nombre || '').trim().replace(/\s+/g, ' ');
+      if (v.que === 'otro') { if (!nom) throw new Error('Escribe el nombre'); n = cuClave({ otro: nom }); }
+      else { let [vid, fmt, qc] = String(v.vid || '').split('|');
+        if (v.que === 'nuevo') { const N = nom.toUpperCase(); if (!N) throw new Error('Escribe el nombre'); if (comPorNombre(N)) throw new Error('Ese queso ya está: elígelo en «Un queso de la lista»'); const fijo = COM_HOJA.find(x => comNorm(x) === comNorm(N)); vid = fijo ? comIdFijo(fijo) : newId('P'); fmt = qc = ''; await put('variedades', vid, { nombre: N, categoria: v.categoria, tipoLeche: 'cabra', unidadPrecio: 'kg' }, 'producto', N); }
+        const caja = v.fr === 'caja' ? Math.round(num(v.pc)) : 0; if (caja && fmt && CUBO[fmtFam(fmt)]) throw new Error('El fresco se pide por cubos, no por cajas'); n = cuClave({ vid, fmt, qc: num(qc), fr: caja || num(v.fr), caja }); }
+      if (n === k) return; const mover = l ? cuDocs(sem, '9999').filter(t => !cuHecho(t) && cuSuma([t], k)) : [];
+      await comEnCola(async () => {
+        for (const f of new Set(mover.map(t => t.fecha))) { const ds = cuDocs(f, f), q = cuSuma(ds.filter(t => !cuHecho(t)), k), h = cuSuma(ds.filter(cuHecho), k), ya = cuSuma(ds, n); await cuPon(f, n, ya + q); await cuPon(f, k, h, ' (cambiado)'); }
+        await cuGuardaHoja(h => ({ extra: [...new Set([...(h.extra || []).filter(x => x !== k), n])], ocultos: [...(h.ocultos || []).filter(x => x !== n && x !== k), ...(l ? [k] : [])] }), (l ? 'cambiar a ' : 'añadir ') + cuNom(n));
+      }); render(); toast(l ? 'Cambiado' : cuNom(n) + ' está en la hoja'); } });
+};
+ACT.cuVaciar = async sem => {
+  const ds = cuDocs(sem, addDays(sem, 6)).filter(t => !cuHecho(t)); if (!ds.length) return toast('Esta semana no hay nada por preparar');
+  if (!(await confirmar(`¿Borrar lo que está por preparar de la semana ${esc(semTxt(sem))}? Lo ya preparado se queda.`, 'Borrar', true))) return;
+  await comEnCola(async () => { for (const t of ds) { const { id: _i, ...x } = D.pedtienda.get(t.id); if (cuHecho(x)) continue; await put('pedtienda', t.id, { ...x, anulado: true }, 'hoja de cuevas', 'vaciar semana ' + sem); } }); render(); toast('Semana vaciada');
+};
+ACT.cuExcel = () => {
+  const sem = TAB.cuSem || lunesDe(hoy()), docs = cuDocs(sem, addDays(sem, 6)), ks = cuFilas([...new Set(docs.flatMap(t => (t.lineas || []).map(cuClave)))]).filter(k => cuSuma(docs, k)); if (!ks.length) return toast('Esta semana no hay nada apuntado');
+  const b = xlsxBlob([{ name: 'Cuevas ' + sem, head: ['Producto', ...DIAS7.map((d, i) => `${d} ${F.d(addDays(sem, i)).slice(0, 5)}`), 'Semana'], body: ks.map(k => [cuNom(k), ...DIAS7.map((_, i) => cuSuma(docs.filter(t => t.fecha === addDays(sem, i)), k) || ''), cuSuma(docs, k)]) }]); if (b) guardarArchivo(`cuevas_semana_${sem}.xlsx`, b);
+};
+document.addEventListener('change', async e => {
+  const i = e.target.closest('[data-cu]'); if (i) { const p = i.dataset.cu.indexOf('|'), f = i.dataset.cu.slice(0, p), k = i.dataset.cu.slice(p + 1), v = i.value; try { await comEnCola(() => cuPon(f, k, v)); scheduleRender(); } catch (err) { toast(err.message || String(err), 'err'); render(); } return; }
+  const a = e.target.closest('[data-cuadd]'); if (a && a.value) { const k = a.value; await cuGuardaHoja(h => ({ ocultos: (h.ocultos || []).filter(x => x !== k) }), 'volver a poner ' + cuNom(k)); render(); }
+});
+document.addEventListener('keydown', e => { const i = e.target.closest?.('[data-cu]'); if (!i || e.key !== 'Enter') return; e.preventDefault(); const td = i.closest('td'), s = td.parentElement.nextElementSibling?.children[td.cellIndex]?.querySelector('input.comin'); if (s) { s.focus(); s.select(); } else i.blur(); });
+document.addEventListener('click', async e => {
+  const w = e.target.closest('[data-cusem]'); if (w) { TAB.cuSem = w.dataset.cusem; render(); return; }
+  const q = e.target.closest('[data-cuquitar]'); if (!q) return; const k = q.dataset.cuquitar, sem = TAB.cuSem || lunesDe(hoy()), ds = cuDocs(sem, '9999').filter(t => cuSuma([t], k));
+  if (ds.some(cuHecho)) return toast('Ese producto ya está preparado algún día: anula antes la preparación', 'err');
+  if (!(await confirmar(`¿Quitar ${esc(cuNom(k))} de la hoja de las cuevas?${ds.length ? ' Se borra lo que tiene apuntado desde esta semana.' : ''} Podrás volver a ponerlo cuando quieras.`, 'Quitar'))) return;
+  await comEnCola(async () => { for (const f of new Set(ds.map(t => t.fecha))) await cuPon(f, k, 0); await cuGuardaHoja(h => ({ ocultos: [...new Set([...(h.ocultos || []), k])] }), 'quitar ' + cuNom(k)); }); render();
+});
 
 </script>
 </body>
