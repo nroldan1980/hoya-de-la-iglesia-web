@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="6992b17d04"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="023942d8a3"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -144,6 +144,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){header .brand{display:none}.homebtn span{display:none}header{gap:6px;padding:8px 8px}#gsearch{min-width:0;flex:1}}
 @media (max-width:900px){#menu{display:block}#side{position:fixed;left:-240px;top:50px;z-index:30;transition:left .2s;box-shadow:4px 0 20px #0003}#side.open{left:0}.cols2{grid-template-columns:1fr}main{padding:14px 10px 60px}#who{display:none}header .brand small{display:none}.vhead h1{font-size:22px}}
+.otrosp{display:block;white-space:normal;max-width:260px;font-size:12px;line-height:1.35;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -566,7 +567,8 @@ function fieldHtml(f, val, vals) {
   }
 }
 function lineRowHtml(f, row, i, vals) {
-  return `<tr data-i="${i}">${f.cols.map(c => {
+  return `<tr data-i="${i}">${f.cols.map(c0 => {
+    const c = typeof c0.t === 'function' ? { ...c0, t: c0.t(row, vals) } : c0; // una columna puede ser lista o texto según el resto del formulario
     const v = row[c.k] ?? '';
     const sb = c.scan ? `<button type="button" class="btn sm scanb" data-scan="${c.k}" title="Escanear" aria-label="Escanear código">${ICO_BAR}</button>` : '';
     if (c.t === 'select') { const o = (typeof c.opts === 'function' ? c.opts(row, vals) : c.opts) || []; return `<td data-l="${esc(c.l)}"${sb ? ' class="conscan"' : ''}><select data-c="${c.k}" ${c.req ? 'required' : ''}><option value="">—</option>${o.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>${sb}</td>`; }
@@ -597,6 +599,9 @@ function formModal({ title, fields, values = {}, submit = 'Guardar', onSubmit, o
     const f = fields.find(x => x.k === k); const el = $(`[data-lines][data-k="${k}"]`, form); if (!el) return;
     el.innerHTML = `<table class="ltab"><thead><tr>${f.cols.map(c => `<th>${esc(c.l)}</th>`).join('')}<th></th></tr></thead><tbody>${vals[k].map((r, i) => lineRowHtml(f, r, i, vals)).join('')}</tbody></table>`;
   };
+  // solo se repinta si cambia: repintar igual borraba lo escrito en las casillas que van dentro (los días del pedido)
+  const pintaHtml = (h, f) => { const t = typeof f.html === 'function' ? f.html(vals) : f.html; if (h._t !== t) { h.innerHTML = t; h._t = t; } };
+  $$('[data-html]', form).forEach(h => { const f = fields.find(x => x.k === h.dataset.html); h._t = typeof f.html === 'function' ? f.html(vals) : f.html; });
   const refresh = (changedKey) => {
     // mostrar/ocultar campos condicionales y refrescar selects dependientes
     fields.forEach(f => {
@@ -606,7 +611,7 @@ function formModal({ title, fields, values = {}, submit = 'Guardar', onSubmit, o
       if (vis && cur) { cur.outerHTML = fieldHtml(f, vals[f.k], vals); if (f.t === 'lines') drawLines(f.k); }
       else if (!vis && el) { el.outerHTML = `<div data-hide="${f.k}" hidden></div>`; }
       else if (vis && el && f.dep && f.dep.includes(changedKey)) { el.outerHTML = fieldHtml(f, vals[f.k], vals); if (f.t === 'lines') drawLines(f.k); }
-      if (vis && f.t === 'html') { const h = form.querySelector(`[data-html="${f.k}"]`); if (h) h.innerHTML = typeof f.html === 'function' ? f.html(vals) : f.html; }
+      if (vis && f.t === 'html') { const h = form.querySelector(`[data-html="${f.k}"]`); if (h) pintaHtml(h, f); }
     });
     onInput && onInput(vals, form);
   };
@@ -628,7 +633,7 @@ function formModal({ title, fields, values = {}, submit = 'Guardar', onSubmit, o
     refresh(e.target.dataset.k || (lines && lines.dataset.k));
     } finally { enCambio = false; }
   });
-  form.addEventListener('input', e => { if (!form.contains(e.target)) return; if (e.target.type === 'number' || e.target.tagName === 'INPUT') { read(); if (liveInput && onInput && e.target.type === 'number') onInput(vals, form); $$('[data-html]', form).forEach(h => { const f = fields.find(x => x.k === h.dataset.html); h.innerHTML = typeof f.html === 'function' ? f.html(vals) : f.html; }); $$('tr[data-i]', form).forEach(tr => { const lines = tr.closest('[data-lines]'); const f = fields.find(x => x.k === lines.dataset.k); $$('td.calc', tr).forEach((td, j) => { const c = f.cols.filter(c => c.t === 'calc')[j]; td.innerHTML = c.f(vals[f.k][+tr.dataset.i], vals); }); }); onInput && onInput(vals, form); } });
+  form.addEventListener('input', e => { if (!form.contains(e.target)) return; if (e.target.type === 'number' || e.target.tagName === 'INPUT') { read(); if (liveInput && onInput && e.target.type === 'number') onInput(vals, form); $$('[data-html]', form).forEach(h => pintaHtml(h, fields.find(x => x.k === h.dataset.html))); $$('tr[data-i]', form).forEach(tr => { const lines = tr.closest('[data-lines]'); const f = fields.find(x => x.k === lines.dataset.k); $$('td.calc', tr).forEach((td, j) => { const c = f.cols.filter(c => c.t === 'calc')[j]; td.innerHTML = c.f(vals[f.k][+tr.dataset.i], vals); }); }); onInput && onInput(vals, form); } });
   form.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || !(e.target.closest('[data-lines]') || e.target.closest('.conscan'))) return;
     e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1113,7 +1118,19 @@ VIEWS.fabricacion = {
 };
 const PARAMS_FAB = [['tempPast', 'Temp. pasteurización (°C)'], ['tiempoPast', 'Tiempo pasteurización'], ['tempLeche', 'Temp. leche en cuba (°C)'], ['tempCuajado', 'Temp. cuajado (°C)'], ['horaCuajo', 'Hora adición cuajo'], ['tiempoCoag', 'Tiempo coagulación (min)'], ['corte', 'Corte / tamaño de grano'], ['tempCoccion', 'Temp. batido/cocción (°C)'], ['phDesuerado', 'pH desuerado'], ['prensado', 'Prensado'], ['salado', 'Salado (tipo y tiempo)'], ['phFinal', 'pH final']];
 /* Formatos de un producto (p. ej. FRESCO: cassoleta en cajas de 18, servifres y barras por unidad) */
-const formatosDe = vid => (D.variedades.get(vid)?.formatos || []).filter(f => f.nombre);
+/* El queso fresco sale siempre en estos tres: mismo lote, pero cada uno con su artículo de FactuSol. Lo que se ponga en Configuración → Productos manda */
+const FRESCO_FMT = [{ nombre: 'Cassoleta', cuenta: 'caja', porCaja: 18, codigo: '005' }, { nombre: 'Barra Villalón', cuenta: 'ud', codigo: '001' }, { nombre: 'Servifres', cuenta: 'ud', codigo: '004' }];
+/* 4 PICOS: normales, grandes y pequeños, cada uno con su artículo */
+const PICOS_FMT = [{ nombre: 'Normal', cuenta: 'ud', codigo: '040' }, { nombre: 'Grande', cuenta: 'ud', codigo: '042' }, { nombre: 'Pequeño', cuenta: 'ud', codigo: '041' }];
+const fmtFam = n => (String(n || '').normalize('NFD').toUpperCase().match(/CA[SZ]+OLETA|BARRA|SERVIFRES|NORMAL|GRANDE|PEQUE/) || [''])[0].replace(/^CA.*/, 'CASSOLETA');
+const esFresco = vid => { const v = D.variedades.get(vid); return !!v && v.categoria === 'fresco' && /\bFRESCO\b/i.test(v.nombre || ''); };
+const picosTallas = vid => /^\s*4\s*PICOS\s*$/i.test(D.variedades.get(vid)?.nombre || '');
+const fmtRotulo = n => String(n).trim().toUpperCase() === 'BARRA' ? 'Barra Villalón' : n;
+const formatosDe = vid => {
+  const v = D.variedades.get(vid); const fs = (v?.formatos || []).filter(f => f.nombre); const def = esFresco(vid) ? FRESCO_FMT : picosTallas(vid) ? PICOS_FMT : null; if (!def || v.fmtRev) return fs; const usados = new Set();
+  const base = def.map(b => { const i = fs.findIndex((f, k) => !usados.has(k) && fmtFam(f.nombre) === fmtFam(b.nombre)); if (i < 0) return b; usados.add(i); return fs[i].codigo ? fs[i] : { ...fs[i], codigo: b.codigo }; });
+  return [...base, ...fs.filter((f, k) => !usados.has(k))];
+};
 /* Lo que sale de una fabricación: los formatos del producto (o Normal, Grande y Pequeño) y cualquier otro que se añada (pequeños, muestras…) */
 const formatosProd = vid => { const fs = formatosDe(vid); return fs.length ? fs : ['Normal', 'Grande', 'Pequeño'].map(nombre => ({ nombre, cuenta: 'ud' })); };
 const fmtDe = (vid, n) => formatosProd(vid).find(f => f.nombre.trim().toUpperCase() === String(n || '').trim().toUpperCase());
@@ -1167,7 +1184,8 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
     { k: 'cambios', l: '¿Qué se ha hecho distinto a la receta?', t: 'textarea', show: v => (D.variedades.get(v.variedadId)?.pasos || []).length > 0 && !v.segunReceta },
     { k: 'sr', l: 'Resultado', t: 'section' },
     { k: 'formatos', l: 'Quesos que han salido', t: 'lines', add: 'Añadir otro (pequeños, muestra…)', show: v => !!v.variedadId, dep: ['variedadId'], help: 'Pon la cantidad en los tipos que hayan salido y deja los demás vacíos. Si es algo nuevo (pequeños, una muestra…), escribe el nombre. Los kilos no se ponen aquí: se apuntan al pesar el lote en los pedidos de la semana.',
-      cols: [{ k: 'nombre', l: 'Tipo / formato', list: (r, v) => formatosProd(v.variedadId).map(f => f.nombre), ph: 'Normal, grande, muestra…' }, { k: 'cantidad', l: 'Cantidad (cajas o unidades)', t: 'number', w: '130px' }],
+      newRow: v => { const libre = esFresco(v.variedadId) && formatosDe(v.variedadId).find(f => !(v.formatos || []).some(r => r.nombre === f.nombre)); return libre ? { nombre: libre.nombre } : {}; },
+      cols: [{ k: 'nombre', l: 'Tipo / formato', t: (r, v) => esFresco(v.variedadId) ? 'select' : 'text', opts: (r, v) => { const fs = formatosDe(v.variedadId).map(f => [f.nombre, fmtRotulo(f.nombre)]); return r.nombre && !fs.some(f => f[0] === r.nombre) ? [...fs, [r.nombre, r.nombre]] : fs; }, list: (r, v) => formatosProd(v.variedadId).map(f => f.nombre), ph: 'Normal, grande, muestra…' }, { k: 'cantidad', l: 'Cantidad (cajas o unidades)', t: 'number', w: '130px' }],
       onRow(row, c, v) { if (c === 'nombre') { const f = fmtDe(v.variedadId, row.nombre); if (f) row.nombre = f.nombre; } } },
     { k: 'calc', t: 'html', html: v => { v.piezas = sum((v.formatos || []).filter(r => String(r.nombre || '').trim()), r => udsFila(v.variedadId, r)); const lt = sum(v.origen || [], o => o.litros); const cap = num(D.cubas.get(v.cubaId)?.capacidad); return `<div class="calcbox">Litros en cuba: <b>${F.n(lt)}</b>${cap ? ` de ${F.n(cap)}${lt > cap ? ' ' + badge('supera capacidad', 'bad') : ''}` : ''}${num(v.piezas) ? ` · Total: <b>${F.n(v.piezas)} quesos</b> <span class="sub">(sin pesar)</span>` : ''}</div>`; } },
     { k: 'obs', l: 'Observaciones (solo las ven José y los administradores)', t: 'textarea', show: () => verObs() },
@@ -1187,7 +1205,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
         }
       }
       const lt = litrosV(v); let cambio = false;
-      if (v.variedadId && v._vi !== v.variedadId) { v.formatos = formatosProd(v.variedadId).map(f => ({ nombre: f.nombre, cantidad: '' })); form.dispatchEvent(new CustomEvent('redraw', { detail: 'formatos' })); v._vi = v.variedadId; if ((v.ingredientes || []).every(i => !i.materialId || i._auto)) { const pre = recetaInicial(v.variedadId, lt); if (pre.length) { v.ingredientes = pre; cambio = true; } } }
+      if (v.variedadId && v._vi !== v.variedadId) { v.formatos = formatosProd(v.variedadId).slice(0, esFresco(v.variedadId) ? 1 : undefined).map(f => ({ nombre: f.nombre, cantidad: '' })); form.dispatchEvent(new CustomEvent('redraw', { detail: 'formatos' })); v._vi = v.variedadId; if ((v.ingredientes || []).every(i => !i.materialId || i._auto)) { const pre = recetaInicial(v.variedadId, lt); if (pre.length) { v.ingredientes = pre; cambio = true; } } }
       else if (lt !== v._lt) { for (const row of v.ingredientes || []) if (row._auto) { const antes = row.cantidad; recalc(row, lt, v.variedadId); if (row.cantidad !== antes) cambio = true; } }
       v._lt = lt;
       if (cambio) form.dispatchEvent(new CustomEvent('redraw', { detail: 'ingredientes' }));
@@ -1222,7 +1240,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
       }
       const formatos = (v.formatos || []).filter(r => String(r.nombre || '').trim() && num(r.cantidad) > 0).map(r => { const f = fmtDe(v.variedadId, r.nombre); return { nombre: f ? f.nombre : String(r.nombre).trim(), cuenta: f?.cuenta || 'ud', porCaja: udsFormato(f), cantidad: num(r.cantidad), uds: udsFila(v.variedadId, r), ...(f ? {} : { extra: true }) }; });
       if (!formatos.length) throw new Error('Indica cuántos quesos han salido');
-      const soloNormal = formatos.length === 1 && formatos[0].nombre === 'Normal' && !formatosDe(v.variedadId).length;
+      const soloNormal = formatos.length === 1 && formatos[0].nombre === 'Normal';
       const piezas = Math.round(sum(formatos, x => x.uds)); const kg = edit?.pesoReal ? r2(num(edit.pesoReal.kgPieza) * piezas) : (edit && !edit.sinPesar ? num(edit.kg) : 0); /* los kilos se ponen al pesar el lote */
       const id = edit ? edit.id : loteLibre(v.fecha, cuba.numero, loteOcupado).id;
       const pasos = (vari?.pasos || []).slice();
@@ -2351,7 +2369,7 @@ ACT.editEmpresa = () => formModal({ title: 'Empresa y parámetros', values: S.da
 { k: 's2', l: 'Avisos', t: 'section' }, { k: 'tempRecepcionDefecto', l: 'Temperatura que se propone al recibir leche (°C)', t: 'number', help: 'Por defecto 4 °C; en cada entrada se puede cambiar' }, { k: 'tempMaxRecepcion', l: 'Temperatura máxima de recepción (°C)', t: 'number' }, { k: 'lecheMaxDias', l: 'Avisar si hay leche sin elaborar más de (días)', t: 'number' }, { k: 'limpiezaDias', l: 'Avisar si una cuba no se limpia en (días)', t: 'number' },
 { k: 'appUrl', l: 'Dirección de esta app (enlace de claude.ai) para los QR', full: 1 }], async onSubmit(v) { await put('config', 'empresa', v, 'empresa'); toast('Guardado'); } });
 ACT.editCostes = () => formModal({ title: 'Costes (privado) 🔒', values: S.data.precios.get('costes') || {}, fields: [{ k: 'costeLechePropia', l: 'Coste leche propia €/l (solo si no hay análisis del mes)', t: 'number' }, { k: 'manoObraHora', l: 'Mano de obra (€/hora)', t: 'number' }, { k: 'energiaLitro', l: 'Energía (€ por litro elaborado)', t: 'number' }, { k: 'maduracionKgDia', l: 'Maduración (€ por kg y día)', t: 'number' }], async onSubmit(v) { await put('precios', 'costes', v, 'costes'); toast('Costes guardados'); } });
-ACT.editProducto = id => { const v0 = id ? D.variedades.get(id) : null; formModal({ title: v0 ? 'Editar producto' : 'Nuevo producto', values: v0 ? { ...v0, pasosTxt: (v0.pasos || []).join('\n') } : { unidadPrecio: 'kg', iva: 4, categoria: 'madurado' }, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'codigo', l: 'Código del artículo en FactuSol' }, { k: 'categoria', l: 'Tipo', t: 'select', opts: CAT_PROD, req: 1 }, { k: 'tipoLeche', l: 'Leche', t: 'select', opts: TIPOS_LECHE }, { k: 'diasCamara', l: 'Entra en cámara a los … días de fabricarse', t: 'number', min: 0, help: 'Desmolde, salmuera y oreo. En el 4 Picos y el 4 Picos Nevado, vacío = 2.' }, { k: 'diasMin', l: 'Días mínimos de maduración', t: 'number', min: 0, help: 'Se cuentan desde que entra en cámara.' }, { k: 'semanasVenta', l: 'Se vende a las … semanas de fabricarse', t: 'number', min: 0, help: 'Para los pedidos de la semana. Vacío = 3.' }, { k: 'vidaUtil', l: 'Vida útil / consumo preferente (días)', t: 'number', min: 0 }, { k: 'volteoDias', l: 'Volteo / revisión cada (días)', t: 'number', min: 0 }, { k: 'quesosCaja', l: 'Quesos por caja', t: 'number', min: 0, help: 'Para los pedidos que vienen por cajas. En el 4 Picos, vacío = 2.' }, { k: 'pesoPieza', l: 'Peso medio por pieza (kg)', t: 'number', help: 'Se usa para calcular los kilos aproximados al fabricar. Vacío = 2,7 kg.' }, { k: 'formatos', l: 'Formatos (si de una misma fabricación salen varios: cassoleta, servifres, barras…)', t: 'lines', add: 'Añadir formato', initial: [], cols: [{ k: 'nombre', l: 'Formato', req: 1 }, { k: 'cuenta', l: 'Se cuenta por', t: 'select', opts: [['ud', 'Unidad'], ['caja', 'Caja']], req: 1, w: '130px' }, { k: 'porCaja', l: 'Uds. por caja', t: 'number', w: '110px' }, { k: 'peso', l: 'Peso de cada unidad (kg)', t: 'number', w: '120px' }, { k: 'codigo', l: 'Código FactuSol (si es otro)', w: '110px' }] }, { k: 'precio', l: 'Precio base', t: 'number' }, { k: 'unidadPrecio', l: 'Se vende por', t: 'select', opts: [['kg', 'kg'], ['ud', 'unidad']], req: 1 }, { k: 'iva', l: 'IVA %', t: 'number', help: 'Compruébalo con tu gestoría.' }, { k: 'stockMinKg', l: 'Stock mínimo (kg)', t: 'number' }, { k: 's', l: 'Etiqueta', t: 'section' }, { k: 'denominacion', l: 'Denominación de venta', full: 1 }, { k: 'ingredientesTxt', l: 'Ingredientes (alérgenos en mayúsculas)', t: 'textarea' }, { k: 'conservacion', l: 'Conservación', full: 1 }, { k: 'sr', l: 'Receta (lo que se añade por cada 1.000 l de leche, en el orden en que se echa)', t: 'section' }, { k: 'pasosTxt', l: 'Pasos de elaboración (uno por línea)', t: 'textarea', rows: 8, help: 'Ej.: Pasteurizar a 72 °C 15 s · Enfriar a 32 °C · Añadir fermento y esperar 30 min · Añadir cuajo · Cortar a los 45 min… Saldrán siempre igual al fabricar este producto.' }, { k: 'receta', l: 'Ingredientes de la receta', t: 'lines', add: 'Añadir ingrediente', initial: [], cols: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => `${m.nombre} (${m.unidad})`), req: 1 }, { k: 'dosis', l: 'Cantidad por 1.000 l (vacío = la del ingrediente)', t: 'number', w: '140px' }, { k: 'alt', l: 'Alterna con (rotación)', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => m.nombre) }] }, { k: 'inactivo', l: 'Inactivo (ya no se fabrica)', t: 'check' }], async onSubmit(v) { v.formatos = (v.formatos || []).filter(f => String(f.nombre || '').trim()).map(f => ({ nombre: String(f.nombre).trim(), cuenta: f.cuenta === 'caja' ? 'caja' : 'ud', ...(f.cuenta === 'caja' ? { porCaja: Math.max(1, Math.round(num(f.porCaja)) || 1) } : {}), ...(num(f.peso) > 0 ? { peso: num(f.peso) } : {}), ...(String(f.codigo || '').trim() ? { codigo: String(f.codigo).trim() } : {}), ...(f.gtin ? { gtin: f.gtin } : {}) })); v.pasos = String(v.pasosTxt || '').split('\n').map(x => x.trim()).filter(Boolean); delete v.pasosTxt; v.receta = (v.receta || []).filter(x => x.materialId).map(x => ({ materialId: x.materialId, dosis: x.dosis === '' || x.dosis == null ? '' : num(x.dosis), ...(x.alt && x.alt !== x.materialId ? { alt: x.alt } : {}) })); await put('variedades', id || newId('P'), v, 'producto', v.nombre); toast('Producto guardado'); } }); };
+ACT.editProducto = id => { const v0 = id ? D.variedades.get(id) : null; formModal({ title: v0 ? 'Editar producto' : 'Nuevo producto', values: v0 ? { ...v0, formatos: formatosDe(id), pasosTxt: (v0.pasos || []).join('\n') } : { unidadPrecio: 'kg', iva: 4, categoria: 'madurado' }, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'codigo', l: 'Código del artículo en FactuSol' }, { k: 'categoria', l: 'Tipo', t: 'select', opts: CAT_PROD, req: 1 }, { k: 'tipoLeche', l: 'Leche', t: 'select', opts: TIPOS_LECHE }, { k: 'diasCamara', l: 'Entra en cámara a los … días de fabricarse', t: 'number', min: 0, help: 'Desmolde, salmuera y oreo. En el 4 Picos y el 4 Picos Nevado, vacío = 2.' }, { k: 'diasMin', l: 'Días mínimos de maduración', t: 'number', min: 0, help: 'Se cuentan desde que entra en cámara.' }, { k: 'semanasVenta', l: 'Se vende a las … semanas de fabricarse', t: 'number', min: 0, help: 'Para los pedidos de la semana. Vacío = 3.' }, { k: 'vidaUtil', l: 'Vida útil / consumo preferente (días)', t: 'number', min: 0 }, { k: 'volteoDias', l: 'Volteo / revisión cada (días)', t: 'number', min: 0 }, { k: 'quesosCaja', l: 'Quesos por caja', t: 'number', min: 0, help: 'Para los pedidos que vienen por cajas. En el 4 Picos, vacío = 2.' }, { k: 'pesoPieza', l: 'Peso medio por pieza (kg)', t: 'number', help: 'Se usa para calcular los kilos aproximados al fabricar. Vacío = 2,7 kg.' }, { k: 'formatos', l: 'Formatos (si de una misma fabricación salen varios: cassoleta, servifres, barras…)', t: 'lines', add: 'Añadir formato', initial: [], cols: [{ k: 'nombre', l: 'Formato', req: 1 }, { k: 'cuenta', l: 'Se cuenta por', t: 'select', opts: [['ud', 'Unidad'], ['caja', 'Caja']], req: 1, w: '130px' }, { k: 'porCaja', l: 'Uds. por caja', t: 'number', w: '110px' }, { k: 'peso', l: 'Peso de cada unidad (kg)', t: 'number', w: '120px' }, { k: 'codigo', l: 'Código FactuSol (si es otro)', w: '110px' }] }, { k: 'precio', l: 'Precio base', t: 'number' }, { k: 'unidadPrecio', l: 'Se vende por', t: 'select', opts: [['kg', 'kg'], ['ud', 'unidad']], req: 1 }, { k: 'iva', l: 'IVA %', t: 'number', help: 'Compruébalo con tu gestoría.' }, { k: 'stockMinKg', l: 'Stock mínimo (kg)', t: 'number' }, { k: 's', l: 'Etiqueta', t: 'section' }, { k: 'denominacion', l: 'Denominación de venta', full: 1 }, { k: 'ingredientesTxt', l: 'Ingredientes (alérgenos en mayúsculas)', t: 'textarea' }, { k: 'conservacion', l: 'Conservación', full: 1 }, { k: 'sr', l: 'Receta (lo que se añade por cada 1.000 l de leche, en el orden en que se echa)', t: 'section' }, { k: 'pasosTxt', l: 'Pasos de elaboración (uno por línea)', t: 'textarea', rows: 8, help: 'Ej.: Pasteurizar a 72 °C 15 s · Enfriar a 32 °C · Añadir fermento y esperar 30 min · Añadir cuajo · Cortar a los 45 min… Saldrán siempre igual al fabricar este producto.' }, { k: 'receta', l: 'Ingredientes de la receta', t: 'lines', add: 'Añadir ingrediente', initial: [], cols: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => `${m.nombre} (${m.unidad})`), req: 1 }, { k: 'dosis', l: 'Cantidad por 1.000 l (vacío = la del ingrediente)', t: 'number', w: '140px' }, { k: 'alt', l: 'Alterna con (rotación)', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => m.nombre) }] }, { k: 'inactivo', l: 'Inactivo (ya no se fabrica)', t: 'check' }], async onSubmit(v) { v.formatos = (v.formatos || []).filter(f => String(f.nombre || '').trim()).map(f => ({ nombre: String(f.nombre).trim(), cuenta: f.cuenta === 'caja' ? 'caja' : 'ud', ...(f.cuenta === 'caja' ? { porCaja: Math.max(1, Math.round(num(f.porCaja)) || 1) } : {}), ...(num(f.peso) > 0 ? { peso: num(f.peso) } : {}), ...(String(f.codigo || '').trim() ? { codigo: String(f.codigo).trim() } : {}), ...(f.gtin ? { gtin: f.gtin } : {}) })); v.fmtRev = true; v.pasos = String(v.pasosTxt || '').split('\n').map(x => x.trim()).filter(Boolean); delete v.pasosTxt; v.receta = (v.receta || []).filter(x => x.materialId).map(x => ({ materialId: x.materialId, dosis: x.dosis === '' || x.dosis == null ? '' : num(x.dosis), ...(x.alt && x.alt !== x.materialId ? { alt: x.alt } : {}) })); await put('variedades', id || newId('P'), v, 'producto', v.nombre); toast('Producto guardado'); } }); };
 ACT.editCuba = id => { const x = id ? D.cubas.get(id) : null; formModal({ title: x ? 'Editar cuba' : 'Nueva cuba', values: x || {}, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'numero', l: 'Número de cuba para el lote (1 a 9)', t: 'number', req: 1, min: 1, max: 9, help: 'La 1ª vez del día el lote acaba en 0 + este número (p. ej. 05); si la cuba se repite ese día, en 15, 25…' }, { k: 'capacidad', l: 'Capacidad (litros)', t: 'number', req: 1, min: 1 }, { k: 'inactivo', l: 'Inactiva', t: 'check' }], async onSubmit(v) { if (!Number.isInteger(num(v.numero)) || num(v.numero) < 1 || num(v.numero) > 9) throw new Error('El número de cuba tiene que ser del 1 al 9 (la cifra de las decenas se usa cuando la cuba se repite el mismo día)'); if (!v.inactivo && [...D.cubas.values()].some(c => c.id !== id && !c.inactivo && num(c.numero) === num(v.numero))) throw new Error('Ya hay una cuba activa con ese número. Si la nueva sustituye a otra, marca antes la antigua como inactiva.'); await put('cubas', id || newId('U'), { ...v, numero: num(v.numero), capacidad: num(v.capacidad) }, 'cuba', v.nombre); toast('Cuba guardada'); } }); };
 ACT.editUbicacion = id => { const x = id ? D.ubicaciones.get(id) : null; formModal({ title: x ? 'Editar ubicación' : 'Nueva cámara / ubicación', values: x || { tipo: 'camara' }, fields: [{ k: 'nombre', l: 'Nombre', req: 1 }, { k: 'tipo', l: 'Tipo', t: 'select', opts: [['camara', 'Cámara de maduración'], ['frio', 'Cámara de producto terminado'], ['almacen', 'Almacén'], ['tienda', 'Tienda'], ['expedicion', 'Zona de expedición']], req: 1 }, { k: 'capacidad', l: 'Capacidad (piezas)', t: 'number' }, { k: 'tempMin', l: 'Temp. mínima (°C)', t: 'number' }, { k: 'tempMax', l: 'Temp. máxima (°C)', t: 'number' }, { k: 'humMin', l: 'Humedad mín. (%)', t: 'number' }, { k: 'humMax', l: 'Humedad máx. (%)', t: 'number' }, { k: 'inactivo', l: 'Inactiva', t: 'check' }], async onSubmit(v) { await put('ubicaciones', id || newId('B'), v, 'ubicación', v.nombre); toast('Guardado'); } }); };
 const UNID_USO = [['ml', 'ml (= cc)'], ['l', 'litros'], ['g', 'gramos'], ['kg', 'kg'], ['ud', 'unidades'], ['dosis', 'dosis / sobres'], ['m', 'metros']];
@@ -3361,7 +3379,7 @@ VIEWS.plan = {
     const filaSt = (lab, f, cls2 = '') => `<tr class="st ${cls2}"><td></td><td>${lab}</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}">${f(st[s])}</td>`).join('')}<td></td></tr>`;
     const filtro = comNorm(TAB.planCli);
     const filas = cls.map(cid => { const c = D.clientes.get(cid); const conf = semanas.some(s => celda(vid, s, cid).conf);
-      return `<tr data-clinom="${esc(comNorm(c.nombre + ' ' + (c.numero || '')))}"${filtro && !comNorm(c.nombre + ' ' + (c.numero || '')).includes(filtro) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const x = celda(vid, s, cid); const u = num(x.u);
+      return `<tr data-clinom="${esc(comNorm(c.nombre + ' ' + (c.numero || '')))}"${filtro && !comNorm(c.nombre + ' ' + (c.numero || '')).includes(filtro) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b>${(o => o.length ? `<small class="otrosp">Esta semana también: ${o.map(z => `${esc(comNom(z.vid))} <b>${F.n(num(z.x.u))}</b>`).join(' · ')}</small>` : '')(otrosCliente(vid, cur, cid))}</td>${semanas.map(s => { const x = celda(vid, s, cid); const u = num(x.u);
         return `<td class="num pc ${x.est || ''} ${s === cur ? 'hoy' : ''}"><button type="button" data-act="celdaPlan" data-id="${esc(vid + '|' + s + '|' + cid)}" title="${esc((EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '') + (x.conf ? ' · confirmado por el cliente' : '') + (x.nota ? ' · ' + x.nota : ''))}">${u ? F.n(u) : (x.est || x.nota ? '0' : '')}${x.conf ? '<i>✓</i>' : ''}${x.nota ? '<em>•</em>' : ''}${x.dias ? `<small class="dias">${esc(diasTxt(x))}</small>` : ''}</button>${botonPeso(x, vid + '|' + s + '|' + cid, s <= addDays(cur, 7))}</td>`; }).join('')}<td class="num">${conf ? '<span class="badge ok">✓</span>' : ''}</td></tr>`; }).join('');
     const prepSem = s => cls.reduce((a, cid) => { const p = celda(vid, s, cid).prep; if (p) { a.q += num(p.piezas); a.kg += num(p.kg); } return a; }, { q: 0, kg: 0 });
     const tot = `<tr class="totp"><td></td><td>Total pedido</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}"><b>${F.n(pedidoSemana(vid, s))}</b></td>`).join('')}<td class="num"><b>${F.n(sum(semanas, s => pedidoSemana(vid, s)))}</b></td></tr>
@@ -3428,20 +3446,38 @@ function planLotesHtml(vid, base, cur) {
   return `<div class="tblwrap"><div class="tscroll"><table class="tbl plan"><thead><tr><th>Lote</th><th>Fabricado</th><th class="num">Piezas</th><th>A la venta desde</th><th>Salidas por semana</th><th class="num">Quedan (según pedidos)</th><th class="num">Stock real</th><th>Peso</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty">No hay lotes de este producto en estas semanas.</td></tr>'}</tbody></table></div></div>
     <p class="sub">«Stock real» es lo que dice el almacén (fabricado − albaranes − mermas). «Quedan según pedidos» descuenta lo apuntado en los pedidos semanales.</p>`;
 }
+/* Lo demás que pide un cliente esa semana (todos los productos menos «vid») */
+const otrosCliente = (vid, sem, cid) => [...D.plansem.values()].filter(d => d.semana === sem && d.variedadId && d.variedadId !== vid && (num(d.c?.[cid]?.u) > 0 || d.c?.[cid]?.prep)).map(d => ({ vid: d.variedadId, x: d.c[cid] })).sort(by(o => comNom(o.vid)));
 ACT.celdaPlan = key => {
   const [vid, sem, cid] = key.split('|'); const x = celda(vid, sem, cid); const ps = partesPrep(x);
-  const diasH = () => `<div class="fld full"><label>¿Viene más de una vez esta semana? Reparte los quesos por días (si lo dejas vacío, cuenta el total de arriba)</label><div class="diasrep">${DIAS6.map((d, i) => `<label><span>${d.slice(0, 3)} ${F.d(addDays(sem, i)).slice(0, 5)}</span><input type="number" min="0" step="1" inputmode="numeric" data-cpdia="${i}" value="${num((x.dias || [])[i]) || ''}"></label>`).join('')}</div></div>`;
-  formModal({ title: `${D.clientes.get(cid)?.nombre || ''} · semana ${semTxt(sem)}`, intro: `<p class="sub">${esc(D.variedades.get(vid)?.nombre || '')}</p>`, values: { u: x.u ?? '', est: x.est || '', conf: !!x.conf, nota: x.nota || '' },
-    fields: [{ k: 'prep', t: 'html', html: () => `<div class="calcbox">${ps.map((q, i) => `✅ ${ps.length > 1 || !prepCompleto(x) ? (i + 1) + 'ª entrega' : 'Preparado'}${q.dia != null ? ' (' + DIAS6[q.dia] + ')' : ''} el ${F.d(q.fecha)}: <b>${F.n(q.piezas)} quesos · ${F.kg(q.kg)}</b> del lote ${link('lote-' + q.loteId, q.loteId)}<br>`).join('')}<button type="button" class="btn ${prepCompleto(x) ? '' : 'primary'}" data-act="prepararSemana" data-id="${esc(key)}">⚖ ${!x.prep ? 'Preparar con el lector (pesar)' : prepCompleto(x) ? 'Ver / anular la preparación' : 'Pesar la siguiente entrega'}</button></div>` },
-      { k: 'u', l: 'Unidades de la semana', t: 'number', min: 0 }, { k: 'dias', t: 'html', html: diasH }, { k: 'est', l: 'Estado del pedido', t: 'select', opts: EST_PLAN.slice(1), ph: 'Pendiente' }, { k: 'conf', l: 'Confirmado por el cliente', t: 'check' }, { k: 'nota', l: 'Nota (p. ej. «hacer abono»)', full: 1 }],
-    submit: 'Guardar', async onSubmit(v) {
+  // los otros productos se escriben aquí mismo; los ya pesados o repartidos por días solo se enseñan (se cambian en su propia casilla)
+  const otros = otrosCliente(vid, sem, cid), fijo = o => o.x.prep || o.x.dias || !D.variedades.get(o.vid) || D.variedades.get(o.vid).inactivo;
+  const fijos = otros.filter(fijo), antes = otros.filter(o => !fijo(o)).map(o => ({ vid: o.vid, u: num(o.x.u) }));
+  const opOtros = opts('variedades', v => v.id !== vid && !fijos.some(o => o.vid === v.id));
+  const diasH = () => `<div class="fld full"><label>¿Viene más de una vez esta semana? Reparte los de ${esc(comNom(vid))} por días (si lo dejas vacío, cuenta el total de arriba)</label><div class="diasrep">${DIAS6.map((d, i) => `<label><span>${d.slice(0, 3)} ${F.d(addDays(sem, i)).slice(0, 5)}</span><input type="number" min="0" step="1" inputmode="numeric" data-cpdia="${i}" value="${num((x.dias || [])[i]) || ''}"></label>`).join('')}</div></div>`;
+  formModal({ title: `${D.clientes.get(cid)?.nombre || ''} · semana ${semTxt(sem)}`, values: { otros: [...antes.map(o => ({ ...o })), {}], u: x.u ?? '', est: x.est || '', conf: !!x.conf, nota: x.nota || '' },
+    fields: [{ k: 's1', l: comNom(vid), t: 'section' }, { k: 'prep', t: 'html', html: () => `<div class="calcbox">${ps.map((q, i) => `✅ ${ps.length > 1 || !prepCompleto(x) ? (i + 1) + 'ª entrega' : 'Preparado'}${q.dia != null ? ' (' + DIAS6[q.dia] + ')' : ''} el ${F.d(q.fecha)}: <b>${F.n(q.piezas)} quesos · ${F.kg(q.kg)}</b> del lote ${link('lote-' + q.loteId, q.loteId)}<br>`).join('')}<button type="button" class="btn ${prepCompleto(x) ? '' : 'primary'}" data-act="prepararSemana" data-id="${esc(key)}">⚖ ${!x.prep ? 'Preparar con el lector (pesar)' : prepCompleto(x) ? 'Ver / anular la preparación' : 'Pesar la siguiente entrega'}</button></div>` },
+      { k: 'u', l: 'Unidades de la semana', t: 'number', min: 0 }, { k: 'dias', t: 'html', html: diasH },
+      { k: 's2', l: 'Otros productos que pide esta semana', t: 'section' },
+      ...(fijos.length ? [{ k: 'fijos', t: 'html', html: `<div class="calcbox">${fijos.map(o => `<b>${esc(comNom(o.vid))}</b>: ${F.n(num(o.x.u))}${o.x.prep ? ` · pesados ${F.n(o.x.prep.piezas)}` : ''}${o.x.dias ? ' · ' + esc(diasTxt(o.x)) : ''}`).join('<br>')}<br><span class="sub">Para cambiarlos, elige ese producto arriba y toca su casilla.</span></div>` }] : []),
+      { k: 'otros', l: 'Elige el producto y pon cuántos: sale otra línea sola', t: 'lines', add: 'Añadir otro producto', cols: [{ k: 'vid', l: 'Producto', t: 'select', opts: opOtros }, { k: 'u', l: 'Unidades', t: 'number', w: '130px' }] },
+      { k: 's3', l: 'Estado de ' + comNom(vid), t: 'section' }, { k: 'est', l: 'Estado del pedido', t: 'select', opts: EST_PLAN.slice(1), ph: 'Pendiente' }, { k: 'conf', l: 'Confirmado por el cliente', t: 'check' }, { k: 'nota', l: 'Nota (p. ej. «hacer abono»)', full: 1 }],
+    submit: 'Guardar', onInput(v, form) {
+      if (v.otros.length && !v.otros[v.otros.length - 1].vid) return;
+      const n = v.otros.push({}) - 2; form.dispatchEvent(new CustomEvent('redraw', { detail: 'otros' })); // línea nueva sola; el cursor pasa a las unidades del que se acaba de elegir
+      if (n >= 0) setTimeout(() => form.querySelector(`[data-k="otros"] tr[data-i="${n}"] [data-c="u"]`)?.focus(), 0);
+    }, async onSubmit(v) {
+      const pon = {}; for (const o of v.otros) { if (!o.vid && !num(o.u)) continue; if (!o.vid) throw new Error('Falta elegir un producto'); if (o.vid in pon) throw new Error(`${comNom(o.vid)} está repetido`); pon[o.vid] = Math.round(num(o.u)); if (!(pon[o.vid] > 0)) throw new Error(`Pon cuántas unidades de ${comNom(o.vid)}, o quita esa línea`); }
+      const cambia = [...Object.entries(pon).filter(([k, n]) => antes.find(o => o.vid === k)?.u !== n), ...antes.filter(o => !(o.vid in pon)).map(o => [o.vid, 0])];
       const dias = DIAS6.map((_, i) => Math.max(0, Math.round(num(document.querySelector(`[data-cpdia="${i}"]`)?.value))));
       const porDias = dias.some(n => n > 0); const u = porDias ? sum(dias, n => n) : num(v.u);
       if (x.prep && u < num(x.prep.piezas)) throw new Error(`Ya hay ${x.prep.piezas} quesos pesados: el pedido no puede ser menor`);
       const id = planId(vid, sem); const doc = D.plansem.get(id) || { variedadId: vid, semana: sem, c: {} }; const c = { ...(doc.c || {}) };
       const { dias: _d, sinDia: _s, ...prev } = c[cid] || {};
       if (!u && !v.est && !v.conf && !v.nota && !x.prep) delete c[cid]; else c[cid] = { ...prev, u, est: v.est || '', conf: !!v.conf, nota: v.nota || '', ...(porDias ? { dias, sinDia: 0 } : {}) };
-      await put('plansem', id, { variedadId: vid, semana: sem, c }, 'pedido semanal', `${D.clientes.get(cid)?.nombre}: ${u} uds${porDias ? ' (' + diasTxt({ dias }) + ')' : ''}`); render(); toast('Guardado');
+      await put('plansem', id, { variedadId: vid, semana: sem, c }, 'pedido semanal', `${D.clientes.get(cid)?.nombre}: ${u} uds${porDias ? ' (' + diasTxt({ dias }) + ')' : ''}`);
+      for (const [k, n] of cambia) await comEnCola(() => guardarCom(`${k}|${sem}|${cid}`, n));
+      render(); toast('Guardado');
     } });
 };
 /* ---------- Totales y cuadre: lo pesado (entregado) por día / semana / mes, por cliente y por lote ---------- */
@@ -3587,11 +3623,11 @@ function datosAlbaranes(desde, hasta, solo) {
       const enP = f => f >= desde && f <= hasta;
       if (num(x.u) && !prepCompleto(x) && (x.dias ? x.dias.some((n, i) => num(n) && enP(addDays(d.semana, i))) : enP(d.semana))) sinPesar++;
       partesPrep(x).forEach((q, i) => { const fecha = q.dia != null ? addDays(d.semana, q.dia) : (q.fecha || d.semana); if (!enP(fecha) || (solo && (q.factusol || q.contasol))) return;
-        if (!v?.codigo && !(q.formatos?.length && q.formatos.every(f => (v?.formatos || []).find(z => z.nombre === f.nombre)?.codigo))) sinCod.add(v?.nombre || d.variedadId);
+        const fvs = formatosDe(d.variedadId); if (!v?.codigo && !(!q.formatos?.length && fvs.find(z => z.nombre === 'Normal')?.codigo) && !(q.formatos?.length && q.formatos.every(f => fvs.find(z => z.nombre === f.nombre)?.codigo))) sinCod.add(v?.nombre || d.variedadId);
         const porKg = (v?.unidadPrecio || 'kg') === 'kg'; 
         const precio = S.verPrecios && typeof precioDe === 'function' ? precioDe(cid, d.variedadId) || null : null;
-        for (const f of q.formatos?.length ? q.formatos : [null]) { const fv = f && (v?.formatos || []).find(z => z.nombre === f.nombre); const u = f ? num(f.uds) : num(q.piezas), kgs = r3(num(f ? f.kg : q.kg)), cantidad = porKg ? kgs : u;
-          lin.push({ docId: d.id || planId(d.variedadId, d.semana), parteI: i, cid, vid: d.variedadId, volcado: q.factusol || q.contasol || null, fecha, codCli: cli.numero || '', cliente: cli.nombre, nif: cli.nif || '', codArt: fv?.codigo || v?.codigo || '', desc: `${v?.nombre || ''}${f ? ' ' + f.nombre : ''} · Lote ${q.loteId}`, lote: q.loteId, quesos: u, kg: kgs, unidad: porKg ? 'kg' : 'ud', cantidad, precio, iva: v?.iva ?? null, importe: precio ? r2(precio * cantidad) : null }); }
+        for (const f of q.formatos?.length ? q.formatos : [null]) { const fv = f && fvs.find(z => z.nombre === f.nombre); const u = f ? num(f.uds) : num(q.piezas), kgs = r3(num(f ? f.kg : q.kg)), cantidad = porKg ? kgs : u;
+          lin.push({ docId: d.id || planId(d.variedadId, d.semana), parteI: i, cid, vid: d.variedadId, volcado: q.factusol || q.contasol || null, fecha, codCli: cli.numero || '', cliente: cli.nombre, nif: cli.nif || '', codArt: fv?.codigo || (!f && fvs.find(z => z.nombre === 'Normal')?.codigo) || v?.codigo || '', desc: `${v?.nombre || ''}${f ? ' ' + f.nombre : ''} · Lote ${q.loteId}`, lote: q.loteId, quesos: u, kg: kgs, unidad: porKg ? 'kg' : 'ud', cantidad, precio, iva: v?.iva ?? null, importe: precio ? r2(precio * cantidad) : null }); }
       }); } }
   lin.sort(by(l => l.fecha + l.cliente + l.desc));
   const alb = []; const idx = {}; let n = 0;
@@ -3621,6 +3657,9 @@ function siguienteEntrega(x, dia) {
 ACT.prepararSemana = key => {
   if (!key || String(key).split('|').length < 3) return;
   const [vid, sem, cid, diaK] = key.split('|'); key = [vid, sem, cid].join('|'); const x = celda(vid, sem, cid); const cli = D.clientes.get(cid); const dv = DV(); const ps = partesPrep(x);
+  // el fresco sale en cassoleta, barra o servifres: se entrega diciendo cuál es, para que lleve su código de FactuSol
+  const conFmt = esFresco(vid), aRepartir = () => { const l = [...D.lotes.values()].filter(z => z.variedadId === vid && !z.anulado && !z.bloqueo && (DV().lotes[z.id]?.piezas || 0) > 0).sort(by('fecha'))[0]; if (!l) return toast(`No hay ${comNom(vid)} en stock: registra antes la fabricación`, 'err'); return ACT.repartir(l.id, cid, sem); };
+  if (conFmt && !ps.length) return aRepartir();
   const st = simPlan(vid, addDays(sem, 7)); const sale = new Set((st[sem]?.de || []).map(d => d[0]));
   const lotes = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado && (dv.lotes[l.id]?.piezas || 0) > 0).sort(by(l => (sale.has(l.id) ? '0' : '1') + l.fecha));
   const sig = siguienteEntrega(x, diaK); const completo = prepCompleto(x);
@@ -3629,12 +3668,18 @@ ACT.prepararSemana = key => {
     ${ps.length ? `<div class="banner">${ps.map((q, i) => `${ps.length > 1 || !prepCompleto(x) ? (i + 1) + 'ª entrega' : 'Preparado'}${q.dia != null ? ' (' + DIAS6[q.dia] + ')' : ''} el ${F.d(q.fecha)}: ${F.n(q.piezas)} quesos · ${F.kg(q.kg)} · lote ${esc(q.loteId)}`).join('<br>')}<br><b>${completo ? 'Pedido completo.' : `Faltan ${F.n(num(x.u) - num(x.prep.piezas))} quesos: lo que guardes ahora es otra entrega.`}</b></div>` : ''}
     <form class="lector" novalidate><label for="ppIn">Escanea las etiquetas de la báscula (cada queso y la del total) o la etiqueta del lote</label><div class="lrow"><input id="ppIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-ppcam>${ICO_BAR}</button></div></form>
     <div class="cols2">${x.dias ? `<div class="fld"><label for="ppDia">Entrega del</label><select id="ppDia">${DIAS6.map((d, i) => `<option value="${i}" ${i === sig.dia ? 'selected' : ''}>${d} ${F.d(addDays(sem, i)).slice(0, 5)}${num(x.dias[i]) ? ' · ' + x.dias[i] + ' quesos' : ''}</option>`).join('')}</select></div>` : ''}
-    <div class="fld"><label>Lote</label><select id="ppLote">${lotes.map(l => `<option value="${esc(l.id)}" ${l.id === S2.loteId ? 'selected' : ''}>${esc(l.id)} · fab. ${F.d(l.fecha)} · ${dv.lotes[l.id].piezas} quesos${sale.has(l.id) ? ' · le toca salir' : ''}${l.pesoReal ? '' : ' · sin pesar'}</option>`).join('') || '<option value="">No hay quesos de este producto</option>'}</select></div></div>
+    <div class="fld"><label>Lote</label><select id="ppLote">${lotes.map(l => `<option value="${esc(l.id)}" ${l.id === S2.loteId ? 'selected' : ''}>${esc(l.id)} · fab. ${F.d(l.fecha)} · ${dv.lotes[l.id].piezas} quesos${sale.has(l.id) ? ' · le toca salir' : ''}${l.pesoReal ? '' : ' · sin pesar'}</option>`).join('') || '<option value="">No hay quesos de este producto</option>'}</select></div><div class="fld" id="ppFmt" hidden></div></div>
     <div id="ppList"></div>
     <div class="cols2"><div class="fld"><label for="ppP">Quesos de esta entrega</label><input id="ppP" type="number" inputmode="decimal" value="${completo && diaK == null ? '' : sig.q || ''}"></div><div class="fld"><label for="ppK">Kilos totales</label><input id="ppK" type="number" step="any" inputmode="decimal"></div></div>
     <p class="sub" id="ppMsg"></p>
     <div class="mfoot"><button class="btn" data-cancel>Cerrar</button>${ps.length > 1 ? '<button class="btn danger" data-ppanular="1">Anular la última entrega</button>' : ''}${ps.length ? `<button class="btn danger" data-ppanular="0">Anular ${ps.length > 1 ? 'todas' : 'la preparación'}</button>` : ''}<button class="btn primary" data-ppok>${ps.length ? 'Guardar otra entrega' : 'Guardar preparado'}</button></div>`, { wide: true });
   const inp = m.querySelector('#ppIn'), lst = m.querySelector('#ppList'), P = m.querySelector('#ppP'), K = m.querySelector('#ppK'), msg = m.querySelector('#ppMsg'), DIA = m.querySelector('#ppDia');
+  // si el lote tiene varios tamaños (normales, grandes, pequeños…) hay que decir cuál sale: cada uno lleva su artículo
+  const fmtsLote = () => { const l = D.lotes.get(m.querySelector('#ppLote').value); return l ? formatosReparto(l) : []; };
+  const pintaFmt = () => { const fs = fmtsLote(), b = m.querySelector('#ppFmt'), antes = b.querySelector('select')?.value; b.hidden = !fs.length; const el = fs.find(f => f.nombre === antes) || fs.find(f => f.nombre === 'Normal') || (fs.length === 1 ? fs[0] : null);
+    b.innerHTML = fs.length ? `<label for="ppF">¿Cuáles son?</label><select id="ppF"><option value="">— elegir —</option>${fs.map(f => `<option value="${esc(f.nombre)}" ${f === el ? 'selected' : ''}>${esc(fmtRotulo(f.nombre))}</option>`).join('')}</select>` : ''; };
+  pintaFmt(); m.querySelector('#ppLote').addEventListener('change', pintaFmt);
+  if (conFmt) { m.querySelectorAll('.lector, .cols2').forEach(z => { z.hidden = true; z.style.display = 'none'; }); m.querySelector('[data-ppok]').textContent = '📦 Otra entrega'; }
   DIA?.addEventListener('change', () => { P.value = siguienteEntrega(x, DIA.value).q || ''; });
   setTimeout(() => inp.focus(), 50);
   const pinta = () => {
@@ -3646,7 +3691,7 @@ ACT.prepararSemana = key => {
     lst.innerHTML = S2.escaneos.length ? `<table class="tbl"><tbody>${S2.escaneos.map((e, i) => `<tr><td class="sub">${esc(e.raw)}</td><td>${e.kg > 0 ? (e === tot ? '<b>TOTAL</b> ' : 'queso ') + F.kg(e.kg) + (e.piezas ? ` · ${e.piezas} uds` : '') : ''}${e.loteId ? ' · lote ' + esc(e.loteId) : e.loteTxt ? ` · <span class="bad">lote ${esc(e.loteTxt)} no está en la app</span>` : ''}${!(e.kg > 0) && !e.loteId && !e.loteTxt ? '<span class="bad">no se entiende</span>' : ''}</td><td><button type="button" class="btn sm ghost" data-ppdel="${i}">✕</button></td></tr>`).join('')}</tbody></table>` : '';
     msg.classList.remove('err'); msg.textContent = pes.length ? `${tot ? 'Etiqueta del total' : 'Suma de etiquetas'}: ${F.n(quesos)} quesos · ${F.kg(kg)}${quesos ? ' · ' + F.n(kg / quesos, 3) + ' kg/queso' : ''}` : '';
   };
-  const leer = code => { const e = pesoDeCodigo(code); if (e.loteId) { const sel = m.querySelector('#ppLote'); if ([...sel.options].some(o => o.value === e.loteId)) { S2.loteId = e.loteId; sel.value = e.loteId; } else toast(`El lote ${e.loteId} no tiene quesos de ${D.variedades.get(vid)?.nombre || 'este producto'} en stock`, 'err'); } S2.escaneos.push(e); pinta(); };
+  const leer = code => { const e = pesoDeCodigo(code); if (e.loteId) { const sel = m.querySelector('#ppLote'); if ([...sel.options].some(o => o.value === e.loteId)) { S2.loteId = e.loteId; sel.value = e.loteId; pintaFmt(); } else toast(`El lote ${e.loteId} no tiene quesos de ${D.variedades.get(vid)?.nombre || 'este producto'} en stock`, 'err'); } S2.escaneos.push(e); pinta(); };
   m.querySelector('form').addEventListener('submit', e => e.preventDefault());
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) leer(inp.value); inp.value = ''; } });
   m.addEventListener('click', async e => {
@@ -3655,11 +3700,14 @@ ACT.prepararSemana = key => {
     if (e.target.closest('[data-ppcam]')) { const c = await leerCodigo({ titulo: 'Escanear etiqueta' }); if (c) leer(c); return; }
     const an = e.target.closest('[data-ppanular]'); if (an) { const ult = an.dataset.ppanular === '1'; if (await confirmar(ult ? '¿Anular la última entrega? Esos quesos vuelven al stock del lote.' : '¿Anular la preparación? Los quesos vuelven al stock del lote.', 'Anular')) { await anularPrep(vid, sem, cid, ult); m.close(); render(); } return; }
     if (e.target.closest('[data-ppok]')) {
+      if (conFmt) { m.close(); return aRepartir(); }
       try {
         const loteId = m.querySelector('#ppLote').value; const p = Math.round(num(P.value)), kg = r3(num(String(K.value).replace(',', '.')));
         if (!loteId) throw new Error('Elige el lote'); if (p < 1) throw new Error('Pon cuántos quesos'); if (!(kg > 0)) throw new Error('Escanea la etiqueta del peso o escribe los kilos');
         const kp = kg / p; if (kp < 0.05 || kp > 30) throw new Error(`Salen ${F.n(kp, 3)} kg por queso: revisa los datos`);
-        const nx = await guardaEntrega({ vid, sem, cid, loteId, p, kg, dia: DIA ? +DIA.value : null, codigos: S2.escaneos.map(e => e.raw) });
+        const fs = fmtsLote(), fx = fs.find(f => f.nombre === m.querySelector('#ppF')?.value); if (fs.length && !fx) throw new Error('Elige cuáles son');
+        const rf = fx && repartoFormatos(D.lotes.get(loteId)), qf = rf && !rf.sinF && rf.fs.find(z => comNorm(z.nombre) === comNorm(fx.nombre)); if (qf && p / udsFormato(fx) > qf.queda) throw new Error(`Del lote ${loteId} solo quedan ${cantFmt(qf, qf.queda)}`);
+        const nx = await guardaEntrega({ vid, sem, cid, loteId, p, kg, dia: DIA ? +DIA.value : null, codigos: S2.escaneos.map(e => e.raw), formatos: fx ? [{ nombre: fx.nombre, cuenta: fx.cuenta || 'ud', porCaja: udsFormato(fx), cantidad: r2(p / udsFormato(fx)), uds: p, kg }] : null });
         toast(`${cli?.nombre}: ${p} quesos · ${F.kg(kg)} del lote ${loteId}${prepCompleto(nx) ? '' : ` · faltan ${num(nx.u) - nx.prep.piezas}`}`); m.close(); render();
       } catch (err) { msg.textContent = err.message || String(err); msg.classList.add('err'); }
     }
@@ -4251,7 +4299,7 @@ Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail 
 En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel):
 1. Elige la **cuba**, el **producto** y los **operarios** (desplegable).
 2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian.
-3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO: las cassoletas se cuentan por caja (18 por caja); servifres y barras por unidad.
+3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO sale una lista con **Cassoleta, Barra Villalón y Servifres**: elige y pon cuántos; con «Añadir otro» sale la siguiente. Todo va al mismo lote. Las cassoletas se cuentan por caja (18 por caja); barras y servifres por unidad.
 Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
 4. Guarda. Se abre la **etiqueta de fabricación** con el código de barras y el número de quesos: elige el tamaño (60×80, 80×60, 100×150…) y pulsa **🖨 Imprimir**. Sale directamente la ventana de la impresora, sin PDF. Si la etiqueta sale grande o partida, el tamaño de papel de la impresora no es el de la etiqueta: cámbialo en las preferencias de la impresora.
 **Número de lote**: lo pone la app sola (último dígito del año + día del año + nº de cuba). Si la misma cuba se usa otra vez el mismo día, el lote cambia solo: 01 pasa a 11, y la tercera vez a 21. No se puede repetir un lote.
@@ -4308,6 +4356,7 @@ La app no depende de un formato fijo: busca la tabla por sus columnas (Unidades,
   { id: 'pedidos', t: 'Pedidos de la semana (clientes)', p: ['pedido', 'cliente', 'semana', 'unidades', 'mandado', 'preparado', 'confirmado', 'nota'], x: `
 En **Pedidos de la semana → Pedidos por cliente** cada fila es un cliente y cada columna una semana. Salen **todos los clientes**: primero los que ya piden ese producto. Con **Buscar cliente** encuentras uno rápido. Elige el producto arriba.
 Pulsa la casilla para poner las unidades, el estado (mandado a preparar, modificado, preparado), si lo ha confirmado el cliente y una nota.
+**Si pide más productos**, en esa misma ventana, en **Otros productos que pide esta semana**, elige el producto y pon las unidades: sale otra línea sola para el siguiente. Todo se guarda junto, y debajo del nombre del cliente se ve lo demás que pide esta semana.
 Arriba ves lo que entra a la venta cada semana y el stock; abajo lo que queda después de los pedidos.
 **Clientes que vienen más de una vez por semana**: en la casilla, reparte los quesos por días (lunes a sábado). La semana es la suma.` },
   { id: 'preparar', t: 'Preparar un pedido: pesar con el lector', p: ['preparar', 'pesar', 'lector', 'báscula', 'etiqueta', 'entrega', 'faltan'], x: `
@@ -4322,7 +4371,9 @@ La etiqueta de la báscula lleva el peso y el lote (código GS1); el número de 
 Para cuando de una cuba salen, por ejemplo, 50 cubos y van a varios sitios. En el panel, **📦 Repartir a clientes** (o desde la ficha del lote):
 1. Elige el cliente, o escribe uno nuevo (p. ej. la tienda).
 2. Pasa el lector por la etiqueta de la báscula de cada caja o cubo. La app saca el producto, el lote y los kilos.
-3. Si el producto tiene formatos (cassoleta, barra, cubo…), la primera vez te pregunta cuál es; luego lo recuerda.
+3. Si el producto tiene formatos (cassoleta, barra, cubo…), la primera vez te pregunta cuál es; luego lo recuerda. En el fresco, cada formato sale con su código en FactuSol: cassoleta 005, barra Villalón 001 y servifres 004.
+
+En **4 PICOS** también: normales 040, pequeños 041 y grandes 042. Si el lote tiene varios tamaños, al pesar el pedido se elige cuáles son. Los códigos se cambian en Configuración → Productos.
 4. **Guardar y seguir**, y el siguiente cliente. Siempre ves lo que queda del lote.
 En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo que queda. Cada entrega sale también en los albaranes para FactuSol. Para deshacer una: Pedidos de la semana, en la casilla del cliente.` },
   { id: 'comercial', t: 'Hoja del comercial (furgoneta)', p: ['comercial', 'furgoneta', 'días', 'semanas', 'meses', 'excel'], x: `
@@ -5323,7 +5374,7 @@ ACT.licoPDF = () => {
    la app sabe de qué lote es cada una, descuenta del lote y lo apunta al cliente como una entrega de la semana (así llega a FactuSol y a la trazabilidad). */
 const gtinLimpio = g => String(g || '').replace(/^0+(?=\d{8,})/, '');
 /* Formatos entre los que elegir en un lote (cassoleta, barra, cubo…); vacío si el producto no los tiene */
-function formatosReparto(l) { const fs = formatosDe(l.variedadId).slice(); for (const f of l.formatos || []) if (!fs.some(x => sinAcET(x.nombre) === sinAcET(f.nombre))) fs.push({ nombre: f.nombre, cuenta: f.cuenta, porCaja: f.porCaja }); return fs.length > 1 || formatosDe(l.variedadId).length ? fs : []; }
+function formatosReparto(l) { if (picosTallas(l.variedadId)) return (l.formatos || []).map(f => fmtDe(l.variedadId, f.nombre) || { nombre: f.nombre, cuenta: f.cuenta, porCaja: f.porCaja }); const fs = formatosDe(l.variedadId).slice(); for (const f of l.formatos || []) if (!fs.some(x => sinAcET(x.nombre) === sinAcET(f.nombre))) fs.push({ nombre: f.nombre, cuenta: f.cuenta, porCaja: f.porCaja }); return fs.length > 1 || formatosDe(l.variedadId).length ? fs : []; }
 const entregasDeLote = id => { const out = []; for (const d of D.plansem.values()) for (const [cid, x] of Object.entries(d.c || {})) for (const q of partesPrep(x)) if (q.loteId === id) out.push({ ...q, cid, sem: d.semana }); return out; };
 /* De cada formato de un lote: hecho, repartido y lo que queda (en cajas o unidades). null si el lote no lleva formatos */
 function repartoFormatos(l) {
@@ -5355,11 +5406,11 @@ async function guardaEntrega({ vid, sem, cid, loteId, p, kg, dia = null, codigos
   if (mixto) { const fin = DV().lotes[loteId]; const kt = r2(fin?.vendidoKg); if (fin && fin.piezas <= 0 && kt > 0 && num(fin.vendidoP) >= num(l.piezas)) { const { kgEstimado: _e, sinPesar: _s, ...lr } = D.lotes.get(loteId); await put('lotes', loteId, { ...lr, kg: kt, pesoReal: { fecha: hoy(), piezas: num(l.piezas), kg: kt, kgPieza: r3(kt / num(l.piezas)), de: 'reparto completo' } }, 'peso real', `${F.n(kt, 2)} kg`); } }
   return nx;
 }
-ACT.repartir = arg => {
+ACT.repartir = (arg, cid0, sem0) => {
   const lote0 = arg && D.lotes.get(arg); let filas = []; let guardando = false; const cods = new Map();
   const cls = opts('clientes');
   const m = modal(`<h3>📦 Repartir${lote0 ? ' el lote ' + esc(lote0.id) : ''}</h3><p class="sub">Elige el cliente y pasa el lector por la etiqueta de la báscula de cada caja o cubo que se lleva. Al guardar, eliges el siguiente.</p>
-    <div class="cols2"><div class="fld"><label for="rpCli">¿Para quién?</label><select id="rpCli"><option value="">— elegir cliente —</option>${cls.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></div><div class="fld"><label for="rpNue">…o un cliente nuevo</label><input id="rpNue" autocomplete="off" placeholder="P. ej. Tienda de la cueva"></div></div>
+    <div class="cols2"><div class="fld"><label for="rpCli">¿Para quién?</label><select id="rpCli"><option value="">— elegir cliente —</option>${cls.map(([v, t]) => `<option value="${esc(v)}" ${v === cid0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fld"><label for="rpNue">…o un cliente nuevo</label><input id="rpNue" autocomplete="off" placeholder="P. ej. Tienda de la cueva"></div></div>
     <form class="lector" novalidate><label for="rpIn">Etiqueta de la báscula</label><div class="lrow"><input id="rpIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-rpcam aria-label="Leer con la cámara">${ICO_BAR}</button></div></form>
     <div id="rpList"></div>${lote0 ? '<p><button type="button" class="btn sm" data-rpmano>+ Añadir sin etiqueta</button></p>' : ''}<p class="sub" id="rpMsg" role="status"></p><div id="rpQueda"></div>
     <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-rpok>Guardar y seguir</button></div>`, { wide: true });
@@ -5374,7 +5425,7 @@ ACT.repartir = arg => {
     $m('#rpList').innerHTML = filas.length ? `<div class="tscroll"><table class="tbl"><thead><tr><th>Producto y lote</th><th class="num">Cuántos</th><th class="num">Kg</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
       const l = lt(f); if (!l) return `<tr><td colspan="3"><span class="bad">${f.loteTxt ? `El lote ${esc(f.loteTxt)} no está en la app: dalo de alta primero` : 'No entiendo esta etiqueta'}</span> <small>${esc(f.code)}</small></td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`;
       const fs = formatosReparto(l); const rep = f.code && filas.findIndex(z => z.code === f.code) < i;
-      return `<tr${f.total ? ' class="sub"' : ''}><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}${f.total ? ' <b>(etiqueta del total, no se cuenta)</b>' : rep ? '<br><small class="bad">Igual que otra: quítala si la has pasado dos veces</small>' : ''}<div class="sub">Lote ${esc(l.id)}</div>${fs.length ? `<select style="max-width:170px" data-rpf="${i}" aria-label="Formato"><option value="">¿Cuál?</option>${fs.map(z => `<option value="${esc(z.nombre)}" ${z.nombre === f.fmt ? 'selected' : ''}>${esc(z.nombre)}${z.cuenta === 'caja' ? ` (caja de ${F.n(udsFormato(z))})` : ''}</option>`).join('')}</select>` : ''}</td><td class="num"><input data-rpn="${i}" type="number" min="1" step="1" inputmode="numeric" value="${esc(f.cant)}" style="width:72px" aria-label="Cuántos"></td><td class="num">${f.code ? `<b>${F.n(f.kg, 3)}</b>` : `<input data-rpk="${i}" inputmode="decimal" value="${f.kg || ''}" style="width:84px" aria-label="Kilos">`}</td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '';
+      return `<tr${f.total ? ' class="sub"' : ''}><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}${f.total ? ' <b>(etiqueta del total, no se cuenta)</b>' : rep ? '<br><small class="bad">Igual que otra: quítala si la has pasado dos veces</small>' : ''}<div class="sub">Lote ${esc(l.id)}</div>${fs.length ? `<select style="max-width:170px" data-rpf="${i}" aria-label="Formato"><option value="">¿Cuál?</option>${fs.map(z => `<option value="${esc(z.nombre)}" ${z.nombre === f.fmt ? 'selected' : ''}>${esc(fmtRotulo(z.nombre))}${z.cuenta === 'caja' ? ` (caja de ${F.n(udsFormato(z))})` : ''}</option>`).join('')}</select>` : ''}</td><td class="num"><input data-rpn="${i}" type="number" min="1" step="1" inputmode="numeric" value="${esc(f.cant)}" style="width:72px" aria-label="Cuántos"></td><td class="num">${f.code ? `<b>${F.n(f.kg, 3)}</b>` : `<input data-rpk="${i}" inputmode="decimal" value="${f.kg || ''}" style="width:84px" aria-label="Kilos">`}</td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '';
     msg(buenas.length ? `${F.n(sum(buenas, f => num(f.cant)))} en la lista · ${F.kg(r3(sum(buenas, f => f.kg)))}` : '');
     const dv = DV(), t = totalesLote(); const ids = [...new Set([...(lote0 ? [lote0.id] : []), ...Object.keys(t)])];
     $m('#rpQueda').innerHTML = ids.map(id => { const l = D.lotes.get(id); const q = (dv.lotes[id]?.piezas || 0) - (t[id] || 0); const rf = repartoFormatos(l); const enL = z => sum(filas.filter(f => f.loteId === id && !f.total && sinAcET(f.fmt) === sinAcET(z.nombre)), f => num(f.cant));
@@ -5409,7 +5460,7 @@ ACT.repartir = arg => {
       for (const f of F1) { if (formatosReparto(lt(f)).length && !f.fmt) throw new Error('Elige el formato de cada línea (solo la primera vez)'); if (!(f.kg > 0)) throw new Error('Faltan los kilos en alguna línea'); }
       const dv = DV(); for (const [id, u] of Object.entries(totalesLote())) if (u > (dv.lotes[id]?.piezas || 0)) throw new Error(`Del lote ${id} solo quedan ${F.n(dv.lotes[id]?.piezas || 0)} ${D.lotes.get(id).formatos ? 'unidades' : 'quesos'} y has puesto ${F.n(u)}`);
       for (const id of new Set(F1.map(f => f.loteId))) { const rf = repartoFormatos(D.lotes.get(id)); if (!rf || rf.sinF) continue; for (const z of rf.fs) { const n = sum(F1.filter(f => f.loteId === id && sinAcET(f.fmt) === sinAcET(z.nombre)), f => num(f.cant)); if (n > z.queda) throw new Error(`Del lote ${id} solo quedan ${cantFmt(z, z.queda)} y has puesto ${F.n(n)}`); } }
-      const cid = await clienteDe({ clienteId: $m('#rpCli').value, clienteNuevo: $m('#rpNue').value }); const sem = lunesDe(hoy()); const wd = (diaSem(hoy()) + 6) % 7;
+      const cid = await clienteDe({ clienteId: $m('#rpCli').value, clienteNuevo: $m('#rpNue').value }); const sem = sem0 && cid === cid0 ? sem0 : lunesDe(hoy()); const wd = sem === lunesDe(hoy()) ? (diaSem(hoy()) + 6) % 7 : 6;
       const g = {}; for (const f of F1) (g[f.loteId] || (g[f.loteId] = [])).push(f);
       for (const [loteId, fs] of Object.entries(g)) {
         const l = D.lotes.get(loteId), vid = l.variedadId; const con = formatosReparto(l); const porF = {};
@@ -5418,8 +5469,8 @@ ACT.repartir = arg => {
         await guardaEntrega({ vid, sem, cid, loteId, p: sum(fs, udsDe), kg: r3(sum(fs, f => f.kg)), dia: x0.dias && wd < 6 ? wd : null, codigos: fs.map(f => f.code).filter(Boolean), formatos: Object.values(porF) });
         filas = filas.filter(f => f.loteId !== loteId);
         // aprende qué formato es cada código de la báscula
-        const v = D.variedades.get(vid); const nue = (v.formatos || []).map(z => { const f = fs.find(y => y.gtin && y.fmt === z.nombre); return f && !z.gtin ? { ...z, gtin: f.gtin } : z; });
-        if (nue.some((z, i) => z !== v.formatos[i])) try { const { id: _i, ...r } = v; await put('variedades', vid, { ...r, formatos: nue }, 'código de la báscula', v.nombre); } catch { }
+        const v = D.variedades.get(vid), tenia = formatosDe(vid); const nue = tenia.map(z => { const f = fs.find(y => y.gtin && y.fmt === z.nombre); return f && !z.gtin ? { ...z, gtin: f.gtin } : z; });
+        if (nue.some((z, i) => z !== tenia[i])) try { const { id: _i, ...r } = v; await put('variedades', vid, { ...r, formatos: nue }, 'código de la báscula', v.nombre); } catch { }
       }
       await sleep(40); const nom = D.clientes.get(cid)?.nombre || ''; const s = $m('#rpCli'); if (![...s.options].some(z => z.value === cid)) s.add(new Option(nom, cid)); s.value = ''; $m('#rpNue').value = ''; filas = []; pinta();
       toast(`${nom}: entregado y descontado del lote`); msg(`Guardado para ${nom}. Elige el siguiente cliente o cierra.`);
