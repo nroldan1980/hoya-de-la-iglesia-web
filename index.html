@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="023942d8a3"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="2146affa9e"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -144,6 +144,11 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:600px){header .brand{display:none}.homebtn span{display:none}header{gap:6px;padding:8px 8px}#gsearch{min-width:0;flex:1}}
 @media (max-width:900px){#menu{display:block}#side{position:fixed;left:-240px;top:50px;z-index:30;transition:left .2s;box-shadow:4px 0 20px #0003}#side.open{left:0}.cols2{grid-template-columns:1fr}main{padding:14px 10px 60px}#who{display:none}header .brand small{display:none}.vhead h1{font-size:22px}}
+.pcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;align-items:start}.pccard{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--ocre);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}.pccard.listo{border-top-color:var(--ok)}.pccard h2{font-size:20px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.pccard ul{list-style:none;margin:8px 0;padding:0}.pccard li{display:grid;grid-template-columns:minmax(0,1fr) 72px 112px 36px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.pccard li .btn{padding:8px 6px}.pccard li.ok b{color:var(--ok)}.pcn b{display:block;font-size:16px}.pcn small{display:block;color:var(--mute);font-size:12.5px}.pcn small.comnota{color:var(--ocre);max-width:none}.pccard .comin{width:100%;text-align:right;font:inherit;font-size:18px;font-weight:700;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.pcolv{background:color-mix(in srgb,var(--ocre) 12%,transparent);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}.pcolv .btn{white-space:normal;margin:4px 2px 0 0}
+@media (max-width:420px){.pccard{padding:12px}.pccard li{grid-template-columns:minmax(0,1fr) 62px 98px 30px;gap:6px}}
+.tdl li{grid-template-columns:54px minmax(0,1fr)!important}.tdn{font-size:22px;text-align:right;color:var(--ink)!important}.tdnota{background:color-mix(in srgb,var(--ocre) 14%,transparent);border-radius:8px;padding:6px 10px;margin:6px 0}
+.tdp{border:1px solid var(--line);border-left:5px solid var(--ocre);border-radius:12px;padding:10px 12px;margin-top:10px}.tdp.ok{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}.tdc{display:flex;gap:12px;align-items:center;font-size:19px;cursor:pointer;min-height:40px}.tdc input{width:26px;height:26px;flex:none;accent-color:var(--ok)}.tdq{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin-top:6px}.tdq label:first-child{grid-column:1/-1}.tdq label,.tdlo{font-size:13px;font-weight:600;color:var(--mute);min-width:0}.tdq input,.tdq select,.tdlo input{display:block;width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.porDias summary{cursor:pointer;font-weight:600;padding:8px 0}.diasprod{margin:4px 0 12px}.diasprod b{display:block;margin-bottom:4px}@media (max-width:600px){.diasprod .diasrep{grid-template-columns:repeat(3,1fr)}}
 .otrosp{display:block;white-space:normal;max-width:260px;font-size:12px;line-height:1.35;color:var(--mute)}
 </style>
 </head>
@@ -160,6 +165,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
    así el historial es la única fuente de verdad y no puede descuadrarse. */
 const EPS = 1e-6;
 const r2 = v => Math.round((+v || 0) * 100) / 100;
+const cuartos = v => Math.round((+String(v ?? '').replace(',', '.') || 0) * 4) / 4; // quesos en cuartos: 0,25 · 0,5 · 1…
 const r3 = v => Math.round((+v || 0) * 1000) / 1000;
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const dayDiff = (a, b) => Math.floor((new Date(String(b).slice(0, 10)) - new Date(String(a).slice(0, 10))) / 86400000);
@@ -205,7 +211,7 @@ function derive(D) {
     }
   }
   for (const id in leche) leche[id] = r2(leche[id]);
-  for (const id in lotes) { const l = lotes[id]; l.piezas = Math.round(l.piezas); l.kg = r3(l.kg); }
+  for (const id in lotes) { const l = lotes[id]; l.piezas = r2(l.piezas); l.kg = r3(l.kg); for (const u in l.ubic) l.ubic[u].piezas = r2(l.ubic[u].piezas); }
   return { leche, lotes, mats, matByMaterial, movsByLote, movsByRecep, movsByMatLote };
 }
 
@@ -327,6 +333,7 @@ function traceFwd(loteId, D, Dv) {
     for (const ln of a.lineas || []) if (ln.loteId === loteId) out.push({ albaran: a, cliente: D.clientes.get(a.clienteId), piezas: num(ln.piezas), kg: num(ln.kg), importe: num(ln.importe), tipo: a.tipo });
   }
   for (const d of (D.plansem ? D.plansem.values() : [])) for (const [cid, x] of Object.entries(d.c || {})) for (const q of (x?.prep ? (x.prep.partes || [x.prep]) : [])) if (q.loteId === loteId) out.push({ albaran: { id: 'Pedido semana ' + d.semana, fecha: q.fecha, pedidoSemana: true }, cliente: D.clientes.get(cid), piezas: num(q.piezas), kg: num(q.kg), importe: 0, tipo: 'venta' });
+  for (const t of (D.pedtienda ? D.pedtienda.values() : [])) if (t.estado === 'preparado') for (const l of t.lineas || []) for (const q of l.partes || []) if (q.loteId === loteId) out.push({ albaran: { id: (t.canal === 'online' ? 'Online' : 'Cuevas') + ' ' + (t.fecha || ''), fecha: t.preparado || t.fecha, pedidoSemana: true }, cliente: { id: '', nombre: t.nombre || (t.canal === 'online' ? 'Tienda online' : 'Cuevas') }, piezas: r2(num(q.n) * num(l.fr)), kg: num(q.kg), importe: 0, tipo: 'venta' });
   return out.sort((x, y) => (x.albaran.fecha || '').localeCompare(y.albaran.fecha || ''));
 }
 // Desde una entrada de leche: en qué lotes acabó y a qué clientes llegó
@@ -392,7 +399,7 @@ const hoy = () => localISO().slice(0, 10);
 const addDays = (iso, n) => { const d = new Date(iso.slice(0, 10) + 'T12:00'); d.setDate(d.getDate() + n); return localISO(d).slice(0, 10); };
 const nf = (d) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 const F = {
-  n: (v, d = 0) => nf(d).format(num(v)),
+  n: (v, d) => { const x = num(v); return nf(d ?? (!Number.isInteger(x) && Number.isInteger(x * 4) ? 2 : 0)).format(x); }, // los cuartos y medios quesos se ven con decimales
   kg: v => nf(2).format(num(v)) + ' kg',
   l: v => nf(0).format(num(v)) + ' l',
   eur: v => nf(2).format(num(v)) + ' €',
@@ -414,17 +421,17 @@ const ROLES = {
 };
 const MODULOS = [
   ['inicio', 'Panel', '◧'], ['leche', 'Recepción leche', '🥛'], ['fabricacion', 'Fabricación', '⚙'],
-  ['lotes', 'Lotes y trazabilidad', '⌖'], ['camaras', 'Cámaras', '❄'], ['afinados', 'Quesos afinados', '🧀'], ['plan', 'Pedidos de la semana', '📋'], ['stock', 'Stock', '▦'], ['ventas', 'Ventas', '€'],
+  ['lotes', 'Lotes y trazabilidad', '⌖'], ['camaras', 'Cámaras', '❄'], ['afinados', 'Quesos afinados', '🧀'], ['plan', 'Pedidos de la semana', '📋'], ['tienda', 'Cuevas y online', '🍷'], ['stock', 'Stock', '▦'], ['ventas', 'Ventas', '€'],
   ['expediciones', 'Expediciones', '🚚'], ['clientes', 'Clientes', '👥'], ['compras', 'Proveedores y lotes', '🛒'],
   ['calidad', 'Calidad y APPCC', '✓'], ['informes', 'Informes y costes', '📈'], ['historico', 'Histórico', '🗄'], ['ajustes', 'Configuración', '⚒'], ['ayuda', 'Ayuda y manual', '❓']
 ];
 const ACCESO = {
   admin: '*', gerente: '*',
-  produccion: ['inicio', 'leche', 'fabricacion', 'lotes', 'camaras', 'afinados', 'plan', 'stock', 'calidad', 'compras', 'historico'],
-  almacen: ['inicio', 'lotes', 'camaras', 'afinados', 'plan', 'stock', 'expediciones', 'compras'],
+  produccion: ['inicio', 'leche', 'fabricacion', 'lotes', 'camaras', 'afinados', 'plan', 'tienda', 'stock', 'calidad', 'compras', 'historico'],
+  almacen: ['inicio', 'lotes', 'camaras', 'afinados', 'plan', 'tienda', 'stock', 'expediciones', 'compras'],
   calidad: ['inicio', 'leche', 'fabricacion', 'lotes', 'camaras', 'afinados', 'stock', 'calidad', 'compras', 'historico'],
-  comercial: ['inicio', 'lotes', 'plan', 'stock', 'ventas', 'expediciones', 'clientes', 'historico'],
-  administracion: ['inicio', 'plan', 'ventas', 'clientes', 'compras', 'informes', 'lotes'],
+  comercial: ['inicio', 'lotes', 'plan', 'tienda', 'stock', 'ventas', 'expediciones', 'clientes', 'historico'],
+  administracion: ['inicio', 'plan', 'tienda', 'ventas', 'clientes', 'compras', 'informes', 'lotes'],
 };
 /* Ventas fuera de la app (se factura en Verifactu): el módulo queda apagado para todos */
 const MOD_OFF = new Set(['ventas', 'expediciones']);
@@ -432,7 +439,7 @@ const puede = mod => { if (MOD_OFF.has(mod)) return false; if (mod === 'ayuda') 
 
 /* ===================== ALMACÉN DE DATOS ===================== */
 const COLS = ['config', 'proveedores', 'clientes', 'variedades', 'cubas', 'ubicaciones', 'materiales', 'matlotes', 'recepciones', 'lotes',
-  'movs', 'camreg', 'limpiezas', 'pedidos', 'albaranes', 'compras', 'calidad', 'liquidaciones', 'suero', 'checklists', 'historico', 'precios', 'plansem', 'inventarios', 'salmueras', 'correo'];
+  'movs', 'camreg', 'limpiezas', 'pedidos', 'albaranes', 'compras', 'calidad', 'liquidaciones', 'suero', 'checklists', 'historico', 'precios', 'plansem', 'inventarios', 'salmueras', 'correo', 'pedtienda'];
 const S = { db: null, user: null, dl: null, uid: null, rol: null, me: null, data: {}, loaded: new Set(), ver: 0, dv: null, dvVer: -1, holder: 'h' + rid(), err: null, profiles: {} };
 COLS.forEach(c => S.data[c] = new Map());
 const D = new Proxy({}, { get: (_, k) => S.data[k] || new Map() });
@@ -1428,10 +1435,10 @@ ACT.pasarCamara = desde => {
       const L = (v.lineas || []).filter(l => l.loteId); if (!L.length) throw new Error('Añade al menos un lote');
       if (new Set(L.map(l => l.loteId)).size !== L.length) throw new Error('Hay un lote repetido');
       const dvn = DV(); let tot = 0;
-      for (const l of L) { const x = dvn.lotes[l.loteId]?.ubic?.[desde]; const p = Math.round(num(l.piezas)); if (!x || p < 1 || p > x.piezas) throw new Error(`Lote ${l.loteId}: hay ${x?.piezas || 0} quesos en esta cámara`); tot += p; }
+      for (const l of L) { const x = dvn.lotes[l.loteId]?.ubic?.[desde]; const p = cuartos(l.piezas); if (!x || p <= 0 || p > x.piezas) throw new Error(`Lote ${l.loteId}: hay ${x?.piezas || 0} quesos en esta cámara`); tot += p; }
       const dest = D.ubicaciones.get(v.hasta); if (num(dest.capacidad)) { const occ = ocupacion(v.hasta); if (occ + tot > num(dest.capacidad) && !(await confirmar(`${esc(dest.nombre)} superará su capacidad (${occ + tot}/${dest.capacidad} quesos). ¿Seguir?`))) throw new Error('Cancelado'); }
       for (const l of L) {
-        const x = dvn.lotes[l.loteId].ubic[desde]; const p = Math.round(num(l.piezas)); const kg = p === x.piezas ? x.kg : r3(x.kg * p / x.piezas); const g = newId('G');
+        const x = dvn.lotes[l.loteId].ubic[desde]; const p = cuartos(l.piezas); const kg = p === x.piezas ? x.kg : r3(x.kg * p / x.piezas); const g = newId('G');
         await addMov({ ambito: 'queso', tipo: 'traslado_out', loteId: l.loteId, ubicId: desde, piezas: -p, kg: -kg, grupo: g, nota: v.nota });
         await addMov({ ambito: 'queso', tipo: 'traslado_in', loteId: l.loteId, ubicId: v.hasta, piezas: p, kg, grupo: g, nota: v.nota });
       }
@@ -1446,7 +1453,7 @@ ACT.trasladoLote = id => {
     fields: [{ k: 'desde', l: 'Desde', t: 'select', opts: uo, req: 1 }, { k: 'hasta', l: 'Hasta', t: 'select', opts: () => ubicOpts(), req: 1 }, { k: 'piezas', l: 'Piezas', t: 'number', req: 1, min: 1, step: 1 }, { k: 'kg', l: 'Kg (vacío = proporcional)', t: 'number' }, { k: 'nota', l: 'Observaciones' }],
     async onSubmit(v) {
       if (v.desde === v.hasta) throw new Error('Origen y destino iguales');
-      const x = DV().lotes[id].ubic[v.desde]; const p = Math.round(num(v.piezas));
+      const x = DV().lotes[id].ubic[v.desde]; const p = cuartos(v.piezas);
       if (p > x.piezas) throw new Error(`Solo hay ${x.piezas} piezas en esa ubicación`);
       const dest = D.ubicaciones.get(v.hasta); if (num(dest.capacidad)) { const occ = ocupacion(v.hasta); if (occ + p > num(dest.capacidad) && !(await confirmar(`${esc(dest.nombre)} superará su capacidad (${occ + p}/${dest.capacidad} piezas). ¿Continuar?`))) throw new Error('Cancelado'); }
       const kg = v.kg !== '' ? num(v.kg) : (p === x.piezas ? x.kg : r3(x.kg * p / x.piezas));
@@ -1479,7 +1486,7 @@ ACT.mermaLote = id => {
     title: 'Registrar merma / destrucción', values: { ubicId: uo[0]?.[0] || '' },
     fields: [{ k: 'ubicId', l: 'Ubicación', t: 'select', opts: uo, req: 1 }, { k: 'piezas', l: 'Piezas', t: 'number', req: 1, min: 0, step: 1 }, { k: 'kg', l: 'Kg', t: 'number', req: 1, min: 0 }, { k: 'motivo', l: 'Motivo', t: 'select', opts: [['rotura', 'Rotura'], ['defecto', 'Defecto de maduración / mohos'], ['calidad', 'No conforme (calidad)'], ['muestra', 'Muestra / degustación'], ['caducado', 'Caducado'], ['otro', 'Otro']], req: 1 }, { k: 'nota', l: 'Detalle', t: 'textarea' }],
     async onSubmit(v) {
-      const x = DV().lotes[id].ubic[v.ubicId]; const p = Math.round(num(v.piezas)); const kg = num(v.kg);
+      const x = DV().lotes[id].ubic[v.ubicId]; const p = cuartos(v.piezas); const kg = num(v.kg);
       if (p > x.piezas || kg > x.kg + 0.001) throw new Error(`Hay ${x.piezas} pz / ${F.kg(x.kg)} en esa ubicación`);
       await addMov({ ambito: 'queso', tipo: 'merma', loteId: id, ubicId: v.ubicId, piezas: -p, kg: -kg, motivo: v.motivo, nota: v.nota });
       if (p === x.piezas && x.kg - kg > 0.0005) await addMov({ ambito: 'queso', tipo: 'perdida_peso', loteId: id, ubicId: v.ubicId, piezas: 0, kg: -(x.kg - kg), nota: 'Resto de peso al vaciar ubicación' });
@@ -3151,7 +3158,7 @@ function planClientes(vid, semanas) {
 /* En la pantalla se ven todos los clientes: primero los que piden este producto y después el resto, por nombre */
 function planTodos(vid, semanas) {
   const suyos = planClientes(vid, semanas);
-  return [...suyos, ...[...D.clientes.values()].filter(c => !c.inactivo && !suyos.includes(c.id)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(c => c.id)];
+  return [...suyos, ...[...D.clientes.values()].filter(c => !c.inactivo && !c.online && !suyos.includes(c.id)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(c => c.id)];
 }
 document.addEventListener('input', e => { const b = e.target.closest?.('[data-plancli]'); if (!b) return; TAB.planCli = b.value; planFiltra(); });
 function planFiltra() { const q = comNorm(TAB.planCli); document.querySelectorAll('tr[data-clinom]').forEach(tr => { tr.hidden = !!q && !tr.dataset.clinom.includes(q); }); }
@@ -3175,9 +3182,10 @@ const pedidoSemana = (vid, sem) => sum(Object.values(D.plansem.get(planId(vid, s
    y lo que se vende cada semana se saca primero de los lotes más antiguos (FIFO). */
 const semVenta = vid => { const n = D.variedades.get(vid)?.semanasVenta; return n === '' || n == null ? 3 : num(n); };
 function simPlan(vid, hasta) {
+  const tienda = {}; for (const t of D.pedtienda.values()) if (t.estado === 'preparado') for (const l of t.lineas || []) if (l.vid === vid) for (const q of l.partes || []) tienda[q.loteId] = (tienda[q.loteId] || 0) + num(q.n) * num(l.fr);
   const N = semVenta(vid);
   const lotes = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado && num(l.piezas) > 0).sort(by(l => l.fecha + l.id))
-    .map(l => ({ id: l.id, fecha: l.fecha, fab: lunesDe(l.fecha), desde: addDays(lunesDe(l.fecha), 7 * N), pz: num(l.piezas), resto: num(l.piezas), venta: {} }));
+    .map(l => ({ id: l.id, fecha: l.fecha, fab: lunesDe(l.fecha), desde: addDays(lunesDe(l.fecha), 7 * N), pz: num(l.piezas), resto: Math.max(0, Math.floor(num(l.piezas) - (tienda[l.id] || 0))), venta: {} }));
   if (/4\s*PICOS/i.test(D.variedades.get(vid)?.nombre || '') && !/NEVADO|VACA|GIGANTE/i.test(D.variedades.get(vid)?.nombre || '') && typeof xlRows === 'function') {
     const ya = new Set(lotes.map(x => x.id)); const xt = [...xlRows('tiernos').map(r => ({ id: r.lote, fecha: r.f, pz: num(r.u) })), ...xlRows('queso').filter(q => q.pr === 'TIERNO').map(q => ({ id: q.lote, fecha: q.f, pz: num(q.pz) }))];
     for (const x of xt) { if (!x.id || ya.has(x.id) || !(x.pz > 0)) continue; ya.add(x.id); lotes.push({ id: x.id, fecha: x.fecha, fab: lunesDe(x.fecha), desde: addDays(lunesDe(x.fecha), 7 * N), pz: x.pz, resto: x.pz, venta: {}, xl: true }); }
@@ -3448,37 +3456,48 @@ function planLotesHtml(vid, base, cur) {
 }
 /* Lo demás que pide un cliente esa semana (todos los productos menos «vid») */
 const otrosCliente = (vid, sem, cid) => [...D.plansem.values()].filter(d => d.semana === sem && d.variedadId && d.variedadId !== vid && (num(d.c?.[cid]?.u) > 0 || d.c?.[cid]?.prep)).map(d => ({ vid: d.variedadId, x: d.c[cid] })).sort(by(o => comNom(o.vid)));
+/* Pedido de un cliente en una semana: todos sus productos en la misma lista, sin que mande ninguno (el tocado sale el primero, ya puesto) */
 ACT.celdaPlan = key => {
-  const [vid, sem, cid] = key.split('|'); const x = celda(vid, sem, cid); const ps = partesPrep(x);
-  // los otros productos se escriben aquí mismo; los ya pesados o repartidos por días solo se enseñan (se cambian en su propia casilla)
-  const otros = otrosCliente(vid, sem, cid), fijo = o => o.x.prep || o.x.dias || !D.variedades.get(o.vid) || D.variedades.get(o.vid).inactivo;
-  const fijos = otros.filter(fijo), antes = otros.filter(o => !fijo(o)).map(o => ({ vid: o.vid, u: num(o.x.u) }));
-  const opOtros = opts('variedades', v => v.id !== vid && !fijos.some(o => o.vid === v.id));
-  const diasH = () => `<div class="fld full"><label>¿Viene más de una vez esta semana? Reparte los de ${esc(comNom(vid))} por días (si lo dejas vacío, cuenta el total de arriba)</label><div class="diasrep">${DIAS6.map((d, i) => `<label><span>${d.slice(0, 3)} ${F.d(addDays(sem, i)).slice(0, 5)}</span><input type="number" min="0" step="1" inputmode="numeric" data-cpdia="${i}" value="${num((x.dias || [])[i]) || ''}"></label>`).join('')}</div></div>`;
-  formModal({ title: `${D.clientes.get(cid)?.nombre || ''} · semana ${semTxt(sem)}`, values: { otros: [...antes.map(o => ({ ...o })), {}], u: x.u ?? '', est: x.est || '', conf: !!x.conf, nota: x.nota || '' },
-    fields: [{ k: 's1', l: comNom(vid), t: 'section' }, { k: 'prep', t: 'html', html: () => `<div class="calcbox">${ps.map((q, i) => `✅ ${ps.length > 1 || !prepCompleto(x) ? (i + 1) + 'ª entrega' : 'Preparado'}${q.dia != null ? ' (' + DIAS6[q.dia] + ')' : ''} el ${F.d(q.fecha)}: <b>${F.n(q.piezas)} quesos · ${F.kg(q.kg)}</b> del lote ${link('lote-' + q.loteId, q.loteId)}<br>`).join('')}<button type="button" class="btn ${prepCompleto(x) ? '' : 'primary'}" data-act="prepararSemana" data-id="${esc(key)}">⚖ ${!x.prep ? 'Preparar con el lector (pesar)' : prepCompleto(x) ? 'Ver / anular la preparación' : 'Pesar la siguiente entrega'}</button></div>` },
-      { k: 'u', l: 'Unidades de la semana', t: 'number', min: 0 }, { k: 'dias', t: 'html', html: diasH },
-      { k: 's2', l: 'Otros productos que pide esta semana', t: 'section' },
-      ...(fijos.length ? [{ k: 'fijos', t: 'html', html: `<div class="calcbox">${fijos.map(o => `<b>${esc(comNom(o.vid))}</b>: ${F.n(num(o.x.u))}${o.x.prep ? ` · pesados ${F.n(o.x.prep.piezas)}` : ''}${o.x.dias ? ' · ' + esc(diasTxt(o.x)) : ''}`).join('<br>')}<br><span class="sub">Para cambiarlos, elige ese producto arriba y toca su casilla.</span></div>` }] : []),
-      { k: 'otros', l: 'Elige el producto y pon cuántos: sale otra línea sola', t: 'lines', add: 'Añadir otro producto', cols: [{ k: 'vid', l: 'Producto', t: 'select', opts: opOtros }, { k: 'u', l: 'Unidades', t: 'number', w: '130px' }] },
-      { k: 's3', l: 'Estado de ' + comNom(vid), t: 'section' }, { k: 'est', l: 'Estado del pedido', t: 'select', opts: EST_PLAN.slice(1), ph: 'Pendiente' }, { k: 'conf', l: 'Confirmado por el cliente', t: 'check' }, { k: 'nota', l: 'Nota (p. ej. «hacer abono»)', full: 1 }],
+  const [vid, sem, cid] = key.split('|'); const cel = k => celda(k, sem, cid); const x = cel(vid);
+  const antes = [...(D.plansem.get(planId(vid, sem))?.c?.[cid] ? [vid] : []), ...otrosCliente(vid, sem, cid).map(o => o.vid)];
+  const op = opts('variedades'); for (const k of [vid, ...antes]) if (!op.some(o => o[0] === k)) op.push([k, comNom(k)]);
+  const ref = antes.includes(vid) ? x : antes.length ? cel(antes[0]) : {}; const est0 = ref.est || '', conf0 = !!ref.conf, nota0 = ref.nota || '';
+  const reparto = {}; for (const k of [vid, ...antes]) reparto[k] = DIAS6.map((_, n) => num((cel(k).dias || [])[n])); // quesos de cada día por producto
+  let abierto = antes.some(k => cel(k).dias), hechoDe = '', hecho = '';
+  const pesarH = () => { const ks = antes.filter(k => num(cel(k).u) || cel(k).prep); return ks.length ? `<div class="calcbox"><b>Pesar y preparar</b><div class="depacts">${ks.map(k => { const z = cel(k), ok = prepCompleto(z); return `<button type="button" class="btn sm ${ok ? '' : 'primary'}" data-act="prepararSemana" data-id="${esc(`${k}|${sem}|${cid}`)}">${ok ? '✓' : '⚖'} ${esc(comNom(k))}${z.prep ? (ok ? ` · ${F.kg(z.prep.kg)}` : ` · faltan ${F.n(num(z.u) - num(z.prep.piezas))}`) : ''}</button>`; }).join('')}</div></div>` : ''; };
+  // solo se rehace al cambiar la lista de productos, para no perder el cursor al escribir
+  const diasH = v => { const ks = [...new Set((v.prods || []).map(p => p.vid).filter(Boolean))]; if (hechoDe === ks.join('|') && hecho) return hecho; hechoDe = ks.join('|');
+    return (hecho = !ks.length ? '<span></span>' : `<details class="porDias" ${abierto ? 'open' : ''}><summary>¿Viene más de una vez esta semana? Repartir por días</summary>${ks.map(k => `<div class="diasprod"><b>${esc(comNom(k))}</b><div class="diasrep">${DIAS6.map((d, n) => `<label><span>${d.slice(0, 3)} ${F.d(addDays(sem, n)).slice(0, 5)}</span><input type="number" min="0" step="1" inputmode="numeric" data-cpdia="${esc(k)}|${n}" value="${(reparto[k] || [])[n] || ''}" aria-label="${esc(comNom(k))} ${d}"></label>`).join('')}</div></div>`).join('')}</details>`); };
+  const m = formModal({ title: `${D.clientes.get(cid)?.nombre || ''} · semana ${semTxt(sem)}`, wide: true,
+    values: { prods: [vid, ...antes.filter(k => k !== vid)].map(k => ({ vid: k, u: num(cel(k).u) || '' })), est: est0, conf: conf0, nota: nota0 },
+    fields: [{ k: 'prods', l: 'Productos que pide esta semana', t: 'lines', add: 'Añadir otro producto', help: 'Elige el producto y pon cuántos: sale otra línea sola.', cols: [{ k: 'vid', l: 'Producto', t: 'select', opts: op }, { k: 'u', l: 'Unidades', t: 'number', w: '130px' }] },
+      { k: 'dias', t: 'html', html: diasH }, { k: 'pesar', t: 'html', html: pesarH() || '<span></span>' },
+      { k: 'est', l: 'Estado del pedido', t: 'select', opts: EST_PLAN.slice(1), ph: 'Pendiente' }, { k: 'conf', l: 'Confirmado por el cliente', t: 'check' }, { k: 'nota', l: 'Nota (p. ej. «hacer abono»)', full: 1 }],
     submit: 'Guardar', onInput(v, form) {
-      if (v.otros.length && !v.otros[v.otros.length - 1].vid) return;
-      const n = v.otros.push({}) - 2; form.dispatchEvent(new CustomEvent('redraw', { detail: 'otros' })); // línea nueva sola; el cursor pasa a las unidades del que se acaba de elegir
-      if (n >= 0) setTimeout(() => form.querySelector(`[data-k="otros"] tr[data-i="${n}"] [data-c="u"]`)?.focus(), 0);
+      if (v.prods.length && !v.prods[v.prods.length - 1].vid) return;
+      const n = v.prods.push({}) - 2; form.dispatchEvent(new CustomEvent('redraw', { detail: 'prods' })); // línea nueva sola; el cursor pasa a las unidades del que se acaba de elegir
+      if (n >= 0) setTimeout(() => form.querySelector(`[data-k="prods"] tr[data-i="${n}"] [data-c="u"]`)?.focus(), 0);
     }, async onSubmit(v) {
-      const pon = {}; for (const o of v.otros) { if (!o.vid && !num(o.u)) continue; if (!o.vid) throw new Error('Falta elegir un producto'); if (o.vid in pon) throw new Error(`${comNom(o.vid)} está repetido`); pon[o.vid] = Math.round(num(o.u)); if (!(pon[o.vid] > 0)) throw new Error(`Pon cuántas unidades de ${comNom(o.vid)}, o quita esa línea`); }
-      const cambia = [...Object.entries(pon).filter(([k, n]) => antes.find(o => o.vid === k)?.u !== n), ...antes.filter(o => !(o.vid in pon)).map(o => [o.vid, 0])];
-      const dias = DIAS6.map((_, i) => Math.max(0, Math.round(num(document.querySelector(`[data-cpdia="${i}"]`)?.value))));
-      const porDias = dias.some(n => n > 0); const u = porDias ? sum(dias, n => n) : num(v.u);
-      if (x.prep && u < num(x.prep.piezas)) throw new Error(`Ya hay ${x.prep.piezas} quesos pesados: el pedido no puede ser menor`);
-      const id = planId(vid, sem); const doc = D.plansem.get(id) || { variedadId: vid, semana: sem, c: {} }; const c = { ...(doc.c || {}) };
-      const { dias: _d, sinDia: _s, ...prev } = c[cid] || {};
-      if (!u && !v.est && !v.conf && !v.nota && !x.prep) delete c[cid]; else c[cid] = { ...prev, u, est: v.est || '', conf: !!v.conf, nota: v.nota || '', ...(porDias ? { dias, sinDia: 0 } : {}) };
-      await put('plansem', id, { variedadId: vid, semana: sem, c }, 'pedido semanal', `${D.clientes.get(cid)?.nombre}: ${u} uds${porDias ? ' (' + diasTxt({ dias }) + ')' : ''}`);
-      for (const [k, n] of cambia) await comEnCola(() => guardarCom(`${k}|${sem}|${cid}`, n));
+      const pon = {}; for (const p of v.prods) { if (!p.vid && !num(p.u)) continue; if (!p.vid) throw new Error('Falta elegir un producto'); if (p.vid in pon) throw new Error(`${comNom(p.vid)} está repetido`); pon[p.vid] = Math.max(0, Math.round(num(p.u))); }
+      const cambioEst = v.est !== est0, cambioConf = !!v.conf !== conf0, cambioNota = (v.nota || '').trim() !== nota0; const sale = [];
+      for (const k of Object.keys(pon)) { const z = cel(k), dias = reparto[k] || [], sd = sum(dias, n => n), u = Math.max(pon[k], pon[k] ? 0 : sd), ya = antes.includes(k); let est = cambioEst || !ya ? v.est || '' : z.est || '';
+        const conf = cambioConf || !ya ? !!v.conf : !!z.conf, nota = !ya || (cambioNota && (z.nota || '') === nota0) || (cambioNota && !z.nota) ? (v.nota || '').trim() : z.nota || '';
+        if (sd > u) throw new Error(`${comNom(k)}: por días suman ${sd} y has puesto ${u}`);
+        if (z.prep && u < num(z.prep.piezas)) throw new Error(`${comNom(k)}: ya hay ${z.prep.piezas} pesados, no puede quedar en menos`);
+        if (!u && !ya) { if (k === vid && !(Object.keys(pon).length === 1 && (est || conf || nota))) continue; if (k !== vid) throw new Error(`Pon cuántas unidades de ${comNom(k)}, o quita esa línea`); }
+        if (!cambioEst && ya && u !== num(z.u) && est === 'mandado') est = 'modificado';
+        if (z.prep && !cambioEst && est === 'preparado' && u > num(z.prep.piezas)) est = 'mandado';
+        const { dias: _d, sinDia: _s, ...resto } = z; const nx = { ...resto, u, est, conf, nota, ...(sd ? { dias, sinDia: u - sd } : {}) };
+        if (!u && !est && !conf && !nota && !z.prep) { if (ya) sale.push([k, null]); } else if (JSON.stringify([num(z.u), z.est || '', !!z.conf, z.nota || '', z.dias || null, num(z.sinDia)]) !== JSON.stringify([u, est, conf, nota, nx.dias || null, num(nx.sinDia)])) sale.push([k, nx]); }
+      for (const k of antes) if (!(k in pon)) { if (cel(k).prep) throw new Error(`${comNom(k)} ya está pesado: anula antes la preparación`); sale.push([k, null]); }
+      for (const [k, nx] of sale) await comEnCola(async () => { await comAsegura(k); const id = planId(k, sem), doc = D.plansem.get(id) || { variedadId: k, semana: sem, c: {} }, c = { ...(doc.c || {}) }; if (nx) c[cid] = nx; else delete c[cid];
+        await put('plansem', id, { ...doc, variedadId: k, semana: sem, c }, 'pedido semanal', `${D.clientes.get(cid)?.nombre}: ${nx ? nx.u : 0} ${comNom(k)}${nx?.dias ? ' (' + diasTxt(nx) + ')' : ''}`); });
       render(); toast('Guardado');
     } });
+  // al escribir los días, las unidades de ese producto se ponen solas con la suma
+  m.addEventListener('input', e => { const d = e.target.dataset?.cpdia; if (!d) return; const n = d.lastIndexOf('|'), k = d.slice(0, n); (reparto[k] || (reparto[k] = Array(6).fill(0)))[+d.slice(n + 1)] = Math.max(0, Math.round(num(e.target.value)));
+    const tr = $$('[data-k="prods"] tr[data-i]', m).find(t => t.querySelector('[data-c="vid"]').value === k), s = sum(reparto[k], z => z); if (tr) tr.querySelector('[data-c="u"]').value = s || ''; }, true);
+  m.addEventListener('toggle', e => { if (e.target.classList?.contains('porDias')) abierto = e.target.open; }, true);
 };
 /* ---------- Totales y cuadre: lo pesado (entregado) por día / semana / mes, por cliente y por lote ---------- */
 function entregasPesadas(vidF) {
@@ -3555,7 +3574,7 @@ ACT.resumenExcel = () => {
 const IVA_FS = iva => { const n = num(iva); return n >= 21 ? 0 : n >= 10 ? 1 : n > 0 ? 2 : 3; };
 ACT.albaranesFactusol = pre => {
   const cur = lunesDe(hoy()); const R0 = pre && pre.desde ? pre : resumenDatos(cur); const fs = S.data.config.get('factusol') || {};
-  formModal({ title: '📄 Albaranes para FactuSol', intro: `<p class="sub">Un albarán por cliente y día de entrega con lo que ya está <b>pesado</b> (producto, lote, quesos y kilos). Descarga los ficheros <b>ALB</b>, <b>LAL</b> y <b>SAL</b> para importarlos en FactuSol.</p>`,
+  formModal({ title: '📄 Albaranes para FactuSol', intro: `<p class="sub">Un albarán por cliente y día de entrega con lo que ya está <b>pesado</b> (producto, lote, quesos y kilos), también lo preparado para cuevas y online. Descarga los ficheros <b>ALB</b>, <b>LAL</b> y <b>SAL</b> para importarlos en FactuSol.</p>`,
     values: { desde: R0.desde, hasta: R0.hasta, solo: true, marcar: true, serie: fs.serie || '1', numero: fs.siguiente || '', titulos: !!fs.titulos, resumen: false },
     fields: [{ k: 'desde', l: 'Desde', t: 'date', req: 1 }, { k: 'hasta', l: 'Hasta', t: 'date', req: 1 },
       { k: 'serie', l: 'Serie de albaranes en FactuSol', req: 1, help: 'Normalmente 1.' }, { k: 'numero', l: 'Primer número de albarán libre en FactuSol', t: 'number', min: 1, req: 1, help: 'Mira en FactuSol el último albarán y pon el siguiente. La próxima vez la app sigue la numeración sola.' },
@@ -3566,18 +3585,19 @@ ACT.albaranesFactusol = pre => {
       const serie = String(v.serie || '1').trim().slice(0, 1); let n = Math.round(num(v.numero)); if (n < 1) throw new Error('Pon el primer número de albarán libre en FactuSol');
       const fmt = f => f ? f.split('-').reverse().join('/') : '';
       for (const a of r.alb) { a.num = n++; }
-      const alb = r.alb.map(a => { const fila = Array(66).fill(''); const ls = r.lin.filter(l => l.ref === a.ref); const base = r2(sum(ls, l => num(l.importe))); const ivaP = ls.find(l => l.iva != null)?.iva ?? ''; const cuota = ivaP !== '' ? r2(base * num(ivaP) / 100) : 0;
-        Object.assign(fila, { 0: serie, 1: a.num, 2: a.ref, 3: fmt(a.fecha), 4: 0, 8: num(a.codCli) || '', 9: a.cliente.slice(0, 50), 14: (a.nif || '').slice(0, 18), 15: 0, 16: 0, 18: base, 45: base, 48: ivaP === '' ? '' : num(ivaP), 51: cuota, 62: r2(base + cuota), 66: `Pesado en la quesería · ${a.quesosTxt}`.slice(0, 100) }); return fila.slice(0, 67); });
+      const alb = r.alb.map(a => { const fila = Array(66).fill(''); const ls = r.lin.filter(l => l.ref === a.ref); const base = r2(sum(ls, l => num(l.importe))); let cuota = 0; // hasta 3 tipos de IVA (queso 4 %, vino 21 %)
+        const ivas = [...new Set(ls.filter(l => l.iva != null && l.iva !== '').map(l => num(l.iva)))].sort((x, y) => x - y).slice(0, 3);
+        Object.assign(fila, { 0: serie, 1: a.num, 2: a.ref, 3: fmt(a.fecha), 4: 0, 8: num(a.codCli) || '', 9: a.cliente.slice(0, 50), 14: (a.nif || '').slice(0, 18), 15: 0, 16: 0, 18: base, 45: base, 48: '', 51: 0, 66: `Pesado en la quesería · ${a.quesosTxt}`.slice(0, 100) }); ivas.forEach((iv, k) => { const b = r2(sum(ls.filter(l => (l.iva == null || l.iva === '' ? ivas[0] : num(l.iva)) === iv), l => num(l.importe))), q = r2(b * iv / 100); cuota = r2(cuota + q); fila[18 + k] = b; fila[45 + k] = b; fila[48 + k] = iv; fila[51 + k] = q; }); fila[62] = r2(base + cuota); return fila.slice(0, 67); });
       const lal = [], sal = []; for (const a of r.alb) r.lin.filter(l => l.ref === a.ref).forEach((l, i) => { const l2 = D.lotes.get(l.lote); const vi = D.variedades.get(l.vid);
-        lal.push([serie, a.num, i + 1, l.codArt, `${l.desc} · ${l.quesos} quesos · ${F.n(l.kg, 3)} kg`, l.cantidad, 0, 0, 0, l.precio ?? 0, l.importe ?? 0, IVA_FS(l.iva)]);
-        sal.push([serie, a.num, i + 1, l.lote, l.cantidad, fmt(l2?.fecha?.slice(0, 10)), l2 && num(vi?.vidaUtil) ? fmt(addDays(l2.fecha.slice(0, 10), num(vi.vidaUtil))) : '']); });
+        lal.push([serie, a.num, i + 1, l.codArt, l.descFs || `${l.desc} · ${l.quesos} quesos · ${F.n(l.kg, 3)} kg`, l.cantidad, 0, 0, 0, l.precio ?? 0, l.importe ?? 0, IVA_FS(l.iva)]);
+        if (l.lote) sal.push([serie, a.num, i + 1, l.lote, l.cantidad, fmt(l2?.fecha?.slice(0, 10)), l2 && num(vi?.vidaUtil) ? fmt(addDays(l2.fecha.slice(0, 10), num(vi.vidaUtil))) : '']); });
       const H = { ALB: ['Tipo doc.', 'Número', 'Referencia', 'Fecha', 'Estado', 'Almacén', 'Agente', 'Cód. proveedor', 'Cód. cliente', 'Cliente', 'Domicilio', 'Población', 'C.P.', 'Provincia', 'NIF', 'Tipo IVA', 'Recargo', 'Teléfono', 'Neto 1'], LAL: ['Tipo doc.', 'Número', 'Posición', 'Artículo', 'Descripción', 'Cantidad', 'Dto 1', 'Dto 2', 'Dto 3', 'Precio', 'Total', 'Tipo IVA'], SAL: ['Tipo doc.', 'Número', 'Posición', 'Lote', 'Cantidad', 'Fecha fabricación', 'Fecha consumo'] };
       const xls = (nom, body) => { if (!window.XLSX) throw new Error('No se ha cargado el generador de Excel'); const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(v.titulos ? [H[nom], ...body] : body); XLSX.utils.book_append_sheet(wb, ws, nom); return new Blob([XLSX.write(wb, { type: 'array', bookType: 'biff8' })], { type: 'application/vnd.ms-excel' }); };
       await guardarArchivo('ALB.xls', xls('ALB', alb)); await guardarArchivo('LAL.xls', xls('LAL', lal)); await guardarArchivo('SAL.xls', xls('SAL', sal));
       if (v.resumen) { const b = xlsxBlob([{ name: 'Albaranes', head: ['Serie', 'Número', 'Referencia', 'Fecha', 'Cód. cliente', 'Cliente', 'Quesos', 'Kg'], body: r.alb.map(a => [serie, a.num, a.ref, fmt(a.fecha), a.codCli, a.cliente, a.quesosTxt, a.kg]) }, { name: 'Lineas', head: ['Número', 'Fecha', 'Cliente', 'Artículo', 'Descripción', 'Lote', 'Quesos', 'Kg', 'Cantidad', 'Se vende por'], body: r.lin.map(l => [r.alb.find(a => a.ref === l.ref)?.num, fmt(l.fecha), l.cliente, l.codArt, l.desc, l.lote, l.quesos, l.kg, l.cantidad, l.unidad]) }]); if (b) await guardarArchivo(`albaranes_${v.desde}_${v.hasta}.xlsx`, b); }
       try { await put('config', 'factusol', { ...fs, serie, siguiente: n, titulos: !!v.titulos }, 'FactuSol', `siguiente albarán ${serie}/${n}`); } catch (e) { toast('No se pudo guardar la numeración: apunta que el siguiente es ' + serie + '/' + n, 'warn'); }
       if (v.marcar) { const porDoc = {}; for (const l of r.lin) (porDoc[l.docId] || (porDoc[l.docId] = [])).push(l);
-        for (const [docId, ls] of Object.entries(porDoc)) { const doc = D.plansem.get(docId); if (!doc) continue; const c = { ...doc.c };
+        for (const [docId, ls] of Object.entries(porDoc)) { if (ls[0].tienda) { const { id: _t, ...t } = D.pedtienda.get(docId) || {}; if (t.estado) await put('pedtienda', docId, { ...t, factusol: { fecha: hoy(), serie, numero: r.alb.find(z => z.ref === ls[0].ref)?.num } }, 'volcado a FactuSol', t.nombre); continue; } const doc = D.plansem.get(docId); if (!doc) continue; const c = { ...doc.c };
           for (const l of ls) { const x = c[l.cid]; if (!x?.prep) continue; const a = r.alb.find(z => z.ref === l.ref); const partes = partesPrep(x).map(({ partes: _p, ...q }, i) => i === l.parteI ? { ...q, factusol: { fecha: hoy(), serie, numero: a?.num } } : q); c[l.cid] = { ...x, prep: agregaPrep(partes) }; }
           await put('plansem', docId, { ...doc, c }, 'volcado a FactuSol', `${ls.length} línea(s)`); } }
       toast(`${r.alb.length} albaranes (${serie}/${r.alb[0].num}–${r.alb[r.alb.length - 1].num})${v.marcar ? ' · marcados como volcados' : ''}`); render();
@@ -3589,7 +3609,7 @@ ACT.verAlbaranes = sem0 => {
   const m = modal(`<div id="valb"></div>`, { wide: true });
   const fmt = f => f.split('-').reverse().join('/'); const vnom = vid => D.variedades.get(vid)?.nombre || vid;
   const datos = () => { const r = datosAlbaranes(sem, addDays(sem, 6), false);
-    const lotes = {}; for (const l of r.lin) { const k = l.lote; const x = lotes[k] || (lotes[k] = { lote: k, vid: l.vid, q: 0, kg: 0, cli: {} }); x.q += l.quesos; x.kg = r3(x.kg + l.kg); x.cli[l.cliente] = (x.cli[l.cliente] || 0) + l.quesos; }
+    const lotes = {}; for (const l of r.lin) { if (!l.vid) continue; const k = l.vid + '|' + l.lote; const x = lotes[k] || (lotes[k] = { lote: l.lote || 'sin lote', vid: l.vid, q: 0, kg: 0, cli: {} }); x.q += l.quesos; x.kg = r3(x.kg + l.kg); x.cli[l.cliente] = (x.cli[l.cliente] || 0) + l.quesos; }
     return { ...r, lotes: Object.values(lotes).sort(by(x => vnom(x.vid) + (D.lotes.get(x.lote)?.fecha || '') + x.lote)) }; };
   const pinta = () => { const r = datos(); const vids = [...new Set(r.lotes.map(x => x.vid))].sort(by(vnom));
     m.querySelector('#valb').innerHTML = `<h3>Datos para albaranes y lotes</h3>
@@ -3629,10 +3649,11 @@ function datosAlbaranes(desde, hasta, solo) {
         for (const f of q.formatos?.length ? q.formatos : [null]) { const fv = f && fvs.find(z => z.nombre === f.nombre); const u = f ? num(f.uds) : num(q.piezas), kgs = r3(num(f ? f.kg : q.kg)), cantidad = porKg ? kgs : u;
           lin.push({ docId: d.id || planId(d.variedadId, d.semana), parteI: i, cid, vid: d.variedadId, volcado: q.factusol || q.contasol || null, fecha, codCli: cli.numero || '', cliente: cli.nombre, nif: cli.nif || '', codArt: fv?.codigo || (!f && fvs.find(z => z.nombre === 'Normal')?.codigo) || v?.codigo || '', desc: `${v?.nombre || ''}${f ? ' ' + f.nombre : ''} · Lote ${q.loteId}`, lote: q.loteId, quesos: u, kg: kgs, unidad: porKg ? 'kg' : 'ud', cantidad, precio, iva: v?.iva ?? null, importe: precio ? r2(precio * cantidad) : null }); }
       }); } }
+  lin.push(...lineasTienda(desde, hasta, solo, sinCod));
   lin.sort(by(l => l.fecha + l.cliente + l.desc));
   const alb = []; const idx = {}; let n = 0;
   for (const l of lin) { const k = l.fecha + '|' + l.cid; let a = idx[k]; if (!a) { n++; a = idx[k] = { ref: `HI${l.fecha.replace(/-/g, '').slice(2)}-${String(alb.filter(z => z.fecha === l.fecha).length + 1).padStart(2, '0')}`, fecha: l.fecha, cid: l.cid, codCli: l.codCli, cliente: l.cliente, nif: l.nif, lineas: 0, q: {}, kg: 0, importe: S.verPrecios ? 0 : null }; alb.push(a); }
-    l.ref = a.ref; a.lineas++; const pn = l.desc.split(' · ')[0]; a.q[pn] = (a.q[pn] || 0) + l.quesos; a.kg = r3(a.kg + l.kg); if (a.importe != null && l.importe) a.importe = r2(a.importe + l.importe); }
+    l.ref = a.ref; a.lineas++; const pn = l.prod || l.desc.split(' · ')[0]; a.q[pn] = (a.q[pn] || 0) + (l.uds ?? l.quesos); a.kg = r3(a.kg + l.kg); if (a.importe != null && l.importe) a.importe = r2(a.importe + l.importe); }
   for (const a of alb) a.quesosTxt = Object.entries(a.q).map(([p, q]) => `${p} ${q}`).join(' · ');
   return { alb, lin, sinPesar, sinArt: [...sinCod], sinCod: [...sinCod] };
 }
@@ -3723,7 +3744,7 @@ async function anularPrep(vid, sem, cid, soloUltima = false) {
 }
 ACT.planCliente = () => {
   const vid = planVar(); const ya = D.plansem.get(vid + '_clientes')?.lista || [];
-  formModal({ title: 'Añadir cliente a los pedidos de ' + (D.variedades.get(vid)?.nombre || ''), fields: camposCliente(c => !ya.includes(c.id)),
+  formModal({ title: 'Añadir cliente a los pedidos de ' + (D.variedades.get(vid)?.nombre || ''), fields: camposCliente(c => !c.online && !ya.includes(c.id)),
     async onSubmit(v) { v.clienteId = await clienteDe(v); if (ya.includes(v.clienteId)) throw new Error('Ese cliente ya está en la lista'); await put('plansem', vid + '_clientes', { variedadId: vid, lista: [...ya, v.clienteId] }, 'pedidos semanales', 'añadir cliente'); render(); toast('Cliente añadido'); } });
 };
 ACT.planExcel = () => {
@@ -4355,10 +4376,9 @@ La primera vez con cada cliente puede que tengas que elegir algún producto; la 
 La app no depende de un formato fijo: busca la tabla por sus columnas (Unidades, Cajas, Kilos…) y los datos del cliente en el bloque que tiene su NIF, su nombre de empresa o «Entregar en». Si algún PDF no lo lee bien, pásaselo a Claude.` },
   { id: 'pedidos', t: 'Pedidos de la semana (clientes)', p: ['pedido', 'cliente', 'semana', 'unidades', 'mandado', 'preparado', 'confirmado', 'nota'], x: `
 En **Pedidos de la semana → Pedidos por cliente** cada fila es un cliente y cada columna una semana. Salen **todos los clientes**: primero los que ya piden ese producto. Con **Buscar cliente** encuentras uno rápido. Elige el producto arriba.
-Pulsa la casilla para poner las unidades, el estado (mandado a preparar, modificado, preparado), si lo ha confirmado el cliente y una nota.
-**Si pide más productos**, en esa misma ventana, en **Otros productos que pide esta semana**, elige el producto y pon las unidades: sale otra línea sola para el siguiente. Todo se guarda junto, y debajo del nombre del cliente se ve lo demás que pide esta semana.
+Toca la casilla y sale el pedido del cliente: arriba, en **Productos que pide esta semana**, están todos juntos (4 Picos, fresco, atroje…). Elige el producto y pon cuántos: sale otra línea sola. Con ✕ se quita uno. El estado (mandado a preparar, modificado, preparado), la confirmación y la nota son de todo el pedido. Debajo del nombre del cliente se ve lo demás que pide esta semana.
 Arriba ves lo que entra a la venta cada semana y el stock; abajo lo que queda después de los pedidos.
-**Clientes que vienen más de una vez por semana**: en la casilla, reparte los quesos por días (lunes a sábado). La semana es la suma.` },
+**Clientes que vienen más de una vez por semana**: en esa ventana abre **Repartir por días** y pon los quesos de cada producto (lunes a sábado). La semana es la suma.` },
   { id: 'preparar', t: 'Preparar un pedido: pesar con el lector', p: ['preparar', 'pesar', 'lector', 'báscula', 'etiqueta', 'entrega', 'faltan'], x: `
 Cuando los quesos de un cliente están pesados:
 1. Pulsa **⚖ pesar** en su casilla.
@@ -4376,6 +4396,14 @@ Para cuando de una cuba salen, por ejemplo, 50 cubos y van a varios sitios. En e
 En **4 PICOS** también: normales 040, pequeños 041 y grandes 042. Si el lote tiene varios tamaños, al pesar el pedido se elige cuáles son. Los códigos se cambian en Configuración → Productos.
 4. **Guardar y seguir**, y el siguiente cliente. Siempre ves lo que queda del lote.
 En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo que queda. Cada entrega sale también en los albaranes para FactuSol. Para deshacer una: Pedidos de la semana, en la casilla del cliente.` },
+  { id: 'tienda', t: 'Cuevas y online: trozos de queso y vino', p: ['cuevas', 'online', 'web', 'tienda', 'vino', 'cuarto', 'medio', 'trozo', 'cuña'], x: `
+En **Cuevas y online** se apuntan los pedidos sueltos de las cuevas y de la web. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol: cuevas con su número (un albarán por día) y online con el número de cada cliente.
+1. Pulsa **+ Pedido de cuevas** o **+ Pedido online**.
+2. En **Quesos** elige el queso, si va entero, medio o cuarto, y cuántos.
+3. En **Vino y otras cosas** escribe lo que lleve además.
+Para prepararlo pulsa **✓ Preparar** y marca cada cosa al meterla: no deja guardar si falta algo. La app propone el lote más antiguo; se puede cambiar, escanear la etiqueta o repartir entre varios lotes.
+Un cuarto descuenta 0,25 quesos del lote y un medio 0,5. El vino que solo se sirve en talleres y catas no sale en los albaranes ni lleva stock.
+En **⚙ Cobro y códigos** se pone el nº de cliente de Cuevas, lo que se vende además del queso y qué quesos tienen precio fijo por medio o cuarto. Los demás van por kilos y hay que poner el peso.` },
   { id: 'comercial', t: 'Hoja del comercial (furgoneta)', p: ['comercial', 'furgoneta', 'días', 'semanas', 'meses', 'excel'], x: `
 En **Pedidos de la semana → 🚐 Comercial** está la hoja del comercial con todos los productos juntos. Tiene tres vistas:
 - **Por días**: es la hoja de pedido, con todos los productos y los días de lunes a viernes (el sábado se añade con **+ Sábado**). Debajo de cada día está **⚖ pesar** para pesar lo de ese día.
@@ -5380,6 +5408,8 @@ const entregasDeLote = id => { const out = []; for (const d of D.plansem.values(
 function repartoFormatos(l) {
   if (!l?.formatos?.length) return null; const dado = {}; let sinF = 0;
   for (const q of entregasDeLote(l.id)) { if (!q.formatos) { sinF += num(q.piezas); continue; } for (const f of q.formatos) dado[sinAcET(f.nombre)] = (dado[sinAcET(f.nombre)] || 0) + num(f.cantidad); }
+  // también lo que sale suelto para cuevas y online
+  for (const t of D.pedtienda.values()) if (t.estado === 'preparado' && !t.anulado) for (const li of t.lineas || []) for (const q of li.partes || []) if (q.loteId === l.id) { const f = l.formatos.find(z => sinAcET(z.nombre) === sinAcET(li.fmt || 'Normal')); const p = num(q.n) * num(li.fr); if (f) dado[sinAcET(f.nombre)] = (dado[sinAcET(f.nombre)] || 0) + p / Math.max(1, num(f.porCaja) || 1); else sinF += p; }
   return { sinF, fs: l.formatos.map(f => ({ ...f, dado: dado[sinAcET(f.nombre)] || 0, queda: num(f.cantidad) - (dado[sinAcET(f.nombre)] || 0) })) };
 }
 const cantFmt = (f, n) => `${F.n(n)} ${f.cuenta === 'caja' ? `caja${n === 1 ? '' : 's'} de ` : ''}${f.nombre.toLowerCase()}`;
@@ -5484,6 +5514,143 @@ function repartoLoteHtml(id) {
   const rf = repartoFormatos(l); const cs = {}; for (const q of es) { const c = cs[q.cid] || (cs[q.cid] = { p: 0, kg: 0, f: {} }); c.p += num(q.piezas); c.kg = r3(c.kg + num(q.kg)); for (const f of q.formatos || []) { const a = c.f[f.nombre] || (c.f[f.nombre] = { ...f, cantidad: 0 }); a.cantidad += num(f.cantidad); } }
   return card('📦 Reparto', `<p>Salieron <b>${rf ? esc(formatosLoteTxt(l)) : F.n(l.piezas)}</b> · quedan <b>${rf && !rf.sinF ? esc(rf.fs.map(z => cantFmt(z, z.queda)).join(' · ')) : F.n(st?.piezas || 0) + (l.formatos ? ' unidades' : '')}</b></p>${es.length ? `<table class="tbl"><thead><tr><th>Cliente</th><th>Se ha llevado</th><th class="num">Kg</th></tr></thead><tbody>${Object.entries(cs).map(([c, z]) => `<tr><td>${link('cli-' + c, D.clientes.get(c)?.nombre || '?')}</td><td>${Object.keys(z.f).length ? esc(Object.values(z.f).map(f => cantFmt(f, f.cantidad)).join(' · ')) : F.n(z.p)}</td><td class="num">${F.n(z.kg, 2)}</td></tr>`).join('')}</tbody></table>` : ''}${st?.piezas > 0 && !l.bloqueo && puede('plan') ? btn('repartir', '📦 Repartir', 'primary', id) : ''}`);
 }
+
+/* ===================== CUEVAS Y ONLINE =====================
+   Pedidos sueltos de la tienda de las cuevas y de la web: quesos enteros, medios o cuartos, y otras cosas (vino…).
+   Van aparte de los pedidos de la semana, pero salen en los albaranes de FactuSol (lineasTienda). Al preparar, el queso sale del stock de su lote.
+   pedtienda: { canal, nombre, fecha, nota, estado, lineas:[{ vid, fr, n, partes:[{loteId, loteTxt, n, kg, kgEst, salidas}] } | { otro, n, lote }] } */
+const FRAC = [['1', 'Entero'], ['0.5', 'Medio (½)'], ['0.25', 'Cuarto (¼)']];
+const fracTxt = fr => num(fr) === 0.5 ? 'Medio ' : num(fr) === 0.25 ? 'Cuarto de ' : '';
+const tdNom = l => l.otro ? l.otro : fracTxt(l.fr) + comNom(l.vid) + (l.fmt && l.fmt !== 'Normal' ? ' ' + fmtRotulo(l.fmt) : '');
+/* El fresco y 4 PICOS se eligen ya con su formato («id|formato»), porque cada uno lleva su artículo de FactuSol */
+const tdQuesos = () => opts('variedades').flatMap(([id, n]) => esFresco(id) || picosTallas(id) ? formatosDe(id).map(f => [id + '|' + f.nombre, f.nombre === 'Normal' ? n : n + ' · ' + fmtRotulo(f.nombre)]) : [[id, n]]);
+const tdFmt = l => { const fs = formatosDe(l.vid); return fs.find(f => f.nombre === l.fmt) || (l.fmt ? null : fs.find(f => f.nombre === 'Normal')); };
+const tdCfg = () => S.data.config.get('tienda') || {};
+const tdArts = () => tdCfg().otros || [{ nombre: 'Bag in Box B', vende: 'no' }]; // lo que no es queso; vende «no» = se compra para servirlo en talleres y catas, no va a FactuSol
+const tdArt = l => tdArts().find(o => comNorm(o.nombre) === comNorm(l.otro));
+const tdTrozo = l => l.vid && num(l.fr) < 1 && (!l.fmt || l.fmt === 'Normal') ? (tdCfg().trozos || {})[l.vid] : null; // medios y cuartos a precio fijo
+const tdPorKg = l => !l.otro && !tdTrozo(l) && (num(l.fr) < 1 || (D.variedades.get(l.vid)?.unidadPrecio || 'kg') === 'kg');
+const tdCod = l => { if (l.otro) return tdArt(l)?.cod || ''; const z = tdTrozo(l); return z ? (num(l.fr) === 0.5 ? z.medio : z.cuarto) || '' : tdFmt(l)?.codigo || D.variedades.get(l.vid)?.codigo || ''; };
+const tdCli = t => t.canal === 'online' ? { cid: t.clienteId || 'online:' + t.id, cod: D.clientes.get(t.clienteId)?.numero || '', nombre: D.clientes.get(t.clienteId)?.nombre || t.nombre || 'Online', nif: D.clientes.get(t.clienteId)?.nif || '' } : { cid: '_cuevas', cod: tdCfg().cuevas || '', nombre: 'CUEVAS', nif: '' };
+/* Líneas de cuevas y online para los albaranes: cuevas, un albarán por día; online, uno por cliente y día */
+function lineasTienda(desde, hasta, solo, sinCod) {
+  const lin = []; for (const t of D.pedtienda.values()) { if (t.anulado || t.estado !== 'preparado' || t.preparado < desde || t.preparado > hasta || (solo && t.factusol)) continue; const c = tdCli(t);
+    const base = { docId: t.id, tienda: true, cid: c.cid, volcado: t.factusol || null, fecha: t.preparado, codCli: c.cod, cliente: c.nombre, nif: c.nif };
+    for (const l of t.lineas || []) { if (l.otro && tdArt(l)?.vende === 'no') continue; const nom = tdNom(l), codArt = tdCod(l); if (!codArt) sinCod.add(nom);
+      if (l.otro) { const o = tdArt(l); lin.push({ ...base, vid: '', prod: nom, codArt, desc: nom, descFs: nom, lote: l.lote || '', quesos: 0, uds: l.n, kg: 0, unidad: 'ud', cantidad: l.n, precio: null, iva: o?.iva === '' || o?.iva == null ? null : o.iva, importe: null }); continue; }
+      const v = D.variedades.get(l.vid), kgs = tdPorKg(l); for (const q of l.partes || []) { const lote = q.loteId || q.loteTxt || ''; const cantidad = kgs ? r3(num(q.kg)) : q.n; const precio = kgs && S.verPrecios ? precioDe(t.clienteId, l.vid) || null : null;
+        lin.push({ ...base, vid: l.vid, prod: nom, codArt, desc: nom + (lote ? ' · Lote ' + lote : ''), descFs: `${nom}${lote ? ' · Lote ' + lote : ''} · ${q.n} ud${q.n > 1 ? 's' : ''}${num(q.kg) ? ' · ' + F.n(q.kg, 3) + ' kg' : ''}`, lote, quesos: r2(q.n * num(l.fr)), uds: q.n, kg: r3(num(q.kg)), unidad: kgs ? 'kg' : 'ud', cantidad, precio, iva: v?.iva || '4', importe: precio ? r2(precio * cantidad) : null }); } } }
+  return lin;
+}
+ACT.tiendaCfg = () => { const c = tdCfg();
+  formModal({ title: 'Cuevas y online: cobro y códigos de FactuSol', values: { cuevas: c.cuevas || '', trozos: Object.entries(c.trozos || {}).map(([vid, z]) => ({ vid, ...z })), otros: tdArts().map(o => ({ vende: 'si', ...o })) },
+    fields: [{ k: 'cuevas', l: 'Nº de cliente de Cuevas en FactuSol', t: 'number', min: 1 },
+      { k: 'trozos', l: 'Quesos con medios y cuartos a precio fijo', t: 'lines', add: 'Añadir queso', help: 'Los que no estén aquí se cobran por kilos: al prepararlos pide el peso.', newRow: () => ({}), cols: [{ k: 'vid', l: 'Queso', t: 'select', opts: () => opts('variedades') }, { k: 'medio', l: 'Artículo del medio' }, { k: 'cuarto', l: 'Artículo del cuarto' }] },
+      { k: 'otros', l: 'Vino y otras cosas', t: 'lines', add: 'Añadir artículo', help: 'Lo que solo se sirve en talleres y catas no sale en los albaranes.', newRow: () => ({ vende: 'si' }), cols: [{ k: 'nombre', l: 'Nombre (como se apunta en el pedido)' }, { k: 'vende', l: 'Para qué es', t: 'select', opts: [['si', 'Se vende'], ['no', 'Solo se sirve']] }, { k: 'cod', l: 'Artículo en FactuSol' }, { k: 'iva', l: 'IVA %', t: 'number', w: '90px' }] }],
+    async onSubmit(v) { const trozos = {}; for (const z of v.trozos) if (z.vid) { if (trozos[z.vid]) throw new Error(`${comNom(z.vid)} está repetido`); trozos[z.vid] = { medio: String(z.medio || '').trim(), cuarto: String(z.cuarto || '').trim() }; }
+      const otros = v.otros.filter(o => String(o.nombre || '').trim()).map(o => ({ nombre: o.nombre.trim(), vende: o.vende === 'no' ? 'no' : 'si', cod: String(o.cod || '').trim(), iva: o.iva ?? '' }));
+      await put('config', 'tienda', { cuevas: String(v.cuevas || '').trim(), trozos, otros }, 'cuevas y online', 'cobro y códigos'); render(); toast('Guardado'); } }); };
+const tdCanal = c => c === 'online' ? '📦 Online' : '🍷 Cuevas';
+const tdOtros = () => [...new Set([...tdArts().map(o => o.nombre), ...[...D.pedtienda.values()].flatMap(t => (t.lineas || []).filter(l => l.otro).map(l => l.otro))])].sort();
+VIEWS.tienda = {
+  render() {
+    const c = TAB.tdCanal || 'todos', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado); const enC = base.filter(t => c === 'todos' || t.canal === c);
+    const pend = enC.filter(t => t.estado !== 'preparado').sort(by(t => (t.fecha || '') + t._crea)), hechos = enC.filter(t => t.estado === 'preparado').sort(by(t => (t.preparado || '') + t._mod, -1));
+    const ver = e === 'pendiente' ? pend : hechos.slice(0, 60);
+    const n = k => base.filter(t => t.estado !== 'preparado' && (k === 'todos' || t.canal === k)).length;
+    const ficha = t => { const ok = t.estado === 'preparado', tarde = !ok && t.fecha && t.fecha < hoy();
+      return `<section class="pccard ${ok ? 'listo' : ''}"><h2><span>${esc(t.nombre || (t.canal === 'online' ? 'Pedido online' : 'Cuevas'))}</span>${badge(tdCanal(t.canal), t.canal === 'online' ? 'info' : '')}</h2>
+        <p class="sub">${ok ? 'Preparado el ' + F.d(t.preparado) : 'Para el ' + F.d(t.fecha)}${tarde ? ' ' + badge('atrasado', 'bad') : ''}${t.factusol ? ' ' + badge(`FactuSol ${t.factusol.serie}/${t.factusol.numero}`, 'ok') : !tdCli(t).cod ? ' ' + badge('falta el nº de cliente de FactuSol', 'warn') : ''}</p>${t.nota ? `<p class="tdnota">${esc(t.nota)}</p>` : ''}
+        <ul class="tdl">${(t.lineas || []).map(l => `<li><b class="tdn">${F.n(l.n)} ×</b><div class="pcn"><b>${esc(tdNom(l))}</b>${l.otro && tdArt(l)?.vende === 'no' ? '<small>para servir</small>' : ''}${ok ? `<small>${l.otro ? (l.lote ? 'lote ' + esc(l.lote) : '') : (l.partes || []).map(q => `${q.loteId ? 'lote ' + link('lote-' + q.loteId, q.loteId) : q.loteTxt ? 'lote ' + esc(q.loteTxt) : 'sin lote'}${(l.partes || []).length > 1 ? ' (' + F.n(q.n) + ')' : ''}${num(q.kg) ? ' · ' + F.n(q.kg, 3) + ' kg' + (q.kgEst ? ' aprox.' : '') : ''}`).join(' + ')}</small>` : ''}</div></li>`).join('')}</ul>
+        <div class="depacts">${ok ? btn('anularTienda', 'Anular la preparación', 'sm ghost', t.id) : btn('prepararTienda', '✓ Preparar', 'primary', t.id) + btn('pedidoTienda', 'Cambiar', '', t.id) + btn('borrarTienda', 'Borrar', 'ghost', t.id)}</div></section>`; };
+    return head('Cuevas y online', btn('pedidoTienda', '+ Pedido de cuevas', 'primary', 'cuevas') + btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Quesos enteros, medios o cuartos, vino y lo que haga falta. Van aparte de los pedidos de la semana.') +
+      `<div class="filt">${[['todos', 'Todo'], ['cuevas', '🍷 Cuevas'], ['online', '📦 Online']].map(([k, l]) => `<button type="button" class="btn ${c === k ? 'primary' : ''}" data-tdc="${k}">${l}${n(k) ? ` (${n(k)})` : ''}</button>`).join('')}</div>
+      ${tabs('tdEst', [['pendiente', `Por preparar (${pend.length})`], ['preparado', `Preparados (${hechos.length})`]], e)}
+      <div class="pcgrid">${ver.map(ficha).join('') || `<div class="card empty">${e === 'pendiente' ? 'No hay nada por preparar.' : 'Todavía no hay pedidos preparados.'}</div>`}</div>`;
+  }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-tdc]'); if (b) { TAB.tdCanal = b.dataset.tdc; render(); } });
+ACT.pedidoTienda = id => {
+  const t = D.pedtienda.get(id); if (t?.estado === 'preparado') return toast('Ya está preparado: anula antes la preparación', 'err');
+  const canal = t?.canal || (id === 'online' ? 'online' : 'cuevas'); const q = (t?.lineas || []).filter(l => !l.otro), o = (t?.lineas || []).filter(l => l.otro);
+  formModal({ title: (t ? 'Cambiar pedido · ' : 'Nuevo pedido · ') + (canal === 'online' ? 'Online' : 'Cuevas'), values: { clienteId: t?.clienteId || '', nombre: t?.nombre || '', fecha: t?.fecha || hoy(), nota: t?.nota || '', quesos: q.length ? q.map(l => ({ vid: l.fmt ? l.vid + '|' + l.fmt : l.vid, fr: String(l.fr), n: l.n })) : [{ fr: '1', n: 1 }], otros: o.map(l => ({ otro: l.otro, n: l.n })) },
+    fields: [...(canal === 'online' ? [...camposCliente(), { k: 'numero', l: 'Nº de cliente en FactuSol', t: 'number', min: 1, help: 'El que le des al darlo de alta. Si el cliente ya lo tiene puesto, déjalo vacío.' }] : [{ k: 'nombre', l: 'Para quién (opcional)' }]), { k: 'fecha', l: canal === 'online' ? 'Para enviar el' : 'Para el día', t: 'date', req: 1 },
+      { k: 'quesos', l: 'Quesos', t: 'lines', add: 'Añadir queso', newRow: () => ({ fr: '1', n: 1 }), cols: [{ k: 'vid', l: 'Queso', t: 'select', opts: tdQuesos }, { k: 'fr', l: 'Tamaño', t: 'select', opts: FRAC }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
+      { k: 'otros', l: 'Vino y otras cosas', t: 'lines', add: 'Añadir vino u otra cosa', newRow: () => ({ n: 1 }), cols: [{ k: 'otro', l: 'Qué es', list: tdOtros, ph: 'Bag in Box B…' }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
+      { k: 'nota', l: 'Nota', t: 'textarea' }],
+    async onSubmit(v) {
+      const ent = x => { const n = num(x); return Number.isInteger(n) && n > 0 ? n : 0; }; const lineas = [];
+      for (const l0 of v.quesos) { if (!l0.vid) continue; const [vid, fmt] = l0.vid.split('|'), l = { ...l0, vid, fmt }, nom = tdNom({ vid, fmt, fr: 1 }); if (!num(l.fr)) throw new Error(`Elige el tamaño de ${nom}`); if (!ent(l.n)) throw new Error(`Pon cuántos de ${nom} (número entero)`);
+        const ya = lineas.find(z => z.vid === l.vid && z.fmt === l.fmt && z.fr === num(l.fr)); if (ya) ya.n += ent(l.n); else lineas.push({ vid: l.vid, ...(l.fmt ? { fmt: l.fmt } : {}), fr: num(l.fr), n: ent(l.n) }); }
+      for (const l of v.otros) { const nom = String(l.otro || '').trim(); if (!nom) continue; if (!ent(l.n)) throw new Error(`Pon cuántos de ${nom} (número entero)`); lineas.push({ otro: nom, n: ent(l.n) }); }
+      if (!lineas.length) throw new Error('Añade al menos un producto');
+      let clienteId = null; if (canal === 'online') { const nro = String(v.numero || '').trim(), nuevoN = String(v.clienteNuevo || '').trim(); const ya = nuevoN ? [...D.clientes.values()].find(c => comNorm(c.nombre) === comNorm(nuevoN)) : D.clientes.get(v.clienteId);
+        if (nro) { const otro = [...D.clientes.values()].find(c => String(c.numero || '') === nro && c.id !== ya?.id); if (otro || nro === tdCfg().cuevas) throw new Error(`El nº ${nro} ya es de ${otro?.nombre || 'Cuevas'}`); }
+        clienteId = ya?.id || await clienteDe(v); const { id: _c, ...cl } = D.clientes.get(clienteId); if (!ya || (nro && nro !== String(cl.numero || ''))) await put('clientes', clienteId, { ...cl, ...(ya ? {} : { online: true }), ...(nro ? { numero: nro } : {}) }, 'cliente', cl.nombre); v.nombre = cl.nombre; }
+      const { id: _i, ...prev } = t || {}; await put('pedtienda', t?.id || newId('T'), { ...prev, canal, ...(clienteId ? { clienteId } : {}), nombre: String(v.nombre || '').trim(), fecha: v.fecha, nota: v.nota.trim(), estado: 'pendiente', lineas }, 'pedido ' + canal, `${v.nombre}: ${lineas.map(l => l.n + ' ' + tdNom(l)).join(', ')}`); render(); toast('Pedido guardado');
+    } });
+};
+ACT.borrarTienda = async id => { const t = D.pedtienda.get(id); if (!t || t.estado === 'preparado' || !(await confirmar(`¿Borrar el pedido${t.nombre ? ' de ' + esc(t.nombre) : ''}?`, 'Borrar', true))) return; const { id: _i, ...x } = t; await put('pedtienda', id, { ...x, anulado: true }, 'borrar pedido ' + t.canal, t.nombre); render(); };
+/* Preparar: se marca cada cosa al meterla en la caja; no deja guardar si falta algo por marcar */
+ACT.prepararTienda = id => {
+  const t = D.pedtienda.get(id); if (!t || t.estado === 'preparado') return; const dv = DV(); const usado = {};
+  const lotesDe = vid => [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado && !l.bloqueo && (dv.lotes[l.id]?.piezas || 0) > 0).sort(by(l => l.fecha + l.id));
+  // lo que queda de ese formato en el lote (en quesos sueltos); sin formatos, lo que haya de todo el lote
+  const hay = (x, l) => { const p = dv.lotes[x.id]?.piezas || 0, rf = l.fmt && repartoFormatos(x); if (!rf || rf.sinF) return p; const f = rf.fs.find(z => comNorm(z.nombre) === comNorm(l.fmt)); return f ? Math.max(0, Math.min(p, f.queda * udsFormato(f))) : 0; };
+  const L = (t.lineas || []).map(l => { if (l.otro) return { ...l, ok: false }; let falta = l.n; const partes = [];
+    for (const x of lotesDe(l.vid)) { if (!falta) break; const uk = x.id + '|' + (l.fmt || ''), n = Math.min(falta, Math.floor((hay(x, l) - (usado[uk] || 0)) / l.fr + 1e-6)); if (n < 1) continue; usado[uk] = (usado[uk] || 0) + n * l.fr; partes.push({ loteId: x.id, n }); falta -= n; }
+    if (falta) partes.push({ loteId: '', loteTxt: '', n: falta }); return { ...l, partes, ok: false }; });
+  const m = modal(`<h3>Preparar · ${esc(t.nombre || tdCanal(t.canal))}</h3><p class="sub">${tdCanal(t.canal)} · para el ${F.d(t.fecha)}. Marca cada cosa cuando la metas.</p>${t.nota ? `<p class="tdnota">${esc(t.nota)}</p>` : ''}
+    <form class="lector" novalidate><label for="tdIn">Escanea la etiqueta del queso (opcional)</label><div class="lrow"><input id="tdIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-tdcam aria-label="Escanear con la cámara">${ICO_BAR}</button></div></form>
+    <div id="tdL"></div><div class="ferr" id="tdErr" hidden></div><div class="acts"><button type="button" class="btn" data-cancel>Cerrar</button><button type="button" class="btn primary" data-tdok></button></div>`, { wide: true });
+  const box = m.querySelector('#tdL'), err = m.querySelector('#tdErr'), okB = m.querySelector('[data-tdok]');
+  const pinta = () => {
+    box.innerHTML = L.map((l, i) => `<div class="tdp ${l.ok ? 'ok' : ''}"><label class="tdc"><input type="checkbox" data-tdx="${i}" ${l.ok ? 'checked' : ''}><b>${F.n(l.n)} × ${esc(tdNom(l))}</b></label>
+      ${l.otro ? `<label class="tdlo">Lote (opcional)<input data-tdol="${i}" value="${esc(l.lote || '')}"></label>` : l.partes.map((q, j) => `<div class="tdq"><label>Lote<select data-tdf="loteId" data-i="${i}" data-j="${j}"><option value="">No está en la app</option>${lotesDe(l.vid).map(x => `<option value="${esc(x.id)}" ${x.id === q.loteId ? 'selected' : ''}>${esc(x.id)} · fab. ${F.d(x.fecha)} · ${F.n(dv.lotes[x.id].piezas)} quesos</option>`).join('')}</select></label>
+        ${q.loteId ? '' : `<label>Nº de lote de la etiqueta<input data-tdf="loteTxt" data-i="${i}" data-j="${j}" value="${esc(q.loteTxt || '')}"></label>`}
+        ${l.partes.length > 1 ? `<label>Cuántos<input type="number" min="1" step="1" inputmode="numeric" data-tdf="n" data-i="${i}" data-j="${j}" value="${q.n || ''}"></label>` : ''}<label>${tdPorKg(l) ? 'Kilos *' : 'Kilos (opcional)'}<input type="number" min="0" step="any" inputmode="decimal" data-tdf="kg" data-i="${i}" data-j="${j}" value="${q.kg || ''}"></label>${l.partes.length > 1 ? `<button type="button" class="btn sm ghost" data-tdq="${i}|${j}" aria-label="Quitar este lote">✕</button>` : ''}</div>`).join('') + (l.n > 1 ? `<button type="button" class="btn sm ghost" data-tdm="${i}">+ Otro lote</button>` : '')}</div>`).join('');
+    const f = L.filter(l => !l.ok).length; okB.textContent = f ? `Faltan ${f} por marcar` : 'Guardar preparado'; okB.disabled = !!f; err.hidden = true;
+  };
+  pinta(); const lee = code => { const e = pesoDeCodigo(code), lo = e.loteId && D.lotes.get(e.loteId); const l = lo && (L.find(z => z.vid === lo.variedadId && !z.ok) || L.find(z => z.vid === lo.variedadId));
+    if (!l) return toast(lo ? `Este pedido no lleva ${comNom(lo.variedadId)}` : 'No reconozco el lote de esa etiqueta', 'err');
+    if (!(dv.lotes[lo.id]?.piezas > 0)) return toast(`El lote ${lo.id} no tiene quesos en stock`, 'err');
+    if (l.partes.length === 1) { l.partes[0].loteId = lo.id; if (e.kg && l.n === 1) l.partes[0].kg = e.kg; } else if (!l.partes.some(q => q.loteId === lo.id)) { l.partes.find(q => !q.loteId) ? Object.assign(l.partes.find(q => !q.loteId), { loteId: lo.id }) : l.partes.push({ loteId: lo.id, n: 0 }); }
+    if (l.n === 1) l.ok = true; pinta(); };
+  const inp = m.querySelector('#tdIn'); m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const c = inp.value.trim(); inp.value = ''; if (c) lee(c); });
+  m.addEventListener('change', e => { const d = e.target.dataset; if (d.tdx != null) { L[+d.tdx].ok = e.target.checked; pinta(); } else if (d.tdol != null) L[+d.tdol].lote = e.target.value.trim(); else if (d.tdf) { const q = L[+d.i].partes[+d.j]; q[d.tdf] = d.tdf === 'n' || d.tdf === 'kg' ? num(e.target.value) : e.target.value.trim(); if (d.tdf === 'loteId') pinta(); } });
+  m.addEventListener('click', async e => {
+    if (e.target.closest('[data-cancel]')) return m.close();
+    if (e.target.closest('[data-tdcam]')) { const c = await leerCodigo({ titulo: 'Escanear etiqueta' }); if (c) lee(c); return; }
+    const mas = e.target.closest('[data-tdm]'); if (mas) { L[+mas.dataset.tdm].partes.push({ loteId: '', n: 0 }); return pinta(); }
+    const x = e.target.closest('[data-tdq]'); if (x) { const [i, j] = x.dataset.tdq.split('|'); L[+i].partes.splice(+j, 1); if (L[+i].partes.length === 1) L[+i].partes[0].n = L[+i].n; return pinta(); }
+    if (!e.target.closest('[data-tdok]') || okB.disabled) return;
+    okB.disabled = true;
+    try {
+      const act = D.pedtienda.get(id); if (!act || act.estado === 'preparado' || act._mod !== t._mod) throw new Error('Este pedido ha cambiado mientras lo preparabas: ciérralo y vuelve a abrirlo');
+      const d0 = DV(), pide = {};
+      for (const l of L) if (!l.otro) { if (l.partes.some(q => !(Number.isInteger(q.n) && q.n > 0)) || sum(l.partes, q => q.n) !== l.n) throw new Error(`${tdNom(l)}: los lotes tienen que sumar ${l.n}`); if (tdPorKg(l) && l.partes.some(q => !(num(q.kg) > 0))) throw new Error(`${tdNom(l)} se cobra por kilos: pon lo que pesa`); for (const q of l.partes) if (q.loteId) pide[q.loteId] = (pide[q.loteId] || 0) + q.n * l.fr; }
+      for (const k in pide) if (pide[k] > (d0.lotes[k]?.piezas || 0) + 1e-6) throw new Error(`Del lote ${k} hacen falta ${F.n(pide[k])} quesos y quedan ${F.n(d0.lotes[k]?.piezas || 0)}`);
+      const porF = {}; for (const l of L) if (l.fmt) for (const q of l.partes) if (q.loteId) { const k = q.loteId + '|' + l.fmt; porF[k] = (porF[k] || 0) + q.n * l.fr; if (porF[k] > hay(D.lotes.get(q.loteId), l) + 1e-6) throw new Error(`Del lote ${q.loteId} no quedan tantos de ${tdNom({ ...l, fr: 1 })}`); }
+      const lineas = [];
+      for (const l of L) { const { ok: _o, ...ln } = l; if (l.otro) { lineas.push(ln); continue; } ln.partes = [];
+        for (const q of l.partes) { const { ...r } = q; if (!q.loteId) { ln.partes.push({ loteTxt: q.loteTxt || '', n: q.n, kg: num(q.kg) }); continue; }
+          delete r.loteTxt; const st = DV().lotes[q.loteId], pz = r2(q.n * l.fr), pesado = !!D.lotes.get(q.loteId).pesoReal; r.kg = r3(num(q.kg)); if (!r.kg && pesado && st.piezas > 0) { r.kg = r3(st.kg * pz / st.piezas); r.kgEst = true; }
+          let falta = pz; r.salidas = []; const ubs = Object.entries(st.ubic).filter(([, z]) => z.piezas > 0).sort((a, b) => b[1].piezas - a[1].piezas);
+          for (const [u, z] of ubs) { if (falta <= 0) break; const p = Math.min(falta, z.piezas), kg = r3(r.kg * p / pz), ref = { col: 'pedtienda', id }; falta = r2(falta - p);
+            // lote sin pesar: sus kilos aún no están en el stock, así que entran y salen a la vez
+            const aj = !pesado ? kg : p === z.piezas ? r3(kg - z.kg) : 0; if (Math.abs(aj) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: u, piezas: 0, kg: aj, ref, nota: 'Peso al preparar ' + (t.canal === 'online' ? 'online' : 'cuevas') });
+            await addMov({ ambito: 'queso', tipo: 'venta', loteId: q.loteId, ubicId: u, piezas: -p, kg: -kg, ref, nota: `${t.canal === 'online' ? 'Online' : 'Cuevas'}${t.nombre ? ' · ' + t.nombre : ''}` }); r.salidas.push({ ubicId: u, piezas: p, kg, aj }); }
+          ln.partes.push(r); }
+        lineas.push(ln); }
+      const { id: _i, ...x0 } = act; await put('pedtienda', id, { ...x0, lineas, estado: 'preparado', preparado: hoy() }, 'preparado ' + t.canal, t.nombre); m.close(); render(); toast('Pedido preparado');
+    } catch (ex) { err.textContent = ex.message || String(ex); err.hidden = false; okB.disabled = false; }
+  });
+};
+ACT.anularTienda = async id => {
+  const t = D.pedtienda.get(id); if (t?.estado !== 'preparado' || !(await confirmar((t.factusol ? `Este pedido ya se sacó para FactuSol (${esc(t.factusol.serie)}/${esc(t.factusol.numero)}): corrige también allí el albarán. ` : '') + '¿Anular la preparación? Los quesos vuelven al stock de su lote.', 'Anular'))) return;
+  for (const l of t.lineas) for (const q of l.partes || []) for (const s of q.salidas || []) { await addMov({ ambito: 'queso', tipo: 'anulacion', orig: 'venta', loteId: q.loteId, ubicId: s.ubicId, piezas: s.piezas, kg: s.kg, nota: 'Preparación anulada' }); if (Math.abs(num(s.aj)) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: s.ubicId, piezas: 0, kg: -s.aj, nota: 'Preparación anulada' }); }
+  const { id: _i, preparado: _p, factusol: _f, ...x } = t; await put('pedtienda', id, { ...x, estado: 'pendiente', lineas: t.lineas.map(({ partes: _q, ...l }) => l) }, 'preparación anulada', t.nombre); render(); toast('Vuelve a estar por preparar');
+};
 
 </script>
 </body>
