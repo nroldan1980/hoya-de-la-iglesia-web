@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="dc732b1b52"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="72c014ba6d"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -56,7 +56,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .barlote{flex:none}.barlote svg{height:70px;width:auto;max-width:100%;border-radius:6px}
 .barprev svg{max-width:100%;height:auto;display:block;margin:8px auto 4px;border:1px solid var(--line);border-radius:6px}
 .lector label{display:block;font-weight:600;margin-bottom:6px}.lector .lrow{display:flex;gap:8px}.lector input{flex:1;min-width:0;font-size:20px;padding:10px 12px;font-family:ui-monospace,monospace}
-.lmsg.err{color:var(--bad);font-weight:600}.lfoto{margin:16px 0 4px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.lfoto .btn{padding:12px 18px;font-size:17px}
+.lmsg.err{color:var(--bad);font-weight:600}p.err,p.sub.err,p.lmsg.err{background:#b23a3a1f;color:var(--bad);font-weight:700;font-size:16px;padding:10px 12px;border-radius:8px;border-left:5px solid var(--bad)}tr.mal td{background:#b23a3a1f}tr.mal td,tr.mal .sub{color:var(--bad)}.lfoto{margin:16px 0 4px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.lfoto .btn{padding:12px 18px;font-size:17px}
 .lcam{margin-top:12px;border-radius:10px;overflow:hidden}.lcam video{width:100%!important;border-radius:10px}
 .hojadia h3 button{float:right;font-size:13px;margin-top:-3px}
 .ltab td.conscan>input,.ltab td.conscan>select{width:calc(100% - 50px)!important}
@@ -3733,17 +3733,29 @@ ACT.prepararSemana = key => {
   if (conFmt) { m.querySelectorAll('.lector, .cols2').forEach(z => { z.hidden = true; z.style.display = 'none'; }); m.querySelector('[data-ppok]').textContent = '📦 Otra entrega'; }
   DIA?.addEventListener('change', () => { P.value = siguienteEntrega(x, DIA.value).q || ''; });
   setTimeout(() => inp.focus(), 50);
+  /* Varias etiquetas sin una del total: cada una lleva sus quesos, sus kilos y su lote, y se guarda en el suyo */
+  const loteEt = e => e.loteId || (e.loteTxt ? '' : m.querySelector('#ppLote').value);
+  const nEt = e => e.n ?? (e.piezas > 0 ? e.piezas : variosQuesos(D.lotes.get(loteEt(e)), e.kg) ? '' : 1);
+  const buscaTot = pes => pes.length > 1 && !pes.some(e => e.foto) && new Set(pes.map(loteEt)).size === 1 ? pes.find(e => Math.abs(e.kg - (sum(pes, z => z.kg) - e.kg)) <= e.kg * (pes.length === 2 ? 0.0005 : 0.03) || (e.piezas > 1 && e.piezas === pes.length - 1 && pes.every(z => z === e || !(z.piezas > 1)))) || null : null;
+  const porLineas = pes => pes.length > 1 && !buscaTot(pes);
+  const porLote = pes => { const g = {}; for (const e of pes) { const k = loteEt(e), a = g[k] || (g[k] = { p: 0, kg: 0, es: [] }); a.p += num(nEt(e)); a.kg = r3(a.kg + num(e.kg)); a.es.push(e); } return g; };
   const pinta = () => {
-    const pes = S2.escaneos.filter(e => e.kg > 0); let quesos = 0, kg = 0, tot = null;
-    if (pes.length && pes.every(e => e.foto)) { quesos = pes.every(e => e.piezas > 0) ? sum(pes, e => e.piezas) : 0; kg = r3(sum(pes, e => e.kg)); if (!quesos) P.value = ''; } // cada foto trae sus quesos: se suman
-    else if (pes.length === 1) { tot = pes[0]; quesos = tot.piezas || num(P.value) || sig.q; kg = tot.kg; }
-    else if (pes.length > 1) { tot = pes.find(e => e.piezas > 1) || pes.find(e => Math.abs(e.kg - (sum(pes, z => z.kg) - e.kg)) <= e.kg * 0.03) || null;
-      if (tot) { quesos = tot.piezas || (pes.length - 1); kg = tot.kg; } else { quesos = pes.length; kg = r3(sum(pes, z => z.kg)); } }
-    if (pes.length) { P.value = quesos || P.value; K.value = kg; }
-    lst.innerHTML = S2.escaneos.length ? `<table class="tbl"><tbody>${S2.escaneos.map((e, i) => `<tr><td class="sub">${esc(e.raw)}</td><td>${e.kg > 0 ? (e === tot ? '<b>TOTAL</b> ' : 'queso ') + F.kg(e.kg) + (e.piezas ? ` · ${e.piezas} uds` : '') : ''}${e.loteId ? ' · lote ' + esc(e.loteId) : e.loteTxt ? ` · <span class="bad">lote ${esc(e.loteTxt)} no está en la app</span>` : ''}${!(e.kg > 0) && !e.loteId && !e.loteTxt ? '<span class="bad">no se entiende</span>' : ''}</td><td><button type="button" class="btn sm ghost" data-ppdel="${i}">✕</button></td></tr>`).join('')}</tbody></table>` : '';
-    msg.classList.remove('err'); msg.textContent = pes.length ? `${tot ? 'Etiqueta del total' : 'Suma de etiquetas'}: ${F.n(quesos)} quesos · ${F.kg(kg)}${quesos ? ' · ' + F.n(kg / quesos, 3) + ' kg/queso' : ''}` : '';
+    const pes = S2.escaneos.filter(e => e.kg > 0), lin = porLineas(pes), g = lin ? porLote(pes) : {}, dv2 = DV(); let quesos = 0, kg = 0; const tot = buscaTot(pes);
+    if (lin) { quesos = pes.every(e => num(nEt(e)) > 0) ? sum(pes, e => num(nEt(e))) : 0; kg = r3(sum(pes, e => e.kg)); P.value = quesos || ''; K.value = kg; }
+    else if (pes.length === 1) { quesos = pes[0].n || pes[0].piezas || (pes[0].foto ? 0 : num(P.value) || sig.q); kg = pes[0].kg; P.value = quesos || ''; K.value = kg; }
+    else if (tot) { quesos = tot.piezas || (pes.length - 1); kg = tot.kg; P.value = quesos; K.value = kg; }
+    P.readOnly = K.readOnly = lin;
+    const pasa = Object.entries(g).filter(([id, a]) => a.p > (dv2.lotes[id]?.piezas || 0)).map(([id]) => id);
+    lst.innerHTML = S2.escaneos.length ? `<table class="tbl"><tbody>${S2.escaneos.map((e, i) => { const rep = e.raw !== 'Foto' && S2.escaneos.findIndex(z => z.raw === e.raw) < i, l = D.lotes.get(e.loteId), otro = l && l.variedadId !== vid; const mal = rep || otro || !!(e.loteTxt && !e.loteId) || (lin && e.kg > 0 && pasa.includes(loteEt(e))); const que = `${e.loteId ? 'lote ' + esc(e.loteId) : e.loteTxt ? `<b class="bad">el lote ${esc(e.loteTxt)} no está en la app</b>` : ''}${otro ? ` · <b class="bad">es ${esc(comNom(l.variedadId))}</b>` : ''}${rep ? '<br><b class="bad">Igual que otra: quítala si la has pasado dos veces</b>' : ''}`;
+      return `<tr class="${mal ? 'mal' : ''}">${lin && e.kg > 0 ? `<td><b>${que}</b></td><td class="num"><input data-ppn="${i}" type="number" min="1" step="1" inputmode="numeric" value="${esc(nEt(e))}" placeholder="?" style="width:72px" aria-label="Quesos de esta etiqueta"> quesos${num(nEt(e)) ? '' : '<div class="bad"><small>¿Cuántos quesos?</small></div>'}</td><td class="num"><input data-ppek="${i}" inputmode="decimal" value="${e.kg}" style="width:92px" aria-label="Kilos de esta etiqueta"> kg${num(nEt(e)) ? `<div class="sub">${F.n(e.kg / num(nEt(e)), 2)} kg/queso</div>` : ''}</td>` : `<td class="sub">${esc(e.raw)}</td><td>${e.kg > 0 ? (e === tot ? '<b>TOTAL</b> ' : '') + F.kg(e.kg) + (e.piezas ? ` · ${e.piezas} uds` : '') + ' · ' : ''}${que}${!(e.kg > 0) && !e.loteId && !e.loteTxt ? '<span class="bad">no se entiende</span>' : ''}</td>`}<td><button type="button" class="btn sm ghost" data-ppdel="${i}" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</tbody></table>${lin ? Object.entries(g).filter(([id]) => D.lotes.has(id)).map(([id, a]) => `<div class="calcbox">Lote <b>${esc(id)}</b>: salen <b class="${pasa.includes(id) ? 'bad' : ''}">${F.n(a.p)}</b> · ${F.kg(a.kg)} · en la app hay ${F.n(dv2.lotes[id]?.piezas || 0)}</div>`).join('') : ''}` : '';
+    msg.classList.remove('err'); msg.textContent = pes.length && !lin ? `${tot ? 'Etiqueta del total' : 'Etiqueta'}: ${F.n(quesos)} quesos · ${F.kg(kg)}${quesos ? ' · ' + F.n(kg / quesos, 3) + ' kg/queso' : ''}` : '';
   };
-  const leer = (code, extra) => { const e = { ...pesoDeCodigo(code), ...(extra || {}) }; if (e.loteId) { const sel = m.querySelector('#ppLote'); if ([...sel.options].some(o => o.value === e.loteId)) { S2.loteId = e.loteId; sel.value = e.loteId; pintaFmt(); } else toast(`El lote ${e.loteId} no tiene quesos de ${D.variedades.get(vid)?.nombre || 'este producto'} en stock`, 'err'); } S2.escaneos.push(e); pinta(); };
+  const leer = (code, extra) => { const e = { ...pesoDeCodigo(code), ...(extra || {}) }; if (e.loteId && !S2.escaneos.some(z => z.kg > 0)) { const sel = m.querySelector('#ppLote'); if ([...sel.options].some(o => o.value === e.loteId)) { S2.loteId = e.loteId; sel.value = e.loteId; pintaFmt(); } } S2.escaneos.push(e); pinta(); irAlHueco(); };
+  const tactil = matchMedia('(pointer: coarse)').matches; const irAlHueco = () => { const h = [...m.querySelectorAll('[data-ppn]')].find(z => !z.value); if (h) h.focus(); else if (!tactil) inp.focus(); };
+  m._pistola = c => leer(c);
+  const cambiaEt = t => { const n = t.dataset.ppn, k = t.dataset.ppek; if (n != null) S2.escaneos[+n].n = Math.max(0, Math.round(num(t.value))) || ''; else if (num(t.value) > 0) S2.escaneos[+k].kg = r3(num(t.value)); pinta(); };
+  m.addEventListener('keydown', e => { if (e.key !== 'Enter' || (e.target.dataset?.ppn == null && e.target.dataset?.ppek == null)) return; e.preventDefault(); cambiaEt(e.target); irAlHueco(); });
+  m.addEventListener('change', e => { if (e.target.isConnected && (e.target.dataset?.ppn != null || e.target.dataset?.ppek != null)) cambiaEt(e.target); });
   m.addEventListener('change', async e => { if (e.target.dataset.ppfoto == null) return; const fs = [...e.target.files]; e.target.value = ''; let mal = 0;
     for (const f of fs) { try { const o = await leerFotoBascula(f, t => { msg.classList.remove('err'); msg.textContent = t; }); if (!document.body.contains(m)) return; if (!o) { mal++; continue; } const c = o.code ? pesoDeCodigo(o.code) : o, l = D.lotes.get(c.loteId) || lotes.find(z => c.loteTxt && z.id === c.loteTxt) || lotes[0]; const n = o.n || c.piezas || (l && !variosQuesos(l, c.kg) ? 1 : 0); leer(o.code || 'Foto', { foto: true, piezas: n, ...(o.code ? {} : { kg: o.kg, loteId: o.loteId, loteTxt: o.loteTxt }) }); if (!n) { msg.textContent = 'No he podido leer cuántos quesos son: escríbelo.'; msg.classList.add('err'); } } catch (x) { console.error(x); mal++; } }
     if (mal) { msg.textContent = 'No he podido leer la foto. Hazla más de cerca, recta y sin brillos.'; msg.classList.add('err'); } });
@@ -3758,8 +3770,22 @@ ACT.prepararSemana = key => {
     if (e.target.closest('[data-ppok]')) {
       if (conFmt) { m.close(); return aRepartir(); }
       try {
+        const pes = S2.escaneos.filter(z => z.kg > 0), dia = DIA ? +DIA.value : null;
+        if (S2.escaneos.some(z => z.loteTxt && !z.loteId)) throw new Error(`El lote ${S2.escaneos.find(z => z.loteTxt && !z.loteId).loteTxt} no está en la app: dalo de alta o quita esa etiqueta`);
+        const ajeno = S2.escaneos.map(z => D.lotes.get(z.loteId)).find(l => l && l.variedadId !== vid); if (ajeno) throw new Error(`El lote ${ajeno.id} es de ${comNom(ajeno.variedadId)}, no de ${comNom(vid)}: quita esa etiqueta`);
+        if (porLineas(pes)) {
+          if (pes.some(z => !(num(nEt(z)) > 0))) throw new Error('Pon cuántos quesos lleva cada etiqueta');
+          const g = porLote(pes), elig = m.querySelector('#ppF')?.value, ent = [];
+          for (const [id, a] of Object.entries(g)) { const l = D.lotes.get(id), hay = DV().lotes[id]?.piezas || 0; if (!l) throw new Error('Elige el lote'); if (l.anulado || l.bloqueo) throw new Error(`El lote ${id} está ${l.anulado ? 'anulado' : 'bloqueado'}`);
+            if (a.p > hay) throw new Error(`Del lote ${id} has puesto ${F.n(a.p)} quesos y en la app solo hay ${F.n(hay)}`); const kp = a.kg / a.p; if (kp < 0.05 || kp > 30) throw new Error(`Lote ${id}: salen ${F.n(kp, 3)} kg por queso. Revisa los quesos y los kilos`);
+            const fs = formatosReparto(l), fx = fs.find(f => f.nombre === elig) || (fs.length === 1 ? fs[0] : null); if (fs.length && !fx) throw new Error(`Elige cuáles son los del lote ${id}`);
+            const rf = fx && repartoFormatos(l), qf = rf && !rf.sinF && rf.fs.find(z => comNorm(z.nombre) === comNorm(fx.nombre)); if (qf && a.p / udsFormato(fx) > qf.queda) throw new Error(`Del lote ${id} solo quedan ${cantFmt(qf, qf.queda)} y has puesto ${F.n(a.p)}`);
+            ent.push({ vid, sem, cid, loteId: id, p: a.p, kg: a.kg, dia, codigos: a.es.map(z => z.raw).filter(z => z !== 'Foto'), formatos: fx ? [{ nombre: fx.nombre, cuenta: fx.cuenta || 'ud', porCaja: udsFormato(fx), cantidad: r2(a.p / udsFormato(fx)), uds: a.p, kg: a.kg }] : null }); }
+          if (S2.guardando) return; S2.guardando = true; let nx; try { for (const z of ent) { nx = await guardaEntrega(z); S2.escaneos = S2.escaneos.filter(y => !g[z.loteId].es.includes(y)); } } finally { S2.guardando = false; }
+          toast(`${cli?.nombre}: ${ent.map(z => `${F.n(z.p)} del lote ${z.loteId}`).join(' y ')} · ${F.kg(r3(sum(ent, z => z.kg)))}${prepCompleto(nx) ? '' : ` · faltan ${num(nx.u) - nx.prep.piezas}`}`); m.close(); render(); return;
+        }
         const loteId = m.querySelector('#ppLote').value; const p = Math.round(num(P.value)), kg = r3(num(String(K.value).replace(',', '.')));
-        if (!loteId) throw new Error('Elige el lote'); if (p < 1) throw new Error('Pon cuántos quesos'); if (!(kg > 0)) throw new Error('Escanea la etiqueta del peso o escribe los kilos');
+        if (!loteId) throw new Error('Elige el lote'); if (p < 1) throw new Error('Pon cuántos quesos'); if (!(kg > 0)) throw new Error('Escanea la etiqueta del peso o escribe los kilos'); const hayL = DV().lotes[loteId]?.piezas || 0; if (p > hayL) throw new Error(`Del lote ${loteId} has puesto ${F.n(p)} quesos y en la app solo hay ${F.n(hayL)}`);
         const kp = kg / p; if (kp < 0.05 || kp > 30) throw new Error(`Salen ${F.n(kp, 3)} kg por queso: revisa los datos`);
         const fs = fmtsLote(), fx = fs.find(f => f.nombre === m.querySelector('#ppF')?.value); if (fs.length && !fx) throw new Error('Elige cuáles son');
         const rf = fx && repartoFormatos(D.lotes.get(loteId)), qf = rf && !rf.sinF && rf.fs.find(z => comNorm(z.nombre) === comNorm(fx.nombre)); if (qf && p / udsFormato(fx) > qf.queda) throw new Error(`Del lote ${loteId} solo quedan ${cantFmt(qf, qf.queda)}`);
@@ -4383,6 +4409,7 @@ Para los quesos que compramos a otro productor y maduramos nosotros: **🧀 Ques
 Estos lotes no cuentan en los rendimientos de leche ni en la producción propia.` },
   { id: 'pesar', t: 'Los kilos: cuándo se pesa un lote', p: ['kilos', 'peso', 'pesar', 'sin pesar', 'báscula', 'stock kilos'], x: `
 Los kilos de verdad se conocen cuando se pesan los quesos para un cliente, no al fabricar. Por eso un lote nuevo aparece «sin pesar». En el **alta de lotes en stock (inventario inicial)** tampoco hace falta poner los kilos: se dejan vacíos y se pesan más adelante. Con **📋 Pegar varios lotes (Excel)** entran muchos de una vez.
+Si al pesar pasas varias etiquetas, cada una lleva sus quesos y sus kilos, y pueden ser de **lotes distintos**: cada parte sale de su lote. Si algo no cuadra, el aviso sale en rojo.
 La primera vez que se pesan quesos de un lote (al preparar un pedido con ⚖), la app calcula los kilos por queso y con eso pone los kilos de todo el lote.
 También se puede pesar un lote desde su ficha (**⚖ Pesar**) o desde Pedidos de la semana → Lotes y salidas.
 Los rendimientos solo cuentan lotes ya pesados.` },
@@ -5531,7 +5558,7 @@ const enHojaComercial = () => location.hash === '#plan' && TAB.plan === 'comerci
 ACT.comLeer = (files, codigos = []) => { const cid = comCid(); if (!cid) return; const cur = lunesDe(hoy()), sem = TAB.comVista === 'semanas' ? cur : TAB.comSem || cur; ACT.repartir('', cid, sem, null, { dia: sem === cur ? Math.min(5, (diaSem(hoy()) + 6) % 7) : 0, files: Array.isArray(files) ? files : [], codigos: Array.isArray(codigos) ? codigos : [] }); };
 /* Si se dispara la pistola con el cursor en una casilla de cantidad, el código no se queda ahí: se lee como etiqueta */
 document.addEventListener('keydown', e => {
-  const i = e.target; if (e.key !== 'Enter' || !i.matches?.('[data-comdia],[data-com],[data-rpn],[data-rpk]')) return; const v = String(i.value), k = v.search(/01\d{14}(?:17|15|31|10)\d{6}/); if (v.length < 24 || k < 0) return;
+  const i = e.target; if (e.key !== 'Enter' || !i.matches?.('[data-comdia],[data-com],[data-rpn],[data-rpk],[data-ppn],[data-ppek]')) return; const v = String(i.value), k = v.search(/01\d{14}(?:17|15|31|10)\d{6}/); if (v.length < 24 || k < 0) return;
   e.preventDefault(); e.stopImmediatePropagation(); const c = v.slice(k); i.value = i.defaultValue; const ven = MODALS[MODALS.length - 1]; if (ven?._pistola) ven._pistola(c); else { i.blur(); ACT.comLeer([], [c]); }
 }, true);
 document.addEventListener('change', e => { const i = e.target.closest?.('[data-comfoto]'); if (!i) return; const fs = [...i.files]; i.value = ''; if (fs.length) ACT.comLeer(fs); });
