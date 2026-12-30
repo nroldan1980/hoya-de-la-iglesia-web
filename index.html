@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="157858494d"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="7c266369ae"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -3415,7 +3415,7 @@ VIEWS.plan = {
       `<div class="filt">${prodSel}<span style="flex:1"></span>${nav}</div>` + tabsH;
     if (tab === 'correo' && conCorreo()) return head('Pedidos del correo', '', 'Lo que llega a ' + CORREO_DE + '. Revísalo y acéptalo: hasta entonces no entra en los pedidos.') + tabsH + correoHtml();
     if (tab === 'tienda') return tdCabecera() + tabsH + tdCuerpo();
-    if (tab === 'comercial') return head('Pedidos de la semana', comerciales().length ? btn('comExcel', 'Excel del día o de la semana') : '', 'Hoja del comercial: lo que se lleva en la furgoneta, todos los productos juntos.') + tabsH + (comerciales().length && TAB.comVista === 'semanas' ? `<div class="filt"><span style="flex:1"></span>${nav}</div>` : '') + comercialHtml(semanas, cur);
+    if (tab === 'comercial') return head('Pedidos de la semana', comerciales().length ? btn('comLeer', '📷 Leer etiquetas de la báscula', 'primary') + btn('comExcel', 'Excel del día o de la semana') : '', 'Hoja del comercial: lo que se lleva en la furgoneta, todos los productos juntos.') + tabsH + (comerciales().length && TAB.comVista === 'semanas' ? `<div class="filt"><span style="flex:1"></span>${nav}</div>` : '') + comercialHtml(semanas, cur);
     if (tab === 'resumen') return head('Pedidos de la semana', btn('albaranesFactusol', '📄 Albaranes para FactuSol', 'primary') + btn('resumenExcel', 'Excel'), 'Totales de lo pesado y entregado por día, semana o mes: por cliente y por lote, para cuadrar.') + tabsH + resumenHtml(cur);
     if (tab === 'semanas') return cab + planSemanasHtml(vid, base, cur);
     if (tab === 'lotes') return cab + planLotesHtml(vid, base, cur) + pesarSemanaHtml(vid, st, cur);
@@ -4430,6 +4430,7 @@ En **Pedidos de la semana → 🚐 Comercial** está la hoja del comercial con t
 - **Por días**: es la hoja de pedido, con todos los productos y los días de lunes a viernes (el sábado se añade con **+ Sábado**). Debajo de cada día está **⚖ pesar** para pesar lo de ese día.
 - **Por semanas**: un número por semana, editable directamente.
 - **Por meses**: quesos y kilos de cada producto mes a mes.
+**📷 Leer etiquetas de la báscula**: elige el día y pasa el lector por cada etiqueta, o hazle una foto. No hay que buscar el producto: la app sabe cuál es, de qué lote y cuánto pesa, lo apunta en ese día aunque no estuviera pedido y lo descuenta del lote. Una etiqueta por foto. Si pesas varios quesos juntos, el código de barras no dice cuántos son: con la foto la app lee el número de arriba de la etiqueta; con el lector hay que escribirlo. Si de una foto no saca el lote o los kilos, te los pide en su línea.
 **🗑 Vaciar esta hoja** borra todo lo del comercial de la semana que estás viendo; lo que estuviera pesado vuelve al stock.
 Con **+ Añadir producto nuevo** pones uno que no esté; con **✕** lo quitas y con **✎** le pones una nota. El botón **Excel del día o de la semana** saca la hoja con los lotes.
 Los productos nunca se suman entre sí: cada uno va por separado.` },
@@ -5438,7 +5439,7 @@ const cantFmt = (f, n) => CUBO[fmtFam(f.nombre)] ? `${F.n(n)} cubo${n === 1 ? ''
 /* Un cubo lleva «unos» 10 quesos: se deja pasar un poco de lo que dice el stock, para no parar un reparto por la cuenta */
 const margenCubo = n => CUBO[fmtFam(n)] ? 1.2 : 1;
 /* Apunta una entrega a un cliente: pone los kilos de verdad, saca los quesos del stock y la guarda en su pedido de la semana */
-async function guardaEntrega({ vid, sem, cid, loteId, p, ps = p, kg, dia = null, codigos = [], formatos = null }) {
+async function guardaEntrega({ vid, sem, cid, loteId, p, ps = p, kg, dia = null, codigos = [], formatos = null, ponDia = false }) {
   const cli = D.clientes.get(cid); const l = D.lotes.get(loteId); const stl = DV().lotes[loteId]; if ((stl?.piezas || 0) < ps) throw new Error(`En el lote ${loteId} solo quedan ${stl?.piezas || 0} ${l?.formatos ? 'unidades' : 'quesos'}`);
   const kp = kg / p; const mixto = !!l.formatos?.length && !l.pesoReal; // con formatos distintos no vale un peso medio: solo se ponen los kilos de lo que sale
   if (!l.pesoReal && !mixto) { for (const [u, z] of Object.entries(stl.ubic)) { if (!(z.piezas > 0)) continue; const dk = r3(z.piezas * kp - z.kg); if (Math.abs(dk) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId, ubicId: u, piezas: 0, kg: dk, nota: `Pesaje al preparar el pedido de ${cli?.nombre || ''}` }); } const { kgEstimado: _e, sinPesar: _s, ...lr } = l; await put('lotes', loteId, { ...lr, kg: r2(kp * num(l.piezas)), pesoReal: { fecha: hoy(), piezas: p, kg, kgPieza: r3(kp), de: 'pedido ' + (cli?.nombre || '') } }, 'peso real', `${F.n(kp, 3)} kg/queso`); }
@@ -5452,22 +5453,71 @@ async function guardaEntrega({ vid, sem, cid, loteId, p, ps = p, kg, dia = null,
   const id = planId(vid, sem); const doc = D.plansem.get(id) || { variedadId: vid, semana: sem, c: {} }; const c = { ...(doc.c || {}) }; const x0 = c[cid] || {};
   const partes = [...partesPrep(x0).map(({ partes: _p, ...q }) => q), { fecha: hoy(), ...(dia != null ? { dia } : {}), loteId, piezas: p, kg, salidas, codigos: codigos.slice(0, 80), ...(formatos?.length ? { formatos } : {}) }];
   const prep = agregaPrep(partes); const u = Math.max(num(x0.u), prep.piezas);
-  const nx = { ...x0, u, prep }; nx.est = prepCompleto(nx) ? 'preparado' : (x0.est === 'preparado' ? 'mandado' : x0.est || 'mandado');
-  if (nx.dias && u > sum(nx.dias, n => num(n)) + num(nx.sinDia)) nx.sinDia = u - sum(nx.dias, n => num(n));
+  const nx = { ...x0, u, prep };
+  if (ponDia && dia != null) { // hoja del comercial: lo leído se apunta en su día aunque no estuviera pedido
+    const ds = x0.dias ? x0.dias.slice() : Array(6).fill(0), mas = Math.max(0, pesadoDia(nx, dia).q - num(ds[dia])); ds[dia] = num(ds[dia]) + mas;
+    const sd = Math.max(0, (x0.dias ? num(x0.sinDia) : num(x0.u)) - mas), t = sum(ds, n => num(n)); nx.dias = ds; nx.u = Math.max(t + sd, prep.piezas); nx.sinDia = nx.u - t; }
+  nx.est = prepCompleto(nx) ? 'preparado' : (x0.est === 'preparado' ? 'mandado' : x0.est || 'mandado');
+  if (!ponDia && nx.dias && u > sum(nx.dias, n => num(n)) + num(nx.sinDia)) nx.sinDia = u - sum(nx.dias, n => num(n));
   c[cid] = nx;
   await put('plansem', id, { ...doc, variedadId: vid, semana: sem, c }, 'pedido preparado', `${cli?.nombre}: ${p} quesos · ${kg} kg · lote ${loteId}${partes.length > 1 ? ' (entrega ' + partes.length + ')' : ''}`);
   // lote con formatos ya repartido entero: sus kilos son la suma de lo pesado
   if (mixto) { const fin = DV().lotes[loteId]; const kt = r2(fin?.vendidoKg); if (fin && fin.piezas <= 0 && kt > 0 && num(fin.vendidoP) >= num(l.piezas)) { const { kgEstimado: _e, sinPesar: _s, ...lr } = D.lotes.get(loteId); await put('lotes', loteId, { ...lr, kg: kt, pesoReal: { fecha: hoy(), piezas: num(l.piezas), kg: kt, kgPieza: r3(kt / num(l.piezas)), de: 'reparto completo' } }, 'peso real', `${F.n(kt, 2)} kg`); } }
   return nx;
 }
-ACT.repartir = (arg, cid0, sem0, vid0) => {
+/* La etiqueta de varios quesos juntos lleva en el código los kilos y el lote, pero no cuántos son: solo va impreso arriba. Kilos aproximados de un queso del lote, para saber si son varios */
+const kgQueso = l => num(l?.pesoReal?.kgPieza) || pesoMedio(l?.variedadId);
+const variosQuesos = (l, kg) => !!l && !esFresco(l.variedadId) && kg > kgQueso(l) * 1.7;
+/* Lo que se saca del texto de una etiqueta de la báscula: lote, kilos, producto y formato */
+function analizaBascula(texto) {
+  const t = sinAcET(texto).replace(/[|]/g, 'I').replace(/[ \t]+/g, ' '), o = {}; const kn = s => num(String(s).replace(',', '.'));
+  const hum = t.replace(/\s+/g, '').match(/\(01\)\d{14}(?:\(\d{2,4}\)[A-Z0-9\-\/.]+)+/); if (hum && codigoBueno(hum[0])) { const g = pesoDeCodigo(hum[0]); for (const k of ['kg', 'gtin', 'loteId', 'loteTxt']) if (g[k]) o[k] = g[k]; } // los números que van debajo de las barras
+  if (!o.loteId) { const pal = t.split(/[^A-Z0-9\-\/.]+/).map(w => w.replace(/^[.\-\/]+|[.\-\/]+$/g, '')); const ids = [...new Set(pal.filter(w => w.length >= 4 && D.lotes.has(w)))]; const mL = /\bLOTE?\b\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\/.]{2,20})/.exec(t);
+    if (mL && D.lotes.has(mL[1])) o.loteId = mL[1]; else if (ids.length === 1) o.loteId = ids[0]; else if (mL && /\d/.test(mL[1])) o.loteTxt = o.loteTxt || mL[1]; }
+  if (!(o.kg > 0)) { const N = '(\\d{1,3}[.,]\\d{1,3})'; const m = new RegExp('NETO[^0-9]{0,20}' + N).exec(t) || [...t.matchAll(new RegExp(N + '\\s*(?:KG|KILOS?)\\b', 'g'))].filter(z => !/(TARA|BRUTO)[^0-9]{0,12}$/.test(t.slice(0, z.index)))[0] || new RegExp('(?:PESO|KG|KILOS)[^0-9]{0,12}' + N).exec(t); if (m && kn(m[1]) > 0) o.kg = r3(kn(m[1])); }
+  const w = new Set(t.split(/[^A-Z0-9]+/)); let mejor = 0; for (const v of D.variedades.values()) { if (v.inactivo) continue; const ws = sinAcET(v.nombre).split(/[^A-Z0-9]+/).filter(Boolean), n = ws.join('').length; if (n > mejor && ws.every(x => w.has(x))) { mejor = n; o.vid = v.id; } }
+  // cuántos quesos: el número suelto de arriba, antes de los ingredientes
+  const cab = t.split(/INGR[EF]DI|\bPESO\b|CADUC|\bLOTE\b/)[0]; const mn = /IGLESIA[^A-Z0-9]{0,30}(\d{1,3})(?![\d.,])(?!\s*PICOS)/.exec(cab) || /(?:^|\n)\s*(\d{1,3})\s*(?:\n|$)/.exec(cab); if (mn && +mn[1] > 0) o.n = +mn[1];
+  o.fam = fmtFam(t); return o;
+}
+/* Barras impresas a rayas (cabezal gastado) o foto torcida: se endereza un poco y se promedia de arriba abajo antes de leer.
+   Solo vale si trae kilos, lote y una fecha posible, y sale dos veces igual o su lote está en la app */
+/* (el dígito de control del artículo no se mira: la báscula no pone el estándar) */
+const codigoBueno = c => { const g = gs1(c); return !!(g.gtin && g.kg > 0 && g.lote && (!g.cad || /^20\d\d-(0[1-9]|1[0-2])-/.test(g.cad))); };
+async function leerBarrasRotas(img) {
+  const Z = await cargarZXW(); if (!Z) return null; const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, k = Math.min(1, 2600 / Math.max(W, H)); const visto = {};
+  for (const g of [-2, 0, 2, -4, 4, 88, 90, 92]) { const q = g > 45, w = Math.round((q ? H : W) * k), h = Math.round((q ? W : H) * k); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.translate(w / 2, h / 2); cx.rotate(g * Math.PI / 180); cx.drawImage(img, -W * k / 2, -H * k / 2, W * k, H * k); const id = cx.getImageData(0, 0, w, h), d = id.data;
+    const L = new Uint8Array(w * h); for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = (d[j] * 306 + d[j + 1] * 601 + d[j + 2] * 117) >> 10;
+    const R = Math.max(3, Math.round(h / 180)), s = new Int32Array(w); let n = 0; for (let y = 0; y < R; y++, n++) for (let x = 0; x < w; x++) s[x] += L[y * w + x];
+    for (let y = 0; y < h; y++) { if (y + R < h) { n++; for (let x = 0, o = (y + R) * w; x < w; x++) s[x] += L[o + x]; } if (y - R - 1 >= 0) { n--; for (let x = 0, o = (y - R - 1) * w; x < w; x++) s[x] -= L[o + x]; } for (let x = 0, j = y * w * 4; x < w; x++, j += 4) d[j] = d[j + 1] = d[j + 2] = s[x] / n; }
+    try { for (const z of await Z.readBarcodes(id, { tryHarder: true, textMode: 'Plain', maxNumberOfSymbols: 3, formats: ['Code128'] })) if (z.isValid !== false && z.text && codigoBueno(z.text)) { visto[z.text] = (visto[z.text] || 0) + 1; if (visto[z.text] > 1 || D.lotes.has(gs1(z.text).lote)) return z.text; } } catch (e) { console.warn('lector', e); }
+    await new Promise(q2 => setTimeout(q2, 0)); }
+  return null;
+}
+/* Del texto de la foto, solo cuántos quesos son; si no cuadra con los kilos, no se pone */
+async function quesosFoto(file, aviso, espera) {
+  const img = await abrirImagen(file); for (const prep of [fotoSinSombras, fotoParaOCR]) { const n = analizaBascula(await ocrTexto(file, aviso, img, prep)).n; if (n && n > espera * 0.6 && n < espera * 1.6) return n; } return 0;
+}
+/* Foto de una etiqueta de la báscula: primero el código de barras (exacto) y, si no se lee, el texto */
+async function leerFotoBascula(file, aviso) {
+  let cod = {}; if (!window.__ocrPrueba) { aviso('Leyendo el código de barras…'); const im = await abrirImagen(file); if (!im) throw new Error('No se ha podido abrir la foto'); let c = await leerCodigoWasm(im); if (!c || !codigoBueno(c)) c = await leerBarrasRotas(im) || c || await leerFoto(file, aviso); if (c) { cod = pesoDeCodigo(c); if (cod.kg > 0 && (cod.loteId || cod.loteTxt)) { if (!cod.loteId || cod.piezas || !variosQuesos(D.lotes.get(cod.loteId), cod.kg)) return { code: c }; const n = await quesosFoto(file, aviso, cod.kg / kgQueso(D.lotes.get(cod.loteId))).catch(() => 0); return { code: c, n }; } } }
+  const img = await abrirImagen(file); if (!img) throw new Error('No se ha podido abrir la foto'); const o = {};
+  for (const prep of window.__ocrPrueba ? [fotoParaOCR] : [fotoSinSombras, fotoParaOCR]) { const x = analizaBascula(await ocrTexto(file, aviso, img, prep)); for (const [k, v] of Object.entries(x)) if (v && !o[k]) o[k] = v; if (o.kg > 0 && o.loteId) break; }
+  for (const k of ['kg', 'gtin', 'loteId']) if (cod[k]) o[k] = cod[k];
+  return o.kg > 0 || o.loteId || o.loteTxt || o.vid ? o : null;
+}
+/* Hoja del comercial: se pasan las etiquetas y la app sabe sola qué producto es cada una */
+ACT.comLeer = () => { const cid = comCid(); if (!cid) return; const cur = lunesDe(hoy()), sem = TAB.comVista === 'semanas' ? cur : TAB.comSem || cur; ACT.repartir('', cid, sem, null, { dia: sem === cur ? Math.min(5, (diaSem(hoy()) + 6) % 7) : 0 }); };
+ACT.repartir = (arg, cid0, sem0, vid0, com = null) => {
   const lote0 = arg && D.lotes.get(arg); let filas = []; let guardando = false; const cods = new Map();
   const cls = opts('clientes');
-  const m = modal(`<h3>📦 Repartir${lote0 ? ' el lote ' + esc(lote0.id) : ''}</h3><p class="sub">Elige el cliente y pasa el lector por la etiqueta de la báscula de cada caja o cubo que se lleva. Al guardar, eliges el siguiente.</p>
-    <div class="cols2"><div class="fld"><label for="rpCli">¿Para quién?</label><select id="rpCli"><option value="">— elegir cliente —</option>${cls.map(([v, t]) => `<option value="${esc(v)}" ${v === cid0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fld"><label for="rpNue">…o un cliente nuevo</label><input id="rpNue" autocomplete="off" placeholder="P. ej. Tienda de la cueva"></div></div>
+  const m = modal(`<h3>${com ? '📷 Etiquetas para ' + esc(D.clientes.get(cid0)?.nombre || '') : '📦 Repartir' + (lote0 ? ' el lote ' + esc(lote0.id) : '')}</h3><p class="sub">${com ? 'Pasa el lector por cada etiqueta de la báscula o hazle una foto. La app sabe sola qué producto es, de qué lote y cuánto pesa. Una etiqueta en cada foto. Con el lector, si pesaste varios quesos juntos, escribe cuántos son: el código de barras no lo dice.' : 'Elige el cliente y pasa el lector por la etiqueta de la báscula de cada caja o cubo que se lleva. Al guardar, eliges el siguiente.'}</p>
+    ${com ? `<div class="fld"><label for="rpDia">¿Para qué día?</label><select id="rpDia">${DIAS6.map((d, i) => `<option value="${i}" ${i === com.dia ? 'selected' : ''}>${d} ${F.d(addDays(sem0, i)).slice(0, 5)}</option>`).join('')}</select></div>` : ''}<div class="cols2" ${com ? 'hidden style="display:none"' : ''}><div class="fld"><label for="rpCli">¿Para quién?</label><select id="rpCli"><option value="">— elegir cliente —</option>${cls.map(([v, t]) => `<option value="${esc(v)}" ${v === cid0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div><div class="fld"><label for="rpNue">…o un cliente nuevo</label><input id="rpNue" autocomplete="off" placeholder="P. ej. Tienda de la cueva"></div></div>
     <form class="lector" novalidate><label for="rpIn">Etiqueta de la báscula</label><div class="lrow"><input id="rpIn" type="text" autocomplete="off" placeholder="Pasa el lector…"><button class="btn" type="button" data-rpcam aria-label="Leer con la cámara">${ICO_BAR}</button></div></form>
+    <div class="lfoto"><label class="btn">📷 Foto de la etiqueta<input type="file" accept="image/*" capture="environment" data-rpfoto hidden></label><label class="btn">🖼 Elegir fotos<input type="file" accept="image/*" multiple data-rpfoto hidden></label></div>
     <div id="rpList"></div>${lote0 ? '<p><button type="button" class="btn sm" data-rpmano>+ Añadir sin etiqueta</button></p>' : ''}<p class="sub" id="rpMsg" role="status"></p><div id="rpQueda"></div>
-    <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-rpok>Guardar y seguir</button></div>`, { wide: true });
+    <div class="mfoot"><button class="btn" data-cancel>Cerrar</button><button class="btn primary" data-rpok>${com ? 'Guardar' : 'Guardar y seguir'}</button></div>`, { wide: true });
   const $m = s => m.querySelector(s); const msg = (t, mal) => { $m('#rpMsg').textContent = t || ''; $m('#rpMsg').classList.toggle('err', !!mal); };
   const lt = f => D.lotes.get(f.loteId); const udsDe = f => { const x = formatosReparto(lt(f)).find(z => z.nombre === f.fmt); return Math.round(num(f.cant)) * (esFresco(lt(f)?.variedadId) && /^(CASSOLETA|SERVIFRES|BARRA)$/.test(fmtFam(f.fmt)) ? 1 : udsFormato(x)); }; const stkDe = f => f.qs > 0 ? f.qs : Math.round(num(f.cant)) * factorLote(lt(f), f.fmt); // lo que se lleva y lo que baja del stock
   const totalesLote = () => { const t = {}; for (const f of filas) if (f.loteId && !f.total) t[f.loteId] = (t[f.loteId] || 0) + stkDe(f); return t; };
@@ -5477,26 +5527,36 @@ ACT.repartir = (arg, cid0, sem0, vid0) => {
   const pinta = () => {
     marca(); const buenas = filas.filter(f => f.loteId && !f.total);
     $m('#rpList').innerHTML = filas.length ? `<div class="tscroll"><table class="tbl"><thead><tr><th>Producto y lote</th><th class="num">Cubos o piezas</th><th class="num">Kg</th><th></th></tr></thead><tbody>${filas.map((f, i) => {
-      const l = lt(f); if (!l) return `<tr><td colspan="3"><span class="bad">${f.loteTxt ? `El lote ${esc(f.loteTxt)} no está en la app: dalo de alta primero` : 'No entiendo esta etiqueta'}</span> <small>${esc(f.code)}</small></td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`;
-      const fs = formatosReparto(l); const rep = f.code && filas.findIndex(z => z.code === f.code) < i;
-      return `<tr${f.total ? ' class="sub"' : ''}><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}${f.total ? ' <b>(etiqueta del total, no se cuenta)</b>' : rep ? '<br><small class="bad">Igual que otra: quítala si la has pasado dos veces</small>' : ''}<div class="sub">Lote ${esc(l.id)}</div>${fs.length ? `<select style="max-width:170px" data-rpf="${i}" aria-label="Formato"><option value="">¿Cuál?</option>${fs.map(z => `<option value="${esc(z.nombre)}" ${z.nombre === f.fmt ? 'selected' : ''}>${esc(fmtVenta(z))}</option>`).join('')}</select>` : ''}</td><td class="num"><input data-rpn="${i}" type="number" min="1" step="1" inputmode="numeric" value="${esc(f.cant)}" style="width:72px" aria-label="Cuántos">${esFresco(l.variedadId) && CUBO[fmtFam(f.fmt)] && !f.total ? `<label class="rpq">con <input data-rpq="${i}" type="number" min="1" step="1" inputmode="numeric" value="${stkDe(f)}" aria-label="Quesos que lleva"> quesos</label>` : ''}</td><td class="num">${f.code ? `<b>${F.n(f.kg, 3)}</b>` : `<input data-rpk="${i}" inputmode="decimal" value="${f.kg || ''}" style="width:84px" aria-label="Kilos">`}</td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '';
-    msg(buenas.length ? `${F.n(sum(buenas, f => num(f.cant)))} en la lista · ${F.kg(r3(sum(buenas, f => f.kg)))}` : '');
+      const l = lt(f); if (!l && f.elige) return `<tr><td>${f.vid ? `<b>${esc(comNom(f.vid))}</b><br>` : ''}<select style="max-width:220px" data-rpl="${i}" aria-label="Lote"><option value="">¿De qué lote es?</option>${lotesPara(f).map(z => `<option value="${esc(z.id)}">${esc(comNom(z.variedadId))} · ${esc(z.id)}</option>`).join('')}</select><div class="sub">${f.loteTxt ? 'He leído «' + esc(f.loteTxt) + '» y no está en la app' : 'La etiqueta no me dice el lote'}</div></td><td></td><td class="num">${f.kg ? F.n(f.kg, 3) : ''}</td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`;
+      if (!l) return `<tr><td colspan="3"><span class="bad">${f.loteTxt ? `El lote ${esc(f.loteTxt)} no está en la app: dalo de alta primero` : 'No entiendo esta etiqueta'}</span> <small>${esc(f.code)}</small></td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`;
+      const fs = formatosReparto(l); const rep = f.code ? filas.findIndex(z => z.code === f.code) < i : f.foto && filas.findIndex(z => z.foto && z.loteId === f.loteId && z.kg === f.kg) < i;
+      return `<tr${f.total ? ' class="sub"' : ''}><td>${esc(D.variedades.get(l.variedadId)?.nombre || '')}${f.total ? ' <b>(etiqueta del total, no se cuenta)</b>' : rep ? '<br><small class="bad">Igual que otra: quítala si la has pasado dos veces</small>' : ''}<div class="sub">Lote ${esc(l.id)}${f.foto ? ' · leído de la foto: compruébalo' : ''}</div>${fs.length ? `<select style="max-width:170px" data-rpf="${i}" aria-label="Formato"><option value="">¿Cuál?</option>${fs.map(z => `<option value="${esc(z.nombre)}" ${z.nombre === f.fmt ? 'selected' : ''}>${esc(fmtVenta(z))}</option>`).join('')}</select>` : ''}</td><td class="num"><input data-rpn="${i}" type="number" min="1" step="1" inputmode="numeric" value="${esc(f.cant)}" ${f.cant ? '' : 'placeholder="?"'} style="width:72px" aria-label="Cuántos">${f.total || !variosQuesos(l, f.kg) ? '' : f.cant ? `<div class="sub">${F.n(f.kg / num(f.cant), 2)} kg/queso${f.nFoto ? ' · leído de la foto' : ''}</div>` : '<div class="bad"><small>¿Cuántos quesos?</small></div>'}${esFresco(l.variedadId) && CUBO[fmtFam(f.fmt)] && !f.total ? `<label class="rpq">con <input data-rpq="${i}" type="number" min="1" step="1" inputmode="numeric" value="${stkDe(f)}" aria-label="Quesos que lleva"> quesos</label>` : ''}</td><td class="num">${f.code && !f.foto ? `<b>${F.n(f.kg, 3)}</b>` : `<input data-rpk="${i}" inputmode="decimal" value="${f.kg || ''}" style="width:84px" aria-label="Kilos">`}</td><td><button type="button" class="btn sm ghost" data-rpdel="${i}" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</tbody></table></div>` : '';
+    const pp = {}; for (const f of buenas) { const k = lt(f).variedadId, n = f.fmt && f.fmt !== 'Normal' ? nomFmt(k, fmtRotulo(f.fmt)) : comNom(k), a = pp[n] || (pp[n] = { n: 0, kg: 0 }); a.n += num(f.cant); a.kg = r3(a.kg + num(f.kg)); } // cada producto por separado
+    msg(Object.entries(pp).map(([n, a]) => `${n}: ${F.n(a.n)} · ${F.kg(a.kg)}`).join('   |   '));
     const dv = DV(), t = totalesLote(); const ids = [...new Set([...(lote0 ? [lote0.id] : []), ...Object.keys(t)])];
     $m('#rpQueda').innerHTML = ids.map(id => { const l = D.lotes.get(id); const q = (dv.lotes[id]?.piezas || 0) - (t[id] || 0); const rf = repartoFormatos(l); const enL = z => sum(filas.filter(f => f.loteId === id && !f.total && sinAcET(f.fmt) === sinAcET(z.nombre)), f => num(f.cant));
       return `<div class="calcbox">Lote <b>${esc(id)}</b>: salieron ${rf ? esc(formatosLoteTxt(l)) : F.n(l.piezas)} · después de esto quedan <b class="${q < 0 ? 'bad' : ''}">${rf && !rf.sinF ? esc(rf.fs.map(z => cantFmt(z, z.queda - enL(z))).join(' · ')) : F.n(q) + (l.formatos ? ' unidades' : '')}</b></div>`; }).join('');
   };
-  const leer = code => {
+  const lotesPara = f => { const st = DV().lotes; const ls = [...D.lotes.values()].filter(l => !l.anulado && !l.bloqueo && (st[l.id]?.piezas || 0) > 0).sort(by(l => l.fecha + l.id, -1)); const suyos = f.vid ? ls.filter(l => l.variedadId === f.vid || (esFresco(f.vid) && esFresco(l.variedadId))) : f.fam && CUBO[f.fam] ? ls.filter(l => esFresco(l.variedadId)) : []; return suyos.length ? suyos : ls; };
+  const fmtLeido = (l, gt, fam) => { const fs = l ? formatosReparto(l) : []; return fs.find(z => gt && gtinLimpio(z.gtin) === gt)?.nombre || cods.get(l?.variedadId + gt) || (fam && fs.find(z => fmtFam(z.nombre) === fam)?.nombre) || (fs.length === 1 ? fs[0].nombre : '') || (l?.formatos?.length === 1 && fs.find(z => sinAcET(z.nombre) === sinAcET(l.formatos[0].nombre))?.nombre) || ''; };
+  const cuantos = (l, kg, n) => variosQuesos(l, kg) ? (n > kg / kgQueso(l) * 0.6 && n < kg / kgQueso(l) * 1.6 ? n : '') : 1;
+  const meteFoto = o => { const l = D.lotes.get(o.loteId); if (l?.anulado || l?.bloqueo) { msg(`El lote ${l.id} está ${l.anulado ? 'anulado' : 'bloqueado'}: no se puede repartir.`, true); return; } const gt = gtinLimpio(o.gtin); filas.push({ code: '', foto: true, gtin: gt, kg: o.kg || 0, cant: cuantos(l, o.kg, o.n), loteId: l ? l.id : '', loteTxt: o.loteTxt || '', vid: o.vid, fam: o.fam, elige: !l, fmt: fmtLeido(l, gt, o.fam) }); pinta(); if (l && !(o.kg > 0)) msg('No he podido leer los kilos de la foto: escríbelos en su línea.', true); };
+  const leer = (code, n) => {
     code = String(code || '').trim(); if (!code) return; const e = pesoDeCodigo(code); const l = D.lotes.get(e.loteId);
     if (l && !(e.kg > 0)) { msg(`Esa es la etiqueta del lote ${l.id}, sin kilos. Pasa la de la báscula.`, true); return; }
     if (l?.anulado || l?.bloqueo) { msg(`El lote ${l.id} está ${l.anulado ? 'anulado' : 'bloqueado'}: no se puede repartir.`, true); return; }
-    const gt = gtinLimpio(e.gtin); const fs = l ? formatosReparto(l) : []; const f = fs.find(z => gt && gtinLimpio(z.gtin) === gt)?.nombre || cods.get(l?.variedadId + gt) || (fs.length === 1 ? fs[0].nombre : '');
-    filas.push({ code, gtin: gt, kg: e.kg || 0, cant: e.piezas > 0 && !fs.length ? e.piezas : 1, loteId: l ? l.id : '', loteTxt: e.loteTxt || '', fmt: f }); pinta();
+    const gt = gtinLimpio(e.gtin); const fs = l ? formatosReparto(l) : []; const f = fmtLeido(l, gt);
+    filas.push({ code, gtin: gt, kg: e.kg || 0, cant: e.piezas > 0 && !fs.length ? e.piezas : cuantos(l, e.kg, n), nFoto: n > 0, loteId: l ? l.id : '', loteTxt: e.loteTxt || '', elige: !l && !e.loteTxt && e.kg > 0, vid: gt && [...D.variedades.values()].find(v => !v.inactivo && formatosDe(v.id).some(z => z.gtin && gtinLimpio(z.gtin) === gt))?.id, fmt: f }); pinta();
   };
-  const inp = $m('#rpIn'); setTimeout(() => (lote0 || !cls.length ? $m('#rpCli') : $m('#rpCli')).focus(), 50);
+  const inp = $m('#rpIn'); setTimeout(() => { if (!cid0) $m('#rpCli').focus(); else if (!matchMedia('(pointer: coarse)').matches) inp.focus(); }, 50);
   m.querySelector('form').addEventListener('submit', e => e.preventDefault());
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); leer(inp.value); inp.value = ''; } });
-  m.addEventListener('change', e => {
-    const t = e.target; if (t.id === 'rpCli') { if (t.value) $m('#rpNue').value = ''; inp.focus(); return; } if (t.id === 'rpNue') { if (t.value.trim()) $m('#rpCli').value = ''; return; }
+  m.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.dataset.rpfoto != null) { const fs = [...t.files]; t.value = ''; let mal = 0; for (const f of fs) { try { const o = await leerFotoBascula(f, x => msg(x)); if (!document.body.contains(m)) return; if (!o) mal++; else if (o.code) leer(o.code, o.n); else meteFoto(o); } catch (x) { console.error(x); mal++; } } if (mal) msg(`${mal > 1 ? mal + ' fotos no se han podido leer' : 'No he podido leer la foto'}. Hazla más de cerca, recta y sin brillos, o pasa el lector.`, true); return; }
+    if (t.dataset.rpl != null) { const f = filas[+t.dataset.rpl]; if (!t.value) return; f.loteId = t.value; f.fmt = fmtLeido(lt(f), f.gtin, f.fam); f.cant = cuantos(lt(f), f.kg); pinta(); return; }
+    if (t.id === 'rpDia') { inp.focus(); return; }
+    if (t.id === 'rpCli') { if (t.value) $m('#rpNue').value = ''; inp.focus(); return; } if (t.id === 'rpNue') { if (t.value.trim()) $m('#rpCli').value = ''; return; }
     if (t.dataset.rpf != null) { const f = filas[+t.dataset.rpf]; f.fmt = t.value; f.qs = 0; if (f.gtin) { cods.set(lt(f).variedadId + f.gtin, f.fmt); for (const z of filas) if (z.gtin === f.gtin && z.loteId && lt(z).variedadId === lt(f).variedadId && !z.fmt) z.fmt = f.fmt; } pinta(); }
     if (t.dataset.rpn != null) { const f = filas[+t.dataset.rpn]; f.cant = Math.max(1, Math.round(num(t.value))); f.qs = 0; pinta(); }
     if (t.dataset.rpq != null) { filas[+t.dataset.rpq].qs = Math.max(0, Math.round(num(t.value))); pinta(); }
@@ -5510,24 +5570,25 @@ ACT.repartir = (arg, cid0, sem0, vid0) => {
     if (!e.target.closest('[data-rpok]') || guardando) return;
     guardando = true;
     try {
-      const F1 = filas.filter(f => f.loteId && !f.total); if (!F1.length) throw new Error('Pasa al menos una etiqueta');
+      const F1 = filas.filter(f => f.loteId && !f.total); if (!F1.length && !filas.some(f => !f.loteId)) throw new Error('Pasa al menos una etiqueta');
+      if (filas.some(f => !f.loteId && f.elige)) throw new Error('Elige el lote en las líneas que lo piden, o quítalas');
       if (filas.some(f => !f.loteId)) throw new Error('Hay etiquetas de un lote que no está en la app: quítalas o da de alta el lote');
-      for (const f of F1) { if (formatosReparto(lt(f)).length && !f.fmt) throw new Error('Elige el formato de cada línea (solo la primera vez)'); if (!(f.kg > 0)) throw new Error('Faltan los kilos en alguna línea'); }
+      for (const f of F1) { if (formatosReparto(lt(f)).length && !f.fmt) throw new Error('Elige el formato de cada línea (solo la primera vez)'); if (!(f.kg > 0)) throw new Error('Faltan los kilos en alguna línea'); if (!(num(f.cant) > 0)) throw new Error(`Pon cuántos quesos son los ${F.n(f.kg, 3)} kg del lote ${f.loteId}: el código de barras no lo dice`); }
       const dv = DV(); for (const [id, u] of Object.entries(totalesLote())) if (u > (dv.lotes[id]?.piezas || 0) * Math.max(...F1.filter(f => f.loteId === id).map(f => margenCubo(f.fmt)))) throw new Error(`Del lote ${id} solo quedan ${F.n(dv.lotes[id]?.piezas || 0)} ${D.lotes.get(id).formatos ? 'unidades' : 'quesos'} y has puesto ${F.n(u)}`);
       for (const id of new Set(F1.map(f => f.loteId))) { const rf = repartoFormatos(D.lotes.get(id)); if (!rf || rf.sinF) continue; for (const z of rf.fs) { const n = sum(F1.filter(f => f.loteId === id && sinAcET(f.fmt) === sinAcET(z.nombre)), f => num(f.cant)); const need = sum(F1.filter(f => f.loteId === id && sinAcET(f.fmt) === sinAcET(z.nombre)), stkDe), cub = margenCubo(z.nombre) > 1; if (cub ? n && need > z.quesos * margenCubo(z.nombre) : n > z.queda) throw new Error(`Del lote ${id} solo quedan ${cub ? F.n(z.quesos) + ' quesos de ' + z.nombre.toLowerCase() : cantFmt(z, z.queda)} y has puesto ${F.n(cub ? need : n)}`); } }
-      const cid = await clienteDe({ clienteId: $m('#rpCli').value, clienteNuevo: $m('#rpNue').value }); const sem = sem0 && cid === cid0 ? sem0 : lunesDe(hoy()); const wd = sem === lunesDe(hoy()) ? (diaSem(hoy()) + 6) % 7 : 6;
+      const cid = await clienteDe({ clienteId: $m('#rpCli').value, clienteNuevo: $m('#rpNue').value }); const sem = sem0 && cid === cid0 ? sem0 : lunesDe(hoy()); const wd = com ? +$m('#rpDia').value : sem === lunesDe(hoy()) ? (diaSem(hoy()) + 6) % 7 : 6;
       const g = {}; for (const f of F1) (g[f.loteId] || (g[f.loteId] = [])).push(f);
       for (const [loteId, fs] of Object.entries(g)) {
         const l = D.lotes.get(loteId), vid = vid0 && cid === cid0 && esFresco(vid0) && esFresco(l.variedadId) ? vid0 : l.variedadId; const con = formatosReparto(l); const porF = {};
         for (const f of fs) if (f.fmt) { const x = con.find(z => z.nombre === f.fmt); const a = porF[f.fmt] || (porF[f.fmt] = { nombre: f.fmt, cuenta: x?.cuenta || 'ud', porCaja: udsFormato(x), cantidad: 0, uds: 0, stk: 0, kg: 0 }); a.cantidad += num(f.cant); a.uds += udsDe(f); a.stk += stkDe(f); a.kg = r3(a.kg + f.kg); }
         const x0 = celda(vid, sem, cid);
-        await guardaEntrega({ vid, sem, cid, loteId, p: sum(fs, udsDe), ps: Math.min(sum(fs, stkDe), DV().lotes[loteId]?.piezas || 0), kg: r3(sum(fs, f => f.kg)), dia: x0.dias && wd < 6 ? wd : null, codigos: fs.map(f => f.code).filter(Boolean), formatos: Object.values(porF) });
+        await guardaEntrega({ vid, sem, cid, loteId, p: sum(fs, udsDe), ps: Math.min(sum(fs, stkDe), DV().lotes[loteId]?.piezas || 0), kg: r3(sum(fs, f => f.kg)), dia: (com || x0.dias) && wd < 6 ? wd : null, ponDia: !!com, codigos: fs.map(f => f.code).filter(Boolean), formatos: Object.values(porF) });
         filas = filas.filter(f => f.loteId !== loteId);
         // aprende qué formato es cada código de la báscula
         const v = D.variedades.get(l.variedadId), tenia = formatosDe(l.variedadId); const nue = tenia.map(z => { const f = fs.find(y => y.gtin && y.fmt === z.nombre); return f && !z.gtin ? { ...z, gtin: f.gtin } : z; });
         if (nue.some((z, i) => z !== tenia[i])) try { const { id: _i, ...r } = v; await put('variedades', l.variedadId, { ...r, formatos: nue }, 'código de la báscula', v.nombre); } catch { }
       }
-      await sleep(40); const nom = D.clientes.get(cid)?.nombre || ''; const s = $m('#rpCli'); if (![...s.options].some(z => z.value === cid)) s.add(new Option(nom, cid)); s.value = ''; $m('#rpNue').value = ''; filas = []; pinta();
+      await sleep(40); const nom = D.clientes.get(cid)?.nombre || ''; if (com) { m.close(); render(); toast(`${nom}: apuntado en el ${DIAS6[wd].toLowerCase()} y descontado de sus lotes`); return; } const s = $m('#rpCli'); if (![...s.options].some(z => z.value === cid)) s.add(new Option(nom, cid)); s.value = ''; $m('#rpNue').value = ''; filas = []; pinta();
       toast(`${nom}: entregado y descontado del lote`); msg(`Guardado para ${nom}. Elige el siguiente cliente o cierra.`);
     } catch (x) { msg(x.message || String(x), true); } finally { guardando = false; }
   });
