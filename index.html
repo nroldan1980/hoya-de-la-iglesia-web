@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="9732ba51fb"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="41e0c31bf9"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -1899,7 +1899,7 @@ VIEWS.expediciones = {
 async function clienteDe(v) {
   const nom = String(v.clienteNuevo || '').trim();
   if (!nom) { if (!v.clienteId) throw new Error('Elige el cliente o escribe su nombre'); return v.clienteId; }
-  const ya = [...D.clientes.values()].find(c => c.nombre.trim().toUpperCase() === nom.toUpperCase()); if (ya) return ya.id;
+  const ya = [...D.clientes.values()].find(c => c.nombre.trim().toUpperCase() === nom.toUpperCase()); if (ya) return ya.unidoA && D.clientes.has(ya.unidoA) ? ya.unidoA : ya.id;
   const cid = newId('K'); await put('clientes', cid, { nombre: nom, tarifas: [] }, 'cliente', nom); for (let i = 0; i < 40 && !D.clientes.has(cid); i++) await sleep(50); return cid;
 }
 const camposCliente = (filt = () => true) => [{ k: 'clienteId', l: 'Cliente', t: 'select', opts: () => opts('clientes', filt) }, { k: 'clienteNuevo', l: '…o escribe el nombre de un cliente nuevo', help: 'Se crea solo con el nombre.' }];
@@ -1915,7 +1915,7 @@ VIEWS.clientes = {
   render() {
     const M = mesCli();
     const rows = [...D.clientes.values()].sort(by('nombre')).map(c => ({ ...c, _go: 'cli-' + c.id, ant: sum(Object.values(udsCliente(c.id, M.ant)), x => x), act: sum(Object.values(udsCliente(c.id, M.act)), x => x) }));
-    return head('Clientes', btn('editCliente', '+ Nuevo cliente', 'primary')) + table({ id: 'clientes', title: 'Clientes', rows, cols: [{ l: 'Cliente', f: c => `<b>${esc(c.nombre)}</b>${c.inactivo ? ' ' + badge('inactivo', 'mute') : ''}`, v: c => c.nombre }, { l: 'Persona de contacto', k: 'contacto' }, { l: 'Teléfono', k: 'tel' }, { l: `Uds. ${M.txt(M.ant)}`, num: 1, f: c => c.ant ? F.n(c.ant) : '', v: c => c.ant }, { l: `Uds. ${M.txt(M.act)}`, num: 1, f: c => c.act ? F.n(c.act) : '', v: c => c.act }] });
+    return head('Clientes', (puedeCorregir() ? btn('unirClientes', '🔗 Unir repetidos') : '') + btn('editCliente', '+ Nuevo cliente', 'primary')) + table({ id: 'clientes', title: 'Clientes', rows, cols: [{ l: 'Cliente', f: c => `<b>${esc(c.nombre)}</b>${c.inactivo ? ' ' + badge('inactivo', 'mute') : ''}`, v: c => c.nombre }, { l: 'Persona de contacto', k: 'contacto' }, { l: 'Teléfono', k: 'tel' }, { l: `Uds. ${M.txt(M.ant)}`, num: 1, f: c => c.ant ? F.n(c.ant) : '', v: c => c.ant }, { l: `Uds. ${M.txt(M.act)}`, num: 1, f: c => c.act ? F.n(c.act) : '', v: c => c.act }] });
   }
 };
 ACT.editCliente = id => {
@@ -4412,13 +4412,15 @@ En **4 PICOS** también: normales 040, pequeños 041 y grandes 042. Si el lote t
 4. **Guardar y seguir**, y el siguiente cliente. Siempre ves lo que queda del lote.
 En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo que queda. Cada entrega sale también en los albaranes para FactuSol. Para deshacer una: Pedidos de la semana, en la casilla del cliente.` },
   { id: 'tienda', t: 'Cuevas y online: trozos de queso y vino', p: ['cuevas', 'online', 'web', 'tienda', 'vino', 'cuarto', 'medio', 'trozo', 'cuña'], x: `
-En **Pedidos de la semana → 🍷 Cuevas y online** (al lado de Comercial) se apuntan los pedidos sueltos de las cuevas y de la web. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol: cuevas con su número (un albarán por día) y online con el número de cada cliente.
-1. Pulsa **+ Pedido de cuevas** o **+ Pedido online**.
+En **Pedidos de la semana → 🍷 Cuevas y online** (al lado de Comercial) se apunta lo que se prepara para bajar a las cuevas y los pedidos de la web. En cuevas no se pone cliente: allí se vende y se hace el ticket. Van aparte de los pedidos de la semana, pero salen en los mismos albaranes para FactuSol: cuevas con su número (un albarán por día) y online con el número de cada cliente.
+1. Pulsa **+ Pedido para cuevas** o **+ Pedido online**.
 2. En **Quesos** elige el queso, si va entero, medio o cuarto, y cuántos.
 3. En **Vino y otras cosas** escribe lo que lleve además.
 Para prepararlo pulsa **✓ Preparar** y marca cada cosa al meterla: no deja guardar si falta algo. La app propone el lote más antiguo; se puede cambiar, escanear la etiqueta o repartir entre varios lotes.
 Un cuarto descuenta 0,25 quesos del lote y un medio 0,5. El vino que solo se sirve en talleres y catas no sale en los albaranes ni lleva stock.
 En **⚙ Cobro y códigos** se pone el nº de cliente de Cuevas, lo que se vende además del queso y qué quesos tienen precio fijo por medio o cuarto. Los demás van por kilos y hay que poner el peso.` },
+  { id: 'unirclientes', t: 'Unir clientes repetidos', p: ['cliente', 'repetido', 'duplicado', 'unir', 'juntar', 'dos veces'], x: `
+Si un cliente está dos veces: **Clientes → 🔗 Unir repetidos** (administradores). Elige el que se queda y el repetido. Si los dos tienen el mismo producto la misma semana, te pregunta cuántos son de verdad. Los pedidos, lo pesado, los albaranes y sus datos pasan al que se queda.` },
   { id: 'comercial', t: 'Hoja del comercial (furgoneta)', p: ['comercial', 'furgoneta', 'días', 'semanas', 'meses', 'excel'], x: `
 En **Pedidos de la semana → 🚐 Comercial** está la hoja del comercial con todos los productos juntos. Tiene tres vistas:
 - **Por días**: es la hoja de pedido, con todos los productos y los días de lunes a viernes (el sábado se añade con **+ Sábado**). Debajo de cada día está **⚖ pesar** para pesar lo de ese día.
@@ -5570,7 +5572,7 @@ const tdOtros = () => [...new Set([...tdArts().map(o => o.nombre), ...[...D.pedt
 /* Es una pestaña de Pedidos de la semana; el enlace #tienda lleva a ella */
 const tdPend = () => [...D.pedtienda.values()].filter(t => !t.anulado && t.estado !== 'preparado').length;
 VIEWS.tienda = { mod: 'plan', render() { TAB.plan = 'tienda'; history.replaceState(null, '', '#plan'); return VIEWS.plan.render(); } };
-const tdCabecera = () => head('Pedidos de la semana', btn('pedidoTienda', '+ Pedido de cuevas', 'primary', 'cuevas') + btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Quesos enteros, medios o cuartos, vino y lo que haga falta. Van aparte de los pedidos de la semana.');
+const tdCabecera = () => head('Pedidos de la semana', btn('pedidoTienda', '+ Pedido para cuevas', 'primary', 'cuevas') + btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Quesos enteros, medios o cuartos, vino y lo que haga falta. Van aparte de los pedidos de la semana.');
 function tdCuerpo() {
     const c = TAB.tdCanal || 'todos', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado); const enC = base.filter(t => c === 'todos' || t.canal === c);
     const pend = enC.filter(t => t.estado !== 'preparado').sort(by(t => (t.fecha || '') + t._crea)), hechos = enC.filter(t => t.estado === 'preparado').sort(by(t => (t.preparado || '') + t._mod, -1));
@@ -5589,8 +5591,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tdc]
 ACT.pedidoTienda = id => {
   const t = D.pedtienda.get(id); if (t?.estado === 'preparado') return toast('Ya está preparado: anula antes la preparación', 'err');
   const canal = t?.canal || (id === 'online' ? 'online' : 'cuevas'); const q = (t?.lineas || []).filter(l => !l.otro), o = (t?.lineas || []).filter(l => l.otro);
-  formModal({ title: (t ? 'Cambiar pedido · ' : 'Nuevo pedido · ') + (canal === 'online' ? 'Online' : 'Cuevas'), values: { clienteId: t?.clienteId || '', nombre: t?.nombre || '', fecha: t?.fecha || hoy(), nota: t?.nota || '', quesos: q.length ? q.map(l => ({ vid: l.fmt ? l.vid + '|' + l.fmt : l.vid, fr: String(l.fr), n: l.n })) : [{ fr: '1', n: 1 }], otros: o.map(l => ({ otro: l.otro, n: l.n })) },
-    fields: [...(canal === 'online' ? [...camposCliente(), { k: 'numero', l: 'Nº de cliente en FactuSol', t: 'number', min: 1, help: 'El que le des al darlo de alta. Si el cliente ya lo tiene puesto, déjalo vacío.' }] : [{ k: 'nombre', l: 'Para quién (opcional)' }]), { k: 'fecha', l: canal === 'online' ? 'Para enviar el' : 'Para el día', t: 'date', req: 1 },
+  formModal({ title: (t ? 'Cambiar pedido' : 'Nuevo pedido') + (canal === 'online' ? ' · Online' : ' para bajar a cuevas'), values: { clienteId: t?.clienteId || '', nombre: t?.nombre || '', fecha: t?.fecha || hoy(), nota: t?.nota || '', quesos: q.length ? q.map(l => ({ vid: l.fmt ? l.vid + '|' + l.fmt : l.vid, fr: String(l.fr), n: l.n })) : [{ fr: '1', n: 1 }], otros: o.map(l => ({ otro: l.otro, n: l.n })) },
+    fields: [...(canal === 'online' ? [...camposCliente(), { k: 'numero', l: 'Nº de cliente en FactuSol', t: 'number', min: 1, help: 'El que le des al darlo de alta. Si el cliente ya lo tiene puesto, déjalo vacío.' }] : []), { k: 'fecha', l: canal === 'online' ? 'Para enviar el' : 'Para bajar el día', t: 'date', req: 1 },
       { k: 'quesos', l: 'Quesos', t: 'lines', add: 'Añadir queso', newRow: () => ({ fr: '1', n: 1 }), cols: [{ k: 'vid', l: 'Queso', t: 'select', opts: tdQuesos }, { k: 'fr', l: 'Tamaño', t: 'select', opts: FRAC }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
       { k: 'otros', l: 'Vino y otras cosas', t: 'lines', add: 'Añadir vino u otra cosa', newRow: () => ({ n: 1 }), cols: [{ k: 'otro', l: 'Qué es', list: tdOtros, ph: 'Bag in Box B…' }, { k: 'n', l: 'Cuántos', t: 'number', w: '90px' }] },
       { k: 'nota', l: 'Nota', t: 'textarea' }],
@@ -5603,7 +5605,7 @@ ACT.pedidoTienda = id => {
       let clienteId = null; if (canal === 'online') { const nro = String(v.numero || '').trim(), nuevoN = String(v.clienteNuevo || '').trim(); const ya = nuevoN ? [...D.clientes.values()].find(c => comNorm(c.nombre) === comNorm(nuevoN)) : D.clientes.get(v.clienteId);
         if (nro) { const otro = [...D.clientes.values()].find(c => String(c.numero || '') === nro && c.id !== ya?.id); if (otro || nro === tdCfg().cuevas) throw new Error(`El nº ${nro} ya es de ${otro?.nombre || 'Cuevas'}`); }
         clienteId = ya?.id || await clienteDe(v); const { id: _c, ...cl } = D.clientes.get(clienteId); if (!ya || (nro && nro !== String(cl.numero || ''))) await put('clientes', clienteId, { ...cl, ...(ya ? {} : { online: true }), ...(nro ? { numero: nro } : {}) }, 'cliente', cl.nombre); v.nombre = cl.nombre; }
-      const { id: _i, ...prev } = t || {}; await put('pedtienda', t?.id || newId('T'), { ...prev, canal, ...(clienteId ? { clienteId } : {}), nombre: String(v.nombre || '').trim(), fecha: v.fecha, nota: v.nota.trim(), estado: 'pendiente', lineas }, 'pedido ' + canal, `${v.nombre}: ${lineas.map(l => l.n + ' ' + tdNom(l)).join(', ')}`); render(); toast('Pedido guardado');
+      const { id: _i, ...prev } = t || {}; await put('pedtienda', t?.id || newId('T'), { ...prev, canal, ...(clienteId ? { clienteId } : {}), nombre: String(v.nombre || '').trim(), fecha: v.fecha, nota: v.nota.trim(), estado: 'pendiente', lineas }, 'pedido ' + canal, `${v.nombre || 'Cuevas'}: ${lineas.map(l => l.n + ' ' + tdNom(l)).join(', ')}`); render(); toast('Pedido guardado');
     } });
 };
 ACT.borrarTienda = async id => { const t = D.pedtienda.get(id); if (!t || t.estado === 'preparado' || !(await confirmar(`¿Borrar el pedido${t.nombre ? ' de ' + esc(t.nombre) : ''}?`, 'Borrar', true))) return; const { id: _i, ...x } = t; await put('pedtienda', id, { ...x, anulado: true }, 'borrar pedido ' + t.canal, t.nombre); render(); };
@@ -5666,6 +5668,43 @@ ACT.anularTienda = async id => {
   const t = D.pedtienda.get(id); if (t?.estado !== 'preparado' || !(await confirmar((t.factusol ? `Este pedido ya se sacó para FactuSol (${esc(t.factusol.serie)}/${esc(t.factusol.numero)}): corrige también allí el albarán. ` : '') + '¿Anular la preparación? Los quesos vuelven al stock de su lote.', 'Anular'))) return;
   for (const l of t.lineas) for (const q of l.partes || []) for (const s of q.salidas || []) { await addMov({ ambito: 'queso', tipo: 'anulacion', orig: 'venta', loteId: q.loteId, ubicId: s.ubicId, piezas: s.piezas, kg: s.kg, nota: 'Preparación anulada' }); if (Math.abs(num(s.aj)) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: s.ubicId, piezas: 0, kg: -s.aj, nota: 'Preparación anulada' }); }
   const { id: _i, preparado: _p, factusol: _f, ...x } = t; await put('pedtienda', id, { ...x, estado: 'pendiente', lineas: t.lineas.map(({ partes: _q, ...l }) => l) }, 'preparación anulada', t.nombre); render(); toast('Vuelve a estar por preparar');
+};
+
+/* ===================== UNIR DOS CLIENTES QUE SON EL MISMO =====================
+   Los pedidos, lo ya pesado, los albaranes y los datos del repetido pasan al que se queda. El repetido queda inactivo y apuntando al bueno
+   (unidoA). Si los dos tienen el mismo producto la misma semana, se pregunta cuántos son: puede ser un pedido apuntado dos veces o dos distintos. */
+function clientesParecidos() {
+  const pal = c => sinAcET(c.nombre).replace(/[^A-Z0-9 ]+/g, '').split(/\s+/).filter(w => w.length > 2 && !/^(SLU?|SAU?|SOCIEDAD|LIMITADA|DISTRIBUCIONES|EXCLUSIVAS|QUESOS)$/.test(w));
+  const cs = [...D.clientes.values()].filter(c => !c.inactivo && !c.comercial).map(c => ({ c, w: pal(c) })).filter(z => z.w.length > 1); const out = [];
+  for (const a of cs) for (const b of cs) if (a !== b && b.w.every(w => a.w.includes(w)) && (a.w.length > b.w.length || a.c.id < b.c.id)) out.push([a.c.id, b.c.id]); // el de nombre más completo se queda
+  return out;
+}
+const choquesClientes = (q, r) => [...D.plansem.values()].filter(d => d.semana && d.variedadId && d.c?.[q] && d.c?.[r] && num(d.c[q].u) > 0 && num(d.c[r].u) > 0).sort(by(d => d.semana + comNom(d.variedadId)));
+function juntaPedido(a, b, u) {
+  if (!a || !b) return a || b; const partes = [...partesPrep(a), ...partesPrep(b)].map(({ partes: _p, ...z }) => z); const prep = agregaPrep(partes); const n = Math.max(u ?? num(a.u) + num(b.u), num(prep?.piezas));
+  const dias = a.dias || b.dias ? DIAS6.map((_, i) => num((a.dias || [])[i]) + num((b.dias || [])[i])) : null, sd = dias ? sum(dias, z => z) : 0;
+  const { dias: _d, sinDia: _s, prep: _p, ...x } = { ...b, ...a }; const nx = { ...x, u: n, conf: !!(a.conf && b.conf), nota: [...new Set([a.nota, b.nota].filter(Boolean))].join(' · '), ...(prep ? { prep } : {}), ...(sd && sd <= n ? { dias, sinDia: n - sd } : {}) };
+  nx.est = prep && prepCompleto(nx) ? 'preparado' : a.est === b.est && a.est !== 'preparado' ? a.est || '' : prep || a.est || b.est ? 'mandado' : ''; return nx;
+}
+async function unirClientes(q, r, cuantos = {}) {
+  const A = D.clientes.get(q), B = D.clientes.get(r); if (!A || !B || q === r) throw new Error('Elige dos clientes distintos'); if (A.comercial || B.comercial) throw new Error('El comercial no se puede unir'); const quien = `${B.nombre} → ${A.nombre}`;
+  for (const d of [...D.plansem.values()]) { if (d.c?.[r]) { const { id, ...x } = d, c = { ...d.c }; c[q] = juntaPedido(c[q], c[r], cuantos[id]); delete c[r]; await put('plansem', id, { ...x, c }, 'unir clientes', quien); }
+    else if (/_clientes$/.test(d.id) && (d.lista || []).includes(r)) { const { id, ...x } = d; await put('plansem', id, { ...x, lista: [...new Set(d.lista.map(z => z === r ? q : z))] }, 'unir clientes', quien); } }
+  for (const col of ['pedidos', 'albaranes', 'pedtienda', 'correo']) for (const d of [...D[col].values()]) if (d.clienteId === r) { const { id, ...x } = d; await put(col, id, { ...x, clienteId: q }, 'unir clientes', quien); }
+  const { id: _a, ...a } = A, { id: _b, ...b } = B; const vacio = z => z === undefined || z === null || z === '' || (Array.isArray(z) && !z.length);
+  for (const [k, z] of Object.entries(b)) { if (/^_/.test(k) || ['nombre', 'inactivo', 'online', 'unidoA'].includes(k) || vacio(z)) continue;
+    if (vacio(a[k])) a[k] = z; else if (k === 'tarifas') a[k] = [...a[k], ...z.filter(t => !a[k].some(y => y.variedadId === t.variedadId))]; else if (Array.isArray(z) && Array.isArray(a[k])) a[k] = [...new Set([...a[k], ...z])]; else if (typeof z === 'object' && typeof a[k] === 'object') a[k] = { ...z, ...a[k] }; }
+  if (a.online && !b.online) delete a.online;
+  await put('clientes', q, a, 'unir clientes', quien); await put('clientes', r, { ...b, inactivo: true, unidoA: q }, 'unir clientes', quien);
+}
+ACT.unirClientes = () => {
+  if (!puedeCorregir()) return toast('Lo tiene que hacer un administrador', 'err'); const par = clientesParecidos(), o = opts('clientes', c => !c.comercial);
+  formModal({ title: 'Unir dos clientes que son el mismo', intro: `<p class="sub">Los pedidos, lo pesado, los albaranes y los datos del repetido pasan al que se queda.${par.length ? ' Te propongo una pareja que se parece: compruébala.' : ''}</p>`, values: par.length ? { queda: par[0][0], sobra: par[0][1] } : {}, submit: 'Seguir',
+    fields: [{ k: 'queda', l: 'El que se queda', t: 'select', opts: o, req: 1 }, { k: 'sobra', l: 'El repetido (desaparece)', t: 'select', opts: o, req: 1 }],
+    async onSubmit(v) { if (v.queda === v.sobra) throw new Error('Elige dos clientes distintos'); const na = D.clientes.get(v.queda).nombre, nb = D.clientes.get(v.sobra).nombre, ch = choquesClientes(v.queda, v.sobra);
+      setTimeout(() => formModal({ title: `${nb} → ${na}`, submit: '🔗 Unir', intro: `<p>${ch.length ? 'Los dos tienen apuntado lo mismo la misma semana. Pon <b>cuántos son de verdad</b>: si es el mismo pedido apuntado dos veces, solo uno; si son dos pedidos, la suma.' : `Todo lo de <b>${esc(nb)}</b> pasa a <b>${esc(na)}</b>. No hay pedidos que choquen.`}</p>`, values: {},
+        fields: ch.map(d => { const a = d.c[v.queda], b = d.c[v.sobra], pes = num(a.prep?.piezas) + num(b.prep?.piezas); return { k: 'n_' + d.id, l: `${comNom(d.variedadId)} · semana ${semTxt(d.semana)}`, t: 'number', req: 1, min: Math.max(1, pes), full: 1, help: `${esc(na)}: ${F.n(num(a.u))} · ${esc(nb)}: ${F.n(num(b.u))} · sumados ${F.n(num(a.u) + num(b.u))}${pes ? ` · ya pesados ${F.n(pes)}` : ''}` }; }),
+        async onSubmit(w) { const cu = {}; for (const d of ch) cu[d.id] = Math.round(num(w['n_' + d.id])); await unirClientes(v.queda, v.sobra, cu); render(); toast(`Unidos: ahora todo está en ${na}`); } }), 60); } });
 };
 
 </script>
