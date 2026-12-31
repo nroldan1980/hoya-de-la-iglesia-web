@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="8df5119e32"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="9cbb612457"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -155,6 +155,10 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .tdp{border:1px solid var(--line);border-left:5px solid var(--ocre);border-radius:12px;padding:10px 12px;margin-top:10px}.tdp.ok{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}.tdc{display:flex;gap:12px;align-items:center;font-size:19px;cursor:pointer;min-height:40px}.tdc input{width:26px;height:26px;flex:none;accent-color:var(--ok)}.tdq{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin-top:6px}.tdq label:first-child{grid-column:1/-1}.tdq label,.tdlo{font-size:13px;font-weight:600;color:var(--mute);min-width:0}.tdq input,.tdq select,.tdlo input{display:block;width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .porDias summary{cursor:pointer;font-weight:600;padding:8px 0}.diasprod{margin:4px 0 12px}.diasprod b{display:block;margin-bottom:4px}@media (max-width:600px){.diasprod .diasrep{grid-template-columns:repeat(3,1fr)}}
 .rpq{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:4px;white-space:nowrap}.rpq input{width:56px}
+.plansem1{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.plansem1>div:only-child{grid-column:1/-1}@media (max-width:1000px){.plansem1{grid-template-columns:minmax(0,1fr)}}.semnav b{font-size:18px;min-width:190px;text-align:center}.pgt{font-size:15px;margin:4px 0 10px;color:var(--mute)}.pgt span{font-weight:400}section[data-plangrupo]{margin-bottom:22px}.pclig{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;align-items:start}
+.pcli{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:10px 14px 12px}.pcli[hidden],section[data-plangrupo][hidden]{display:none}.pcli.warn{border-left-color:var(--ocre)}.pcli.info{border-left-color:var(--pedido)}.pcli.listo{border-left-color:var(--ok)}.pclih{display:flex;gap:8px;align-items:center;width:100%;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.pclih b{flex:1;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.pclih:hover b{text-decoration:underline}.pclih i{font-style:normal;font-weight:700;color:var(--ok)}
+.pcli ul,.ptot ul{list-style:none;margin:0;padding:0}.pcli li{display:grid;grid-template-columns:minmax(34px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:14.5px}.pcli li .n{font-size:18px;text-align:right;font-variant-numeric:tabular-nums}.pcli small,.ptot small{display:block;font-size:12.5px;color:var(--mute);font-weight:400}.pw{display:flex;flex-direction:column;gap:4px}.pcli .pkg{min-height:36px;padding:5px 10px;font:inherit;font-size:13px;border:0;border-radius:8px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ink);cursor:pointer;white-space:nowrap}.pcli .pkg.pesar{background:none;border:1px solid var(--acc);color:var(--acc);font-weight:600}.pnota{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.ptot li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.ptot li:first-child{border-top:0}.ptot .tn{text-align:right;white-space:nowrap}.ptot .tn b{font-size:18px;font-variant-numeric:tabular-nums}.ptot small.mal{color:var(--bad);font-weight:600}
 .pitem+.pitem{margin-top:8px}.tbl.plan td.pc .pnom{min-width:104px;white-space:normal;font-weight:400;font-size:13px;line-height:1.25;border-style:solid}.tbl.plan td.pc .pnom b{font-size:16px;margin-left:3px}
 </style>
 </head>
@@ -3183,13 +3187,14 @@ function planClientes(vid, semanas) {
   for (const s of semanas) for (const cid of Object.keys(D.plansem.get(planId(vid, s))?.c || {})) if (!fijos.includes(cid)) extra.add(cid);
   return [...fijos, ...extra].filter(id => D.clientes.has(id));
 }
-/* En la pantalla se ven todos los clientes: primero los que piden este producto y después el resto, por nombre */
+/* Todos los clientes (menos el comercial y las cuevas, que tienen su hoja). En la pantalla solo se ven los que tienen pedido; los demás salen al buscarlos */
 function planTodos(vid, semanas) {
-  const suyos = planClientes(vid, semanas);
-  return [...suyos, ...[...D.clientes.values()].filter(c => !c.inactivo && !c.online && !suyos.includes(c.id)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(c => c.id)];
+  const suyos = planClientes(vid, semanas).filter(id => !conHoja(D.clientes.get(id)));
+  return [...suyos, ...[...D.clientes.values()].filter(c => !c.inactivo && !conHoja(c) && !c.online && !suyos.includes(c.id)).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')).map(c => c.id)];
 }
 document.addEventListener('input', e => { const b = e.target.closest?.('[data-plancli]'); if (!b) return; TAB.planCli = b.value; planFiltra(); });
-function planFiltra() { const q = comNorm(TAB.planCli); document.querySelectorAll('tr[data-clinom]').forEach(tr => { tr.hidden = !!q && !tr.dataset.clinom.includes(q); }); }
+const planOculto = (nom, conPedido) => { const q = comNorm(TAB.planCli); return q ? !nom.includes(q) : !conPedido; };
+function planFiltra() { document.querySelectorAll('[data-clinom]').forEach(el => { el.hidden = planOculto(el.dataset.clinom, el.dataset.ped === '1'); }); document.querySelectorAll('[data-plangrupo]').forEach(g => { g.hidden = !g.querySelector('[data-clinom]:not([hidden])'); }); const v = document.querySelector('[data-planvacio]'); if (v) v.hidden = !!document.querySelector('[data-clinom]:not([hidden])'); }
 const celda = (vid, sem, cid) => D.plansem.get(planId(vid, sem))?.c?.[cid] || {};
 /* Un cliente puede recibir varias veces por semana: el pedido se reparte por días (dias[0..5]) y cada entrega se pesa aparte.
    prep = suma de las entregas pesadas { fecha, loteId, piezas, kg, partes:[{fecha, dia, loteId, piezas, kg, salidas, codigos}] } */
@@ -3205,7 +3210,25 @@ function botonPeso(x, key, puede = true) {
   if (x.prep) return `<button type="button" class="pkg" data-act="prepararSemana" data-id="${k}" title="Pesado: ${F.n(x.prep.piezas)} quesos${ps.length > 1 ? ' en ' + ps.length + ' entregas' : ''} · lote ${esc(x.prep.loteId)}">${F.n(x.prep.kg, 1)} kg${ps.length > 1 ? ' · ' + ps.length + ' ent.' : ''}</button>` + (prepCompleto(x) ? '' : `<button type="button" class="pkg pesar" data-act="prepararSemana" data-id="${k}" title="Pesar la siguiente entrega">⚖ faltan ${F.n(num(x.u) - num(x.prep.piezas))}</button>`);
   return num(x.u) && puede ? `<button type="button" class="pkg pesar" data-act="prepararSemana" data-id="${k}" title="Leer el peso (código de la báscula)">⚖ pesar</button>` : '';
 }
-const pedidoSemana = (vid, sem) => sum(Object.values(D.plansem.get(planId(vid, sem))?.c || {}), x => num(x.u));
+/* Lo de las cuevas de esa semana, en quesos del producto (un medio = 0,5). hecho = lo ya preparado, que ya ha salido de su lote */
+function cuevasSemana(vid, sem) {
+  const fin = addDays(sem, 6), r = { q: 0, hecho: 0, kg: 0 };
+  for (const t of D.pedtienda.values()) { if (t.canal !== 'cuevas' || t.anulado || !(t.fecha >= sem && t.fecha <= fin)) continue;
+    for (const l of t.lineas || []) { if (l.vid !== vid) continue;
+      if (t.estado === 'preparado') { const n = sum(l.partes || [], q => q.salidas ? sum(q.salidas, z => z.piezas) : num(q.n) * num(l.fr)); r.q += n; r.hecho += n; r.kg += sum(l.partes || [], q => num(q.kg)); }
+      else r.q += tdQs({ variedadId: vid }, l, { n: num(l.n) }); } }
+  return { q: r2(r.q), hecho: r2(r.hecho), kg: r3(r.kg) };
+}
+/* Total de la semana: clientes + comercial + cuevas */
+const pedidoSemana = (vid, sem) => r2(sum(Object.values(D.plansem.get(planId(vid, sem))?.c || {}), x => num(x.u)) + cuevasSemana(vid, sem).q);
+/* El comercial y las cuevas tienen su propia hoja: no salen en la lista de clientes, pero cuentan en los totales y en el stock */
+const esCliCuevas = c => !!c && ((!!tdCfg().cuevas && String(c.numero || '') === String(tdCfg().cuevas)) || /^(LAS |TIENDA |TIENDA DE LAS )?CUEVAS?( (DE )?(LA )?HOYA.*)?$/.test(comNorm(c.nombre)));
+const conHoja = c => !!c && (!!c.comercial || esCliCuevas(c));
+function partesSemana(vid, sem) {
+  const r = { clientes: 0, comercial: 0, cuevas: cuevasSemana(vid, sem).q };
+  for (const [cid, x] of Object.entries(D.plansem.get(planId(vid, sem))?.c || {})) { const c = D.clientes.get(cid); r[c?.comercial ? 'comercial' : esCliCuevas(c) ? 'cuevas' : 'clientes'] += num(x.u); }
+  r.cuevas = r2(r.cuevas); r.total = r2(r.clientes + r.comercial + r.cuevas); return r;
+}
 /* Stock por semanas, como la hoja: lo fabricado sale a la venta N semanas después (normalmente 3)
    y lo que se vende cada semana se saca primero de los lotes más antiguos (FIFO). */
 const semVenta = vid => { const n = D.variedades.get(vid)?.semanasVenta; return n === '' || n == null ? 3 : num(n); };
@@ -3224,9 +3247,10 @@ function simPlan(vid, hasta) {
   if (!ini) return { N, lotes, sem };
   for (let s = ini; s <= hasta; s = addDays(s, 7)) {
     const entra = lotes.filter(x => x.desde === s); const disp = lotes.filter(x => x.desde <= s && x.resto > 0);
-    const stock = sum(disp, x => x.resto); const ped = pedidoSemana(vid, s); let falta = ped; const de = [];
-    for (const x of disp) { if (falta <= 0) break; const n = Math.min(x.resto, falta); x.resto -= n; falta -= n; x.venta[s] = n; de.push([x.id, n]); }
-    sem[s] = { entra: sum(entra, x => x.pz), entraLotes: entra.map(x => x.id), fabSem: addDays(s, -7 * N), stock, ped, quedan: stock - ped, faltan: Math.max(0, falta), de };
+    const ped = pedidoSemana(vid, s), hecho = cuevasSemana(vid, s).hecho; // lo preparado para cuevas ya está quitado de su lote: se cuenta en el stock y en el pedido, sin descontarlo dos veces
+    const stock = r2(sum(disp, x => x.resto) + hecho); let falta = r2(ped - hecho); const de = [];
+    for (const x of disp) { if (falta <= 0) break; const n = Math.min(x.resto, falta); x.resto = r2(x.resto - n); falta = r2(falta - n); x.venta[s] = n; de.push([x.id, n]); }
+    sem[s] = { entra: sum(entra, x => x.pz), entraLotes: entra.map(x => x.id), fabSem: addDays(s, -7 * N), stock, ped, quedan: r2(stock - ped), faltan: Math.max(0, r2(falta)), de };
   }
   return { N, lotes, sem };
 }
@@ -3415,18 +3439,19 @@ VIEWS.plan = {
     const nav = `<button class="btn" data-plansem="${addDays(base, -7)}" aria-label="Semana anterior">‹</button><button class="btn" data-plansem="${addDays(cur, -7)}">Esta semana</button><button class="btn" data-plansem="${addDays(base, 7)}" aria-label="Semana siguiente">›</button>`;
     const th = semanas.map(s => `<th class="num ${s === cur ? 'hoy' : ''}">${s === cur ? 'Esta semana<br>' : ''}<span>${esc(semTxt(s))}</span></th>`).join('');
     const filaSt = (lab, f, cls2 = '') => `<tr class="st ${cls2}"><td></td><td>${lab}</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}">${f(st[s])}</td>`).join('')}<td></td></tr>`;
-    const filtro = comNorm(TAB.planCli);
+    const clave = c => comNorm(c.nombre + ' ' + (c.numero || '')), conPed = new Set(cls.filter(cid => semanas.some(s => productosCliente(s, cid).length)));
     const filas = cls.map(cid => { const c = D.clientes.get(cid); const conf = semanas.some(s => productosCliente(s, cid).some(z => z.x.conf));
-      return `<tr data-clinom="${esc(comNorm(c.nombre + ' ' + (c.numero || '')))}"${filtro && !comNorm(c.nombre + ' ' + (c.numero || '')).includes(filtro) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const pr = productosCliente(s, cid);
+      return `<tr data-clinom="${esc(clave(c))}" data-ped="${conPed.has(cid) ? 1 : 0}"${planOculto(clave(c), conPed.has(cid)) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const pr = productosCliente(s, cid);
         return `<td class="num pc ${s === cur ? 'hoy' : ''}">${pr.map(({ vid: k, x }) => `<div class="pitem ${x.est || ''}"><button type="button" class="pnom" data-act="celdaPlan" data-id="${esc(k + '|' + s + '|' + cid)}" title="${esc((EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '') + (x.conf ? ' · confirmado por el cliente' : '') + (x.nota ? ' · ' + x.nota : ''))}">${esc(comNom(k))} <b>${F.n(num(x.u))}</b>${x.conf ? '<i>✓</i>' : ''}${x.nota ? '<em>•</em>' : ''}${x.dias ? `<small class="dias">${esc(diasTxt(x))}</small>` : ''}</button>${botonPeso(x, k + '|' + s + '|' + cid, s <= addDays(cur, 7))}</div>`).join('') || `<button type="button" data-act="celdaPlan" data-id="${esc(vid + '|' + s + '|' + cid)}" aria-label="Apuntar pedido de ${esc(c.nombre)}"></button>`}</td>`; }).join('')}<td class="num">${conf ? '<span class="badge ok">✓</span>' : ''}</td></tr>`; }).join('');
-    const prepSem = s => cls.reduce((a, cid) => { const p = celda(vid, s, cid).prep; if (p) { a.q += num(p.piezas); a.kg += num(p.kg); } return a; }, { q: 0, kg: 0 });
-    const tot = `<tr class="totp"><td></td><td>Total pedido</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}"><b>${F.n(pedidoSemana(vid, s))}</b></td>`).join('')}<td class="num"><b>${F.n(sum(semanas, s => pedidoSemana(vid, s)))}</b></td></tr>
+    const prepSem = s => { const cu = cuevasSemana(vid, s), a = { q: cu.hecho, kg: cu.kg }; for (const x of Object.values(D.plansem.get(planId(vid, s))?.c || {})) if (x.prep) { a.q += num(x.prep.piezas); a.kg += num(x.prep.kg); } return { q: r2(a.q), kg: r3(a.kg) }; };
+    const filaDe = (lab, k) => semanas.some(s => partesSemana(vid, s)[k]) ? `<tr class="st"><td></td><td>${lab}</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}">${F.n(partesSemana(vid, s)[k])}</td>`).join('')}<td></td></tr>` : '';
+    const tot = `${filaDe('🚐 Comercial', 'comercial')}${filaDe('🍷 Cuevas', 'cuevas')}<tr class="totp"><td></td><td>Total pedido</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}"><b>${F.n(pedidoSemana(vid, s))}</b></td>`).join('')}<td class="num"><b>${F.n(sum(semanas, s => pedidoSemana(vid, s)))}</b></td></tr>
       <tr class="totp kgp"><td></td><td>Pesado y preparado</td>${semanas.map(s => { const p = prepSem(s); return `<td class="num ${s === cur ? 'hoy' : ''}">${p.q ? `${F.n(p.q)} q · <b>${F.n(p.kg, 1)} kg</b>` : ''}</td>`; }).join('')}<td></td></tr>`;
     const dvS = DV(); const lotesV = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado); const stq = sum(lotesV, l => Math.max(0, dvS.lotes[l.id]?.piezas || 0));
     const stPes = lotesV.filter(l => l.pesoReal); const stkg = sum(stPes, l => Math.max(0, dvS.lotes[l.id]?.kg || 0)); const sinP = sum(lotesV.filter(l => !l.pesoReal), l => Math.max(0, dvS.lotes[l.id]?.piezas || 0));
     const pc = prepSem(cur);
     const kpisSt = `<div class="kpis">${kpi('Stock total de ' + v.nombre, F.n(stq) + ' quesos', sinP ? `${F.n(sinP)} sin pesar todavía` : 'todo pesado')}${kpi('Kilos en stock', stkg ? F.kg(stkg) : '—', 'de los quesos ya pesados')}${kpi('Pedido esta semana', F.n(pedidoSemana(vid, cur)) + ' quesos', pc.q ? `pesados ${F.n(pc.q)} · ${F.kg(pc.kg)}` : 'nada pesado aún')}</div>`;
-    const cab = head(`Pedidos de la semana`, (tab === 'pedidos' ? btn('pedidoPDF', '📥 Meter pedido en PDF', 'primary') + btn('verAlbaranes', '📄 Datos para albaranes y lotes') + btn('planCliente', '+ Añadir cliente') : '') + btn('planExcel', 'Excel'), `${esc(v.nombre)}: se vende a las <b>${nSem} semanas</b> de fabricarse (se cambia en la ficha del producto). Lo vendido sale primero de los lotes más antiguos.`) +
+    const cab = head(`Pedidos de la semana`, (tab === 'pedidos' ? btn('pedidoPDF', '📥 Meter pedido en PDF', 'primary') + btn('verAlbaranes', '📄 Datos para albaranes y lotes') + btn('planCliente', '+ Apuntar pedido') : '') + btn('planExcel', 'Excel'), `${esc(v.nombre)}: se vende a las <b>${nSem} semanas</b> de fabricarse (se cambia en la ficha del producto). Lo vendido sale primero de los lotes más antiguos.`) +
       `<div class="filt">${prodSel}<span style="flex:1"></span>${nav}</div>` + tabsH;
     if (tab === 'correo' && conCorreo()) return head('Pedidos del correo', '', 'Lo que llega a ' + CORREO_DE + '. Revísalo y acéptalo: hasta entonces no entra en los pedidos.') + tabsH + correoHtml();
     if (tab === 'cuevas') return head('Pedidos de la semana', btn('cuExcel', 'Excel de la semana') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Lo que baja a las cuevas cada día, todos los productos juntos.') + tabsH + cuevasHtml();
@@ -3435,16 +3460,40 @@ VIEWS.plan = {
     if (tab === 'resumen') return head('Pedidos de la semana', btn('albaranesFactusol', '📄 Albaranes para FactuSol', 'primary') + btn('resumenExcel', 'Excel'), 'Totales de lo pesado y entregado por día, semana o mes: por cliente y por lote, para cuadrar.') + tabsH + resumenHtml(cur);
     if (tab === 'semanas') return cab + planSemanasHtml(vid, base, cur);
     if (tab === 'lotes') return cab + planLotesHtml(vid, base, cur) + pesarSemanaHtml(vid, st, cur);
-    return cab + kpisSt + `<p>${btn('repartir', '📦 Repartir con el lector')}</p><p class="sub">Pon los quesos que pide cada cliente; cuando estén pesados, pulsa <b>⚖ pesar</b> en su casilla y pasa el lector por la etiqueta de la báscula.</p><div class="leyenda"><span class="pc mandado">Mandado a preparar</span><span class="pc modificado">Modificado</span><span class="pc preparado">Preparado</span><span><i class="okc">✓</i> Confirmado por el cliente</span></div>
-      <div class="filt"><input type="search" class="tq" data-plancli data-tq="plancli" value="${esc(TAB.planCli || '')}" placeholder="Buscar cliente…" aria-label="Buscar cliente"><span class="sub">${cls.length} clientes: primero los que piden ${esc(v.nombre)}</span></div>
+    const vista = TAB.planVista || 'semana';
+    const barra = `<div class="filt"><input type="search" class="tq" data-plancli data-tq="plancli" value="${esc(TAB.planCli || '')}" placeholder="Buscar cliente…" aria-label="Buscar cliente">${btn('repartir', '📦 Repartir con el lector')}<span style="flex:1"></span><button type="button" class="btn ghost" data-planvista="${vista === 'semana' ? 'tabla' : 'semana'}">${vista === 'semana' ? '▦ Ver 6 semanas' : '← Ver solo la semana'}</button></div>`;
+    const vacio = `<p class="empty" data-planvacio ${cls.some(cid => !planOculto(clave(D.clientes.get(cid)), vista === 'semana' ? productosCliente(addDays(base, 7), cid).length > 0 : conPed.has(cid))) ? 'hidden' : ''}>${TAB.planCli ? 'Ningún cliente con ese nombre.' : 'Todavía no hay pedidos. Pulsa «+ Apuntar pedido» o busca un cliente.'}</p>`;
+    if (vista === 'semana') { const sem = addDays(base, 7);
+      const navS = `<div class="filt semnav"><button class="btn" data-plansem="${addDays(base, -7)}" aria-label="Semana anterior">‹</button><b>${sem === cur ? 'Esta semana' : 'Semana'} · ${esc(semTxt(sem))}</b><button class="btn" data-plansem="${addDays(base, 7)}" aria-label="Semana siguiente">›</button>${sem === cur ? '' : `<button class="btn ghost" data-plansem="${addDays(cur, -7)}">Ir a esta semana</button>`}</div>`;
+      return head('Pedidos de la semana', btn('planCliente', '+ Apuntar pedido', 'primary') + btn('pedidoPDF', '📥 Meter pedido en PDF') + btn('verAlbaranes', '📄 Datos para albaranes y lotes')) + tabsH + navS + barra + planSemanaHtml(vid, sem, cls) + vacio; }
+    return cab + kpisSt + barra + `<div class="leyenda"><span class="pc mandado">Mandado a preparar</span><span class="pc modificado">Modificado</span><span class="pc preparado">Preparado</span><span><i class="okc">✓</i> Confirmado por el cliente</span></div>
       <div class="tblwrap"><div class="tscroll"><table class="tbl plan plancli"><thead><tr><th>Nº</th><th>Cliente</th>${th}<th class="num">Conf.</th></tr></thead><tbody>
       ${filaSt(`Entran a la venta <span class="sub">(fabricado ${nSem} sem. antes)</span>`, x => F.n(x.entra))}${filaSt('Stock para vender', x => `<b>${F.n(x.stock)}</b>`)}
-      ${filas || `<tr><td colspan="${semanas.length + 3}" class="empty">Añade los clientes que os piden ${esc(v.nombre)} con «+ Añadir cliente».</td></tr>`}
+      ${filas}
       ${tot}${filaSt('Quedan', x => x.faltan ? `<b style="color:var(--bad)">faltan ${F.n(x.faltan)}</b>` : `<b>${F.n(x.quedan)}</b>`, 'quedan')}
-      </tbody></table></div></div>
+      </tbody></table></div></div>${vacio}
       <p class="sub">Stock para vender = lo que sobró la semana anterior + lo fabricado ${nSem} semanas antes. Toca «Ventas por semana» para ver de qué lotes sale cada semana.</p>`;
   }
 };
+/* Vista normal de «Pedidos por cliente»: una semana, una ficha por cliente con pedido (primero lo que falta por pesar) y el total de cada producto */
+function planSemanaHtml(vid, sem, cls) {
+  const cur = lunesDe(hoy()), fichas = cls.map(cid => { const pr = productosCliente(sem, cid), con = pr.filter(o => num(o.x.u) > 0); return { cid, c: D.clientes.get(cid), pr, listo: con.length > 0 && con.every(o => prepCompleto(o.x)) }; });
+  const ficha = ({ cid, c, pr, listo }) => { const nom = comNorm(c.nombre + ' ' + (c.numero || '')), abre = esc(`${pr[0]?.vid || vid}|${sem}|${cid}`), notas = [...new Set(pr.map(o => o.x.nota).filter(Boolean))].join(' · ');
+    const est = listo ? ['Listo', 'ok'] : pr.some(o => o.x.est === 'modificado') ? ['Modificado', 'info'] : pr.some(o => o.x.est === 'mandado') ? ['Mandado', 'warn'] : null;
+    return `<article class="pcli ${listo ? 'listo' : est ? est[1] : ''}" data-clinom="${esc(nom)}" data-ped="${pr.length ? 1 : 0}"${planOculto(nom, pr.length > 0) ? ' hidden' : ''}>
+      <button type="button" class="pclih" data-act="celdaPlan" data-id="${abre}" title="Abrir el pedido de ${esc(c.nombre)}"><b>${esc(c.nombre)}</b>${est ? badge(est[0], est[1]) : ''}${pr.some(o => o.x.conf) ? '<i title="Confirmado por el cliente">✓</i>' : ''}</button>
+      ${pr.length ? `<ul>${pr.map(({ vid: k, x }) => `<li><b class="n">${F.n(num(x.u))}</b><span>${esc(comNom(k))}${x.dias ? `<small>${esc(diasTxt(x))}</small>` : ''}</span><span class="pw">${botonPeso(x, k + '|' + sem + '|' + cid, sem <= addDays(cur, 7))}</span></li>`).join('')}</ul>` : `<button type="button" class="btn sm ghost" data-act="celdaPlan" data-id="${abre}">+ Apuntar pedido</button>`}
+      ${notas ? `<p class="pnota">${esc(notas)}</p>` : ''}</article>`; };
+  const az = (a, b) => String(a.c.nombre).localeCompare(String(b.c.nombre), 'es');
+  const grupo = (t, fs, n) => fs.length ? `<section data-plangrupo${fs.some(f => !planOculto(comNorm(f.c.nombre + ' ' + (f.c.numero || '')), f.pr.length > 0)) ? '' : ' hidden'}><h2 class="pgt">${t}${n ? ` <span>${n}</span>` : ''}</h2><div class="pclig">${fs.sort(az).map(ficha).join('')}</div></section>` : '';
+  const pend = fichas.filter(f => f.pr.length && !f.listo), listos = fichas.filter(f => f.listo), sin = fichas.filter(f => !f.pr.length);
+  const tots = [...D.variedades.values()].map(v => ({ v, p: partesSemana(v.id, sem) })).filter(o => o.p.total > 0).sort(by(o => o.v.nombre)).map(({ v, p }) => {
+    const r = simPlan(v.id, sem), x = r.sem[sem]; const de = [['Clientes', p.clientes], ['🚐 Comercial', p.comercial], ['🍷 Cuevas', p.cuevas]].filter(z => z[1]).map(z => `${z[0]} ${F.n(z[1])}`).join(' · ');
+    return `<li><span><b>${esc(v.nombre)}</b><small>${de}</small></span><span class="tn"><b>${F.n(p.total)}</b>${r.lotes.length && x ? `<small class="${x.faltan ? 'mal' : ''}">${x.faltan ? 'faltan ' + F.n(x.faltan) : 'quedan ' + F.n(x.quedan)}</small>` : ''}</span></li>`; }).join('');
+  return `<div class="plansem1"><div>${grupo('Por preparar', pend, pend.length)}${grupo('Listos', listos, listos.length)}${grupo('Sin pedido esta semana', sin)}</div>
+    ${tots ? `<aside class="card ptot"><h2>Total por producto</h2><ul>${tots}</ul><p class="sub">Cuenta también lo del comercial y lo de las cuevas.</p></aside>` : ''}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-planvista]'); if (b) { TAB.planVista = b.dataset.planvista; render(); } });
 /* Peso real: se pesa cada lote al preparar los pedidos de la semana */
 const pesoTxt = l => l?.pesoReal ? `<b>${F.n(l.pesoReal.kgPieza, 3)} kg/queso</b> <span class="sub">(pesado ${F.d(l.pesoReal.fecha)})</span>` : `<span class="sub">sin pesar</span>`;
 function pesarSemanaHtml(vid, st, cur) {
@@ -3477,7 +3526,7 @@ function planSemanasHtml(vid, base, cur) {
   const rows = semanas.map(s => { const x = r.sem[s] || { entra: 0, entraLotes: [], stock: 0, ped: pedidoSemana(vid, s), quedan: 0, faltan: pedidoSemana(vid, s), de: [], fabSem: addDays(s, -7 * r.N) };
     return `<tr class="${s === cur ? 'hoy' : ''}"><td><b>${esc(semTxt(s))}</b>${s === cur ? ' ' + badge('esta semana', 'info') : ''}</td><td class="sub">${esc(semTxt(x.fabSem))}</td><td class="num">${F.n(x.entra)}${x.entraLotes.length ? `<div class="sub">${x.entraLotes.map(lk).join(' ')}</div>` : ''}</td><td class="num"><b>${F.n(x.stock)}</b></td><td class="num"><b>${F.n(x.ped)}</b></td><td class="num">${x.faltan ? `<b style="color:var(--bad)">faltan ${F.n(x.faltan)}</b>` : F.n(x.quedan)}</td><td>${x.de.map(([id, n]) => `${lk(id)} <span class="sub">(${F.n(n)})</span>`).join(', ') || '<span class="sub">—</span>'}</td></tr>`; }).join('');
   return `<div class="tblwrap"><div class="tscroll"><table class="tbl plan sem"><thead><tr><th>Semana de venta</th><th>Fabricado la semana</th><th class="num">Entra a la venta</th><th class="num">Stock para vender</th><th class="num">Vendido</th><th class="num">Queda</th><th>Sale de los lotes</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    <p class="sub">«Vendido» es el total de la pestaña Pedidos por cliente de esa semana.</p>`;
+    <p class="sub">«Vendido» es el total de esa semana: clientes, comercial y cuevas.</p>`;
 }
 function planLotesHtml(vid, base, cur) {
   const fin = addDays(base, 35); const r = simPlan(vid, fin); const lk = x => link((x.xl ? 'hlote-' : 'lote-') + x.id, x.id); const dv = DV(); const desde = addDays(base, -7 * (r.N + 6));
@@ -3816,17 +3865,17 @@ async function anularPrep(vid, sem, cid, soloUltima = false) {
   const nx = { ...resto, ...(prep ? { prep } : {}) }; nx.est = prep && prepCompleto(nx) ? 'preparado' : (prep ? 'mandado' : '');
   await put('plansem', id, { ...doc, c: { ...doc.c, [cid]: nx } }, soloUltima ? 'entrega anulada' : 'preparación anulada', D.clientes.get(cid)?.nombre || '');
 }
-ACT.planCliente = () => {
-  const vid = planVar(); const ya = D.plansem.get(vid + '_clientes')?.lista || [];
-  formModal({ title: 'Añadir cliente a los pedidos de ' + (D.variedades.get(vid)?.nombre || ''), fields: camposCliente(c => !c.online && !ya.includes(c.id)),
-    async onSubmit(v) { v.clienteId = await clienteDe(v); if (ya.includes(v.clienteId)) throw new Error('Ese cliente ya está en la lista'); await put('plansem', vid + '_clientes', { variedadId: vid, lista: [...ya, v.clienteId] }, 'pedidos semanales', 'añadir cliente'); render(); toast('Cliente añadido'); } });
+ACT.planCliente = () => { const vid = planVar(), sem = addDays(TAB.planSem || addDays(lunesDe(hoy()), -7), 7);
+  formModal({ title: `Apuntar pedido · semana ${semTxt(sem)}`, submit: 'Seguir', fields: camposCliente(c => !c.online && !conHoja(c)),
+    async onSubmit(v) { const cid = await clienteDe(v); const k = productosCliente(sem, cid)[0]?.vid || vid; setTimeout(() => ACT.celdaPlan(`${k}|${sem}|${cid}`), 0); } });
 };
 ACT.planExcel = () => {
   const vid = planVar(); const v = D.variedades.get(vid); const base = TAB.planSem || addDays(lunesDe(hoy()), -7);
   const semanas = [0, 1, 2, 3, 4, 5].map(i => addDays(base, i * 7)); const st = stockPlan(vid, semanas); const est = x => EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '';
   const head = ['Nº cliente', 'Cliente', ...semanas.map(s => 'Semana ' + F.d(s))];
   const body = [['', 'Entran a la venta', ...semanas.map(s => st[s]?.entra ?? '')], ['', 'Stock para vender', ...semanas.map(s => st[s]?.stock ?? '')],
-    ...planClientes(vid, semanas).map(cid => { const c = D.clientes.get(cid); return [c.numero || '', c.nombre, ...semanas.map(s => { const x = celda(vid, s, cid); return x.u || x.est || x.conf ? `${num(x.u)}${x.est ? ' (' + est(x) + ')' : ''}${x.conf ? ' ✓' : ''}${x.nota ? ' ' + x.nota : ''}` : ''; })]; }),
+    ...planClientes(vid, semanas).filter(cid => !conHoja(D.clientes.get(cid))).map(cid => { const c = D.clientes.get(cid); return [c.numero || '', c.nombre, ...semanas.map(s => { const x = celda(vid, s, cid); return x.u || x.est || x.conf ? `${num(x.u)}${x.est ? ' (' + est(x) + ')' : ''}${x.conf ? ' ✓' : ''}${x.nota ? ' ' + x.nota : ''}` : ''; })]; }),
+    ...[['Comercial', 'comercial'], ['Cuevas', 'cuevas']].map(([n, k]) => ['', n, ...semanas.map(s => partesSemana(vid, s)[k])]),
     ['', 'Total pedido', ...semanas.map(s => pedidoSemana(vid, s))], ['', 'Quedan', ...semanas.map(s => st[s]?.quedan ?? '')]];
   const b = xlsxBlob([{ name: 'Pedidos ' + (v?.nombre || ''), head, body }]); if (b) guardarArchivo(`pedidos_${safeSeg(v?.nombre || 'producto')}_${base}.xlsx`, b);
 };
@@ -4465,9 +4514,11 @@ Si el pedido viene en **cajas** y la descripción dice cuántos van por caja (po
 La primera vez con cada cliente puede que tengas que elegir algún producto; la app **aprende** sus referencias y la próxima vez lo pone solo. Lo que eliges para una descripción también le sirve para los pedidos de **otros clientes** que la escriban igual.
 La app no depende de un formato fijo: busca la tabla por sus columnas (Unidades, Cajas, Kilos…) y los datos del cliente en el bloque que tiene su NIF, su nombre de empresa o «Entregar en». Si algún PDF no lo lee bien, pásaselo a Claude.` },
   { id: 'pedidos', t: 'Pedidos de la semana (clientes)', p: ['pedido', 'cliente', 'semana', 'unidades', 'mandado', 'preparado', 'confirmado', 'nota'], x: `
-En **Pedidos de la semana → Pedidos por cliente** cada fila es un cliente y cada columna una semana. Salen **todos los clientes**: primero los que ya piden ese producto. Con **Buscar cliente** encuentras uno rápido. Elige el producto arriba.
-Toca la casilla y sale el pedido del cliente: arriba, en **Productos que pide esta semana**, están todos juntos (4 Picos, fresco, atroje…). Elige el producto y pon cuántos: sale otra línea sola. Con ✕ se quita uno. El estado (mandado a preparar, modificado, preparado), la confirmación y la nota son de todo el pedido. En la casilla de la semana salen todos los productos que pide, por igual: nombre, cantidad y su botón **⚖ pesar**.
-Arriba ves lo que entra a la venta cada semana y el stock; abajo lo que queda después de los pedidos.
+En **Pedidos de la semana → Pedidos por cliente** ves una semana, con una ficha por cliente. Solo salen los clientes que **tienen pedido**: primero los que faltan por preparar y después los que ya están listos. Con **‹** y **›** cambias de semana.
+Para apuntar un pedido nuevo pulsa **+ Apuntar pedido** y elige el cliente, o búscalo en **Buscar cliente**: ahí salen todos, también los que no tienen pedido.
+Toca el nombre del cliente y sale su pedido: arriba, en **Productos que pide esta semana**, están todos juntos (4 Picos, fresco, atroje…). Elige el producto y pon cuántos: sale otra línea sola. Con ✕ se quita uno. El estado (mandado a preparar, modificado, preparado), la confirmación y la nota son de todo el pedido. En la ficha, cada producto lleva su cantidad y su botón **⚖ pesar**.
+El **comercial** y las **cuevas** no salen en esta lista porque tienen su propia hoja, pero sí cuentan: en **Total por producto** ves cuánto es de clientes, cuánto del comercial y cuánto de las cuevas, y si quedan o faltan quesos.
+Con **▦ Ver 6 semanas** sale la tabla de siempre, con el stock de cada semana del producto que elijas arriba.
 **Clientes que vienen más de una vez por semana**: en esa ventana abre **Repartir por días** y pon los quesos de cada producto (lunes a sábado). La semana es la suma.` },
   { id: 'preparar', t: 'Preparar un pedido: pesar con el lector', p: ['preparar', 'pesar', 'lector', 'báscula', 'etiqueta', 'entrega', 'faltan'], x: `
 Cuando los quesos de un cliente están pesados:
