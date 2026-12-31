@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="214e4b7093"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="2a882fa96c"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -1201,6 +1201,13 @@ async function absorbeExtra(rid, subida) {
   let q = subida;
   for (const l of [...D.lotes.values()].filter(l => !l.anulado && num(l.lecheExtra?.[rid]) > 0)) { if (q <= 0.005) break; const x = Math.min(q, num(l.lecheExtra[rid])); q = r2(q - x); const { id, ...resto } = l; await put('lotes', l.id, { ...resto, lecheExtra: { ...l.lecheExtra, [rid]: r2(num(l.lecheExtra[rid]) - x) } }, 'litros de más', 'entrada corregida'); await movExtra(rid, -x, l.id, null, 'La entrada ya se ha corregido'); }
 }
+/* Debajo de la leche de la cuba: el total de litros y, si hay varios ganaderos, lo de cada uno */
+function litrosOrigenHtml(v) {
+  const os = (v.origen || []).filter(o => num(o.litros) > 0); if (!os.length) return '';
+  const lt = r2(sum(os, o => o.litros)), cap = num(D.cubas.get(v.cubaId)?.capacidad), g = {};
+  for (const o of os) { const r = D.recepciones.get(o.recepcionId), n = r ? nombre('proveedores', r.proveedorId) : 'Sin elegir entrada'; g[n] = r2((g[n] || 0) + num(o.litros)); }
+  return `<div class="calcbox litrostot">Total de leche: <b>${F.l(lt)}</b>${cap ? ` <span class="sub">de ${F.n(cap)} que caben</span>${lt > cap ? ' ' + badge('supera capacidad', 'bad') : ''}` : ''}${Object.keys(g).length > 1 ? `<br><span class="sub">${Object.entries(g).map(([n, l]) => `${n}: ${F.l(l)}`).join(' · ')}</span>` : ''}</div>`;
+}
 ACT.nuevaFabricacion = (_id, pre = {}) => {
   const c = cfg(); const edit = pre._edit ? D.lotes.get(pre._edit) : null;
   const camara = opts('ubicaciones', u => u.tipo === 'camara')[0]?.[0] || '';
@@ -1218,6 +1225,7 @@ ACT.nuevaFabricacion = (_id, pre = {}) => {
     { k: 'horas', l: 'Horas de trabajo (total)', t: 'number', min: 0 },
     { k: 'origen', l: 'Leche de la cuba (entradas de leche)', t: 'lines', add: 'Añadir entrada', help: 'Si hay más leche de la que dijeron, pon aquí los litros de verdad.', cols: [{ k: 'recepcionId', l: 'Entrada de leche', t: 'select', opts: r => recepPendOpts(r.recepcionId), req: 1 }, { k: 'litros', l: 'Litros', t: 'number', req: 1, w: '110px' }], onRow(row, c, vals) { if (c === 'recepcionId' && row.recepcionId && !num(row.litros)) { const pend = DV().leche[row.recepcionId] || 0; const cap = num(D.cubas.get(vals?.cubaId)?.capacidad); const ya = sum((vals?.origen || []).filter(o => o !== row), o => o.litros); row.litros = r2(cap ? Math.max(0, Math.min(pend, cap - ya)) : pend) || ''; } },
       onRow(row, campo, vals) { if (campo === 'recepcionId' && row.recepcionId && !num(row.litros)) { const cu = D.cubas.get(vals.cubaId); const usado = sum(vals.origen.filter(o => o !== row), o => o.litros); const cap = num(cu?.capacidad) ? num(cu.capacidad) - usado : Infinity; row.litros = r2(Math.max(0, Math.min(DV().leche[row.recepcionId] || 0, cap))); } } },
+    { k: 'litrosTot', t: 'html', html: v => litrosOrigenHtml(v) },
     { k: 'ingredientes', l: 'Cuajo, fermentos, sal, cloruro cálcico, otros ingredientes y envases', t: 'lines', add: 'Añadir ingrediente', initial: [], dep: ['variedadId'],
       cols: [{ k: 'materialId', l: 'Ingrediente', t: 'select', opts: () => opts('materiales', m => m.categoria !== 'limpieza', m => `${m.nombre} (${m.unidad})`), req: 1 },
       { k: 'matLoteId', l: 'Lote del proveedor', t: 'select', opts: r => matLoteOpts(r.materialId, r.matLoteId), req: 1, scan: scanMatLote(m => m, (row, vals) => { row._auto = false; recalc(row, litrosV(vals), vals.variedadId); }), scanAyuda: 'Escanea el sobre, bote o garrafa que vas a echar.' }, { k: 'cantidad', l: 'Cantidad', t: 'number', req: 1, w: '100px' }],
@@ -2716,7 +2724,13 @@ function render() {
   hojaFija();
   if (v.after && S.rol && puede(mod)) try { v.after(arg); } catch (e) { console.error(e); }
   if (!cargando && S.isOwner && !S._migrKgA && !S.data.config.get('migraciones')?.kgA) { S._migrKgA = true; setTimeout(() => migrarKgA().catch(e => console.error(e)), 300); }
+  else if (!cargando && S.isOwner && !S._migrCuarto && S.data.config.get('migraciones')?.kgA && !S.data.config.get('migraciones').cuarto) { S._migrCuarto = true; setTimeout(() => migrarCuarto().catch(e => console.error(e)), 300); }
   if (keep) { const el = $(`[data-tq="${keep.tq}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { } } }
+}
+/* Una sola vez: «quarto» pasa a «cuarto» en el nombre de los productos (si ya hay otro con el nombre bueno, no se toca) */
+async function migrarCuarto() {
+  let n = 0; for (const v of [...D.variedades.values()]) { const bien = String(v.nombre || '').replace(/\bq(?=uart(?:o|os|ito|itos)\b)/gi, q => q === 'Q' ? 'C' : 'c'); if (bien === v.nombre || comPorNombre(bien)) continue; const { id, ...x } = D.variedades.get(v.id); await put('variedades', id, { ...x, nombre: bien }, 'corregir nombre', `${v.nombre} → ${bien}`); n++; }
+  await put('config', 'migraciones', { ...(S.data.config.get('migraciones') || {}), cuarto: localISO() }, 'migración', `quarto → cuarto (${n} productos)`); if (n) render();
 }
 /* Una sola vez: los lotes con kilos estimados pasan a «sin pesar» (los kilos se ponen al pesar el lote en los pedidos) */
 async function migrarKgA() {
@@ -4545,7 +4559,7 @@ Las analíticas mensuales del laboratorio (LICOVAL) entran solas desde el Gmail 
   { id: 'fabricar', t: 'Fabricar: nueva fabricación', p: ['fabricar', 'fabricación', 'cuba', 'lote', 'operario', 'quesos', 'formatos', 'cassoleta', 'muestra'], x: `
 En **Fabricación → + Nueva fabricación** (o el botón **Fabricar** del panel):
 1. Elige la **cuba**, el **producto** y los **operarios** (desplegable).
-2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian.
+2. Indica de qué leche sale (de qué entrada o tanque) y cuántos litros. Si había más de los que dijeron (1.100 en vez de 1.000), pon los de verdad: la entrada queda a cero y sus litros, que son los que se pagan, no cambian. Si la cuba lleva leche de varias entradas, debajo sale el **total de litros** y lo de cada ganadero.
 3. En **Quesos que han salido** salen **Normal, Grande y Pequeño**: pon cuántos de cada uno y deja vacío lo que no haya salido. Para otra cosa (muestras…), «Añadir otro». Si un producto tiene sus propios formatos (Configuración → Productos), salen esos. En FRESCO sale una lista con **Cassoleta, Barra Villalón y Servifres**: elige y pon cuántos; con «Añadir otro» sale la siguiente. Todo va al mismo lote. **Al fabricar**: la cassoleta se cuenta por cajas enteras (18 por caja) y, si la última no está llena, sus quesos van en **Quesos de la última caja**; barras y servifres, por unidad. **Al vender y pesar**: la cassoleta va por cubos (unos 10 quesos) y el servifres por cubos de 2, y se pesa el cubo entero; las barras, una a una. Si un cubo lleva 9 u 11, cambia el número en **con … quesos** al pesarlo, para que el stock cuadre. Para cuevas hay también **Cassoleta (cubo pequeño, 2 quesos)**.
 Los **sobres de fermento** se calculan con un 10 % de margen: de 900 a 1.100 litros, un sobre; hasta 2.200, dos.
 También se puede fabricar desde la **Hoja de la semana**: al elegir el queso salen sus casillas en «Fabricamos» (en el fresco, cajas de cassoleta y sueltos, barras y servifres) y luego la hoja enseña lo que hay dentro de cada fabricación.
@@ -4717,7 +4731,7 @@ En **Clientes** está cada cliente con su persona de contacto, teléfono, códig
 Para crear uno: **+ Nuevo cliente**, o escribe su nombre directamente al añadirlo en pedidos.` },
   { id: 'config', t: 'Configuración', p: ['configuración', 'cubas', 'productos', 'formatos', 'usuarios', 'permisos', 'tanques', 'operarios'], x: `
 Solo administradores. Aquí se configuran: empresa, **productos** (formatos, peso medio, días de maduración, código de FactuSol), **cubas** (número 1–9; para sustituir una cuba, desactiva la vieja y crea la nueva con el mismo número), tanques, cámaras y ubicaciones, ingredientes, operarios, usuarios y permisos, importaciones y copias.
-Los **medios, cuartos y cuñas** que estén dados de alta como producto se venden y se piden, pero no salen al elegir qué se ha fabricado. La app los reconoce por el nombre; si alguno no lo reconoce, marca en su ficha **Es un trozo**.
+Los **quesos porcionados** (medios, cuartos, octavos, cuñas, cortados…) que estén dados de alta como producto se venden y se piden, pero no salen al elegir qué se ha fabricado. La app los reconoce por el nombre; si alguno no lo reconoce, marca en su ficha **Es un trozo**.
 En **Productos**, al lado del nombre están **✎ Editar** y **🗑** para eliminar. El eliminado deja de salir en las listas, pero lo ya fabricado y vendido no se borra. Si quedan quesos en stock no deja. Abajo, en **Eliminados**, se puede recuperar.` },
   { id: 'permisos', t: 'Quién ve qué', p: ['permiso', 'quién ve', 'precio', 'observaciones', 'restringido', 'josé', 'salir', 'cerrar sesión', 'cambiar de usuario', 'menu', 'atras', 'volver', 'flecha'], x: `
 - Los **precios de la leche** y las liquidaciones solo los ven los administradores. Los demás sí apuntan los litros.
@@ -6570,8 +6584,11 @@ function elabLoteHtml(l) {
    Vale para los productos marcados «se compra y se gasta» (o que se llamen vino) y para lo que en ⚙ Cobro y códigos está como «Solo se sirve».
    Entradas y recuentos: plansem/consumo_* = { consumo: NOMBRE, tipo: 'entrada'|'recuento', n (en recuentos, lo que se suma o resta), litros, fecha }.
    Lo gastado es lo marcado como bajado en la hoja de cuevas desde la primera entrada. */
-/* Porciones (medios, cuartos, cuñas): se venden, pero no se fabrican; no salen al elegir qué se ha hecho. Se reconocen por el nombre («Medio Atroje», «4 Picos 1/4»; no «1/2 kg», que es un peso) o por la casilla de su ficha */
-const porcionNombre = n => /(^|[^\d])1 ?\/ ?[24](?![\d])(?! ?(KG|KILOS?|G|GR|L|LITROS?)\b)|[½¼](?! ?(KG|KILOS?|L|LITROS?)\b)|(?<!CURACION )\b(MEDI[OA]S?|CUARTOS?)\b(?! (KG|KILOS?|LITROS?|CURACION|CURAD[OA])\b)|\b(CUNAS?|TROZOS?|PORCION(ES)?|PORCIONAD[OA]S?)\b/.test(comNorm(n));
+/* Quesos porcionados (medios, tercios, cuartos, octavos, cuñas, cortados…): se venden, pero no se fabrican; no salen al elegir qué se ha hecho.
+   Se reconocen por el nombre, también mal escrito («4 Picos quarto», «Atroje octavos», «1/8»; no «1/2 kg», que es un peso, ni «media curación»), o por la casilla de su ficha */
+const PORC_NO = '(?! ?(KG|KGS|KILOS?|G|GR|GRS|GRAMOS|L|LITROS?)\\b)';
+const PORC_RE = new RegExp(`(^|[^\\d/])1 ?/ ?(2|3|4|6|8|10|12|16)(?![\\d/])${PORC_NO}|[½⅓¼⅙⅛]${PORC_NO}|(?<!CURACION )\\b(MEDI[OA]S?(?! CURACION)|MITAD(ES)?|TERCIOS?|[CQ]UART(O|OS|ITO|ITOS)?|SEXTOS?|OCTAV(O|OS|ITO|ITOS)?|OCHAVOS?|DIECISEISAVOS?)\\b${PORC_NO}|\\b(CUNAS?|CUNITAS?|TROZOS?|TROCEAD[OA]S?|PORCION(ES)?|PORCIONAD[OA]S?|CORTAD[OA]S?|LONCHAS?|LONCHEAD[OA]S?|TACOS?)\\b`);
+const porcionNombre = n => PORC_RE.test(comNorm(n));
 const esPorcion = vid => { const v = D.variedades.get(vid); return !!v && (v.porcion != null ? !!v.porcion : porcionNombre(v.nombre)); };
 const esConsumo = vid => { const v = D.variedades.get(vid); return !!v && (v.consumo != null ? !!v.consumo : /^VINOS?\b|\bBAG ?IN ?BOX\b/.test(comNorm(v.nombre))); };
 const lineaConsumo = l => l.vid && esConsumo(l.vid) ? { otro: comNom(l.vid), n: num(l.n) } : l; // lo apuntado cuando el vino era un «queso» más
