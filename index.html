@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="36a03738d9"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="24c1060348"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -2725,20 +2725,20 @@ function render() {
   if (v.after && S.rol && puede(mod)) try { v.after(arg); } catch (e) { console.error(e); }
   if (!cargando && S.isOwner && !S._migrKgA && !S.data.config.get('migraciones')?.kgA) { S._migrKgA = true; setTimeout(() => migrarKgA().catch(e => console.error(e)), 300); }
   else if (!cargando && S.isOwner && !S._migrCuarto && S.data.config.get('migraciones')?.kgA && !S.data.config.get('migraciones').cuarto) { S._migrCuarto = true; setTimeout(() => migrarCuarto().catch(e => console.error(e)), 300); }
-  else if (!cargando && S.isOwner && !S._migrSal && S.data.config.get('migraciones')?.cuarto && !S.data.config.get('migraciones').salFresco) { S._migrSal = true; setTimeout(() => migrarSalFresco().catch(e => console.error(e)), 300); }
+  else if (!cargando && S.isOwner && !S._migrSal && S.data.config.get('migraciones')?.cuarto && !S.data.config.get('migraciones').salFresco5) { S._migrSal = true; setTimeout(() => migrarSalFresco().catch(e => console.error(e)), 300); }
   if (keep) { const el = $(`[data-tq="${keep.tq}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { } } }
 }
-/* Una sola vez: la sal del queso fresco es 1 kg por cada 100 l (10 kg por 1.000 l) y estaba puesta en 5 gramos. Solo se cambia si sigue en una cantidad imposible (menos de 100 g por 1.000 l) */
+/* Una sola vez: la sal del queso fresco es medio kilo por cada 100 l (5 kg por 1.000 l) y estaba puesta en 5 gramos. Solo se cambia si sigue en una cantidad imposible (menos de 100 g por 1.000 l) o en los 10 kg que puso por error la versión anterior */
 async function migrarSalFresco() {
   const sal = [...D.materiales.values()].filter(m => m.categoria !== 'limpieza' && /^SAL\b/.test(comNorm(m.nombre)) && ['g', 'kg'].includes(m.unidad)), hecho = [];
-  const mal = (m, d) => { const g = num(d) * (m.unidad === 'kg' ? 1000 : 1); return g > 0 && g < 100; }, bien = m => m.unidad === 'kg' ? 10 : 10000;
+  const mal = (m, d) => { const g = num(d) * (m.unidad === 'kg' ? 1000 : 1); return (g > 0 && g < 100) || (g === 10000 && !!S.data.config.get('migraciones')?.salFresco); }, bien = m => m.unidad === 'kg' ? 5 : 5000;
   for (const v of [...D.variedades.values()].filter(v => !v.inactivo && esFresco(v.id))) for (const m of sal) {
     if (!mal(m, dosisDe(v.id, m.id))) continue; const { id, ...x } = D.variedades.get(v.id);
-    if ((x.receta || []).some(r => r.materialId === m.id)) await put('variedades', id, { ...x, receta: x.receta.map(r => r.materialId === m.id ? { ...r, dosis: bien(m) } : r) }, 'producto', `${v.nombre}: sal, 10 kg por 1.000 l`);
-    else if (mal(m, m.dosis)) { const { id: mid, ...y } = D.materiales.get(m.id); await put('materiales', mid, { ...y, dosis: bien(m) }, 'ingrediente', `${m.nombre}: 10 kg por 1.000 l`); }
+    if ((x.receta || []).some(r => r.materialId === m.id)) await put('variedades', id, { ...x, receta: x.receta.map(r => r.materialId === m.id ? { ...r, dosis: bien(m) } : r) }, 'producto', `${v.nombre}: sal, 5 kg por 1.000 l`);
+    else if (mal(m, m.dosis)) { const { id: mid, ...y } = D.materiales.get(m.id); await put('materiales', mid, { ...y, dosis: bien(m) }, 'ingrediente', `${m.nombre}: 5 kg por 1.000 l`); }
     else continue;
     hecho.push(v.nombre); }
-  await put('config', 'migraciones', { ...(S.data.config.get('migraciones') || {}), salFresco: localISO() }, 'migración', `sal del fresco (${hecho.join(', ') || 'nada que cambiar'})`); if (hecho.length) render();
+  await put('config', 'migraciones', { ...(S.data.config.get('migraciones') || {}), salFresco5: localISO() }, 'migración', `sal del fresco (${hecho.join(', ') || 'nada que cambiar'})`); if (hecho.length) render();
 }
 /* Una sola vez: «quarto» pasa a «cuarto» en el nombre de los productos (si ya hay otro con el nombre bueno, no se toca) */
 async function migrarCuarto() {
