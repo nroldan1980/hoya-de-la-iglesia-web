@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta name="app-version" content="e4fb6068d6"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
+<meta name="app-version" content="44d943d4a7"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#233a2e"><link rel="apple-touch-icon" href="icono-192.png"><script src="firebase-config.js"></script><script src="plataforma.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hoya de la Iglesia · Gestión de quesería</title>
@@ -68,7 +68,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .comhoja input.comin{width:100%;min-width:58px;text-align:right;font:inherit;font-weight:700;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}.comhoja input.comin[readonly]{opacity:.75}
 .plancli th:nth-child(2),.plancli td:nth-child(2){position:sticky;left:0;background:var(--card);z-index:1}.plancli thead th{z-index:2}.plancli thead th:nth-child(2){z-index:3}.plancli tr.st td:nth-child(2),.plancli tr.quedan td:nth-child(2){background:var(--bg)}@media (max-width:600px){.plancli td:nth-child(2){white-space:normal!important;min-width:120px;max-width:140px}}
 .correo pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}.correo ul{margin:6px 0 6px 20px}.correocab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.pasos{margin:0 0 12px 20px}.pasos li{margin:8px 0}
-.tbl.comhoja td,.tbl.comhoja th{border:1px solid var(--line)}.tbl.comhoja td{padding:4px 6px}.tbl.comhoja th:first-child,.tbl.comhoja td:first-child{position:sticky;left:0;background:var(--card);z-index:1}.tbl.comhoja thead th{z-index:2}.tbl.comhoja thead th:first-child{z-index:3}.tscroll:has(.comdias){max-height:none}.comdias .comtot{font-size:16px;background:var(--bg)}.comnota{display:block;font-size:12px;font-weight:600;color:var(--ocre);white-space:normal;max-width:150px}.comcab{justify-content:space-between}@media (max-width:600px){.tbl.comhoja td:first-child b{font-size:13px;white-space:normal;display:block;min-width:96px;max-width:112px}.comhoja input.comin{font-size:16px;min-width:54px}}
+.tbl.comhoja td,.tbl.comhoja th{border:1px solid var(--line)}.tbl.comhoja td{padding:4px 6px}.tbl.comhoja th:first-child,.tbl.comhoja td:first-child{position:sticky;left:0;background:var(--card);z-index:1}.tbl.comhoja thead th{z-index:2}.tbl.comhoja thead th:first-child{z-index:3}.tscroll:has(.comdias){max-height:calc(100dvh - var(--hh,58px) - 16px);overscroll-behavior-y:auto}@media (min-width:1200px){.tblwrap:has(.comdias),.tscroll:has(.comdias){overflow:visible;max-height:none}.tbl.comdias thead th{top:var(--hh,58px)}}.comdias .comtot{font-size:16px;background:var(--bg)}.comnota{display:block;font-size:12px;font-weight:600;color:var(--ocre);white-space:normal;max-width:150px}.comcab{justify-content:space-between}@media (max-width:600px){.tbl.comhoja td:first-child b{font-size:13px;white-space:normal;display:block;min-width:96px;max-width:112px}.comhoja input.comin{font-size:16px;min-width:54px}}
 .qrline{display:flex;gap:16px;align-items:flex-start;margin-bottom:14px}.qrline svg{background:#fff;border-radius:6px;flex:none}
 .filt{margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filt select,.filt input,.tbar select{padding:5px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;background:var(--card);color:var(--ink)}
 .tot{text-align:right;margin-top:8px}.calcbox{background:var(--bg);border-radius:8px;padding:8px 10px}
@@ -128,6 +128,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .tbl.comhoja{--fila:color-mix(in srgb,#3f6e4f 34%,var(--card))}.tbl.comhoja td,.tbl.comhoja th{border-color:color-mix(in srgb,var(--ink) 32%,var(--card))}
 .tbl.comhoja tbody tr:nth-child(even)>td,.tbl.comhoja tbody tr:nth-child(even)>td:first-child{background:var(--fila)}.tbl.comhoja tbody tr:nth-child(odd)>td{background:var(--card)}
 .tbl.comhoja tbody tr:hover>td,.tbl.comhoja tbody tr:hover>td:first-child{background:color-mix(in srgb,#d9a520 28%,var(--card))}.tbl.comhoja tbody tr:focus-within>td,.tbl.comhoja tbody tr:focus-within>td:first-child{background:color-mix(in srgb,#d9a520 48%,var(--card))}
+.tbl.comhoja.comdias tbody tr>td.hoy{background:color-mix(in srgb,#2f78b7 24%,var(--card))}.tbl.comhoja.comdias tbody tr:nth-child(even)>td.hoy{background:color-mix(in srgb,#2f78b7 40%,var(--card))}.tbl.comhoja.comdias tbody tr:hover>td.hoy,.tbl.comhoja.comdias tbody tr:focus-within>td.hoy{background:color-mix(in srgb,#d9a520 45%,color-mix(in srgb,#2f78b7 40%,var(--card)))}.tbl.comhoja.comdias thead th{font-size:14px;color:var(--ink)}.tbl.comhoja.comdias thead th.hoy{background:#24608f;color:#fff}.tbl.comhoja.comdias thead th.hoy::before{content:'HOY';display:block;font-size:11px;letter-spacing:.06em}.tbl.comhoja.comdias thead th.hoy .btn.ghost,.tbl.comhoja.comdias thead th.hoy .comnota{color:#fff}
 .comhoja input.comin{background:var(--card);border-color:color-mix(in srgb,var(--ink) 50%,var(--card))}.comhoja input.comin:not(:placeholder-shown){font-weight:800}.tbl.comhoja td.preparado input.comin{border:2px solid var(--ok)}
 .cuac{display:flex;gap:4px;justify-content:flex-end;align-items:center;margin-top:5px}.cuac .btn{padding:5px 7px}.fabcas{display:flex;flex-wrap:wrap;gap:6px 8px}.fabcas label{display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;gap:2px}.fabcas small{color:var(--mut,inherit);opacity:.8}.tbl.hojafab .fabcas input{width:78px;min-width:0}@media (max-width:640px){.tbl.hojafab td:has(>[data-h=fabcas]){grid-column:1/-1}}.tbl.hojafab tr.totp td{border-top:2px solid var(--line)}.tbl.hojafab td.proc{min-width:150px}
 @media (max-width:640px){.tbl.hojafab thead{display:none}.tbl.hojafab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.tbl.hojafab td{border:0;padding:2px}.tbl.hojafab tr.nueva td:last-child{grid-column:1/-1}.tbl.hojafab tr.nueva .btn{width:100%;padding:11px}}
@@ -160,7 +161,7 @@ td.conscan{white-space:nowrap}td.conscan>select,td.conscan>input{display:inline-
 .pitem.pend .pnom,.leyenda .pend{background:#c8372d24!important;border-color:#c8372d!important}.pitem.modificado .pnom{background:#e9b94233!important;border-color:#c9952a!important}.pclih{display:flex;gap:8px;align-items:center;width:100%;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.pclih b{flex:1;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.pclih:hover b{text-decoration:underline}.pclih i{font-style:normal;font-weight:600;font-size:12.5px;color:var(--ok)}
 .pcli ul,.ptot ul{list-style:none;margin:0;padding:0}.pcli li{display:grid;grid-template-columns:minmax(34px,auto) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:14.5px}.pcli li .n{font-size:18px;text-align:right;font-variant-numeric:tabular-nums}.pcli small,.ptot small{display:block;font-size:12.5px;color:var(--mute);font-weight:400}.pw{display:flex;flex-direction:column;gap:4px}.pcli .pkg{min-height:36px;padding:5px 10px;font:inherit;font-size:13px;border:0;border-radius:8px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ink);cursor:pointer;white-space:nowrap}.pcli .pkg.pesar{background:none;border:1px solid var(--acc);color:var(--acc);font-weight:600}.pnota{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .ptot li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.ptot li:first-child{border-top:0}.ptot .tn{text-align:right;white-space:nowrap}.ptot .tn b{font-size:18px;font-variant-numeric:tabular-nums}.ptot small.mal{color:var(--bad);font-weight:600}
-.pitem+.pitem{margin-top:8px}.tbl.plan td.pc .pnom{min-width:104px;white-space:normal;font-weight:400;font-size:13px;line-height:1.25;border-style:solid}.tbl.plan td.pc .pnom b{font-size:16px;margin-left:3px}
+.comhoja tr.trozo td:first-child{padding-left:26px}.comhoja tr.trozo td:first-child b{font-weight:500}.comhoja tr.trozo td:first-child b::before{content:'↳ ';color:var(--mute)}.pitem+.pitem{margin-top:8px}.tbl.plan td.pc .pnom{min-width:104px;white-space:normal;font-weight:400;font-size:13px;line-height:1.25;border-style:solid}.tbl.plan td.pc .pnom b{font-size:16px;margin-left:3px}
 </style>
 </head>
 <body>
@@ -346,7 +347,7 @@ function traceFwd(loteId, D, Dv) {
     for (const ln of a.lineas || []) if (ln.loteId === loteId) out.push({ albaran: a, cliente: D.clientes.get(a.clienteId), piezas: num(ln.piezas), kg: num(ln.kg), importe: num(ln.importe), tipo: a.tipo });
   }
   for (const d of (D.plansem ? D.plansem.values() : [])) for (const [cid, x] of Object.entries(d.c || {})) for (const q of (x?.prep ? (x.prep.partes || [x.prep]) : [])) if (q.loteId === loteId) out.push({ albaran: { id: 'Pedido semana ' + d.semana, fecha: q.fecha, pedidoSemana: true }, cliente: D.clientes.get(cid), piezas: num(q.piezas), kg: num(q.kg), importe: 0, tipo: 'venta' });
-  for (const t of (D.pedtienda ? D.pedtienda.values() : [])) if (t.estado === 'preparado') for (const l of t.lineas || []) for (const q of l.partes || []) if (q.loteId === loteId) out.push({ albaran: { id: (t.canal === 'online' ? 'Online' : 'Cuevas') + ' ' + (t.fecha || ''), fecha: t.preparado || t.fecha, pedidoSemana: true }, cliente: { id: '', nombre: t.nombre || (t.canal === 'online' ? 'Tienda online' : 'Cuevas') }, piezas: q.salidas ? r2(q.salidas.reduce((z, y) => z + num(y.piezas), 0)) : r2(num(q.n) * num(l.fr)), kg: num(q.kg), importe: 0, tipo: 'venta' });
+  for (const t of (D.pedtienda ? D.pedtienda.values() : [])) if (t.estado === 'preparado') for (const l of t.lineas || []) for (const q of l.partes || []) if (q.loteId === loteId) out.push({ albaran: { id: ({ online: 'Online', comercial: 'Comercial' }[t.canal] || 'Cuevas') + ' ' + (t.fecha || ''), fecha: t.preparado || t.fecha, pedidoSemana: true }, cliente: (t.canal === 'comercial' && D.clientes.get(t.clienteId)) || { id: '', nombre: t.nombre || (t.canal === 'online' ? 'Tienda online' : 'Cuevas') }, piezas: q.salidas ? r2(q.salidas.reduce((z, y) => z + num(y.piezas), 0)) : r2(num(q.n) * num(l.fr)), kg: num(q.kg), importe: 0, tipo: 'venta' });
   return out.sort((x, y) => (x.albaran.fecha || '').localeCompare(y.albaran.fecha || ''));
 }
 // Desde una entrada de leche: en qué lotes acabó y a qué clientes llegó
@@ -2696,6 +2697,7 @@ function render() {
   const primerUso = S.rol === 'admin' && !cargando && !D.cubas.size && route !== 'ajustes';
   app.innerHTML = (cargando ? `<div class="banner info">${S.slow ? 'La conexión tarda más de lo normal; los datos pueden estar incompletos.' : 'Cargando datos…'}</div>` : '') + (S.err ? `<div class="banner bad">${esc(S.err)}</div>` : '') +
     (primerUso ? `<div class="banner warn">Primer uso: importa los datos del Access y configura cubas, cámaras, productos e ingredientes en <a href="#ajustes">Configuración</a>.</div>` : '') + html;
+  hojaFija();
   if (v.after && S.rol && puede(mod)) try { v.after(arg); } catch (e) { console.error(e); }
   if (!cargando && S.isOwner && !S._migrKgA && !S.data.config.get('migraciones')?.kgA) { S._migrKgA = true; setTimeout(() => migrarKgA().catch(e => console.error(e)), 300); }
   if (keep) { const el = $(`[data-tq="${keep.tq}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch { } } }
@@ -3211,17 +3213,17 @@ function botonPeso(x, key, puede = true) {
   if (x.prep) return `<button type="button" class="pkg" data-act="prepararSemana" data-id="${k}" title="Pesado: ${F.n(x.prep.piezas)} quesos${ps.length > 1 ? ' en ' + ps.length + ' entregas' : ''} · lote ${esc(x.prep.loteId)}">${F.n(x.prep.kg, 1)} kg${ps.length > 1 ? ' · ' + ps.length + ' ent.' : ''}</button>` + (prepCompleto(x) ? '' : `<button type="button" class="pkg pesar" data-act="prepararSemana" data-id="${k}" title="Pesar la siguiente entrega">⚖ faltan ${F.n(num(x.u) - num(x.prep.piezas))}</button>`);
   return num(x.u) && puede ? `<button type="button" class="pkg pesar" data-act="prepararSemana" data-id="${k}" title="Leer el peso (código de la báscula)">⚖ pesar</button>` : '';
 }
-/* Lo de las cuevas de esa semana, en quesos del producto (un medio = 0,5). hecho = lo ya preparado, que ya ha salido de su lote */
-function cuevasSemana(vid, sem) {
+/* Lo de las cuevas (o los trozos del comercial) de esa semana, en quesos del producto (un medio = 0,5). hecho = lo ya preparado, que ya ha salido de su lote */
+function cuevasSemana(vid, sem, canal = 'cuevas') {
   const fin = addDays(sem, 6), r = { q: 0, hecho: 0, kg: 0 };
-  for (const t of D.pedtienda.values()) { if (t.canal !== 'cuevas' || t.anulado || !(t.fecha >= sem && t.fecha <= fin)) continue;
+  for (const t of D.pedtienda.values()) { if (t.canal !== canal || t.anulado || !(t.fecha >= sem && t.fecha <= fin)) continue;
     for (const l of t.lineas || []) { if (l.vid !== vid) continue;
       if (t.estado === 'preparado') { const n = sum(l.partes || [], q => q.salidas ? sum(q.salidas, z => z.piezas) : num(q.n) * num(l.fr)); r.q += n; r.hecho += n; r.kg += sum(l.partes || [], q => num(q.kg)); }
       else r.q += tdQs({ variedadId: vid }, l, { n: num(l.n) }); } }
   return { q: r2(r.q), hecho: r2(r.hecho), kg: r3(r.kg) };
 }
 /* Total de la semana: clientes + comercial + cuevas */
-const pedidoSemana = (vid, sem) => r2(sum(Object.values(D.plansem.get(planId(vid, sem))?.c || {}), x => num(x.u)) + cuevasSemana(vid, sem).q);
+const pedidoSemana = (vid, sem) => r2(sum(Object.values(D.plansem.get(planId(vid, sem))?.c || {}), x => num(x.u)) + cuevasSemana(vid, sem).q + cuevasSemana(vid, sem, 'comercial').q);
 /* El comercial, las cuevas y online tienen su propia pestaña: no salen en la lista de clientes, pero cuentan en los totales y en el stock */
 /* Cuevas y online también pueden estar dados de alta como clientes: se reconocen por su número de FactuSol, por la marca de online o porque el nombre no dice otra cosa («Tienda cueva», «Cuevas Hoya de la Iglesia», «Online»…) */
 const soloPalabras = (c, clave) => { const w = comNorm(c.nombre).split(/[^A-Z0-9]+/).filter(Boolean); return w.some(x => clave.includes(x)) && w.every(x => clave.includes(x) || ['LA', 'LAS', 'DE', 'Y', 'TIENDA', 'HOYA', 'IGLESIA', 'QUESERIA', 'VISITAS', 'VENTA', 'VENTAS', 'PEDIDO', 'PEDIDOS', 'ONLINE', 'WEB'].includes(x)); };
@@ -3230,9 +3232,9 @@ const esCliOnline = c => !!c && !esCliCuevas(c) && (!!c.online || soloPalabras(c
 const hojaDe = c => esCliCuevas(c) ? 'cuevas' : esCliOnline(c) ? 'online' : c?.comercial ? 'comercial' : 'clientes';
 const conHoja = c => !!c && hojaDe(c) !== 'clientes';
 function partesSemana(vid, sem) {
-  const r = { clientes: 0, comercial: 0, cuevas: cuevasSemana(vid, sem).q, online: 0 };
+  const r = { clientes: 0, comercial: cuevasSemana(vid, sem, 'comercial').q, cuevas: cuevasSemana(vid, sem).q, online: 0 };
   for (const [cid, x] of Object.entries(D.plansem.get(planId(vid, sem))?.c || {})) { r[hojaDe(D.clientes.get(cid))] += num(x.u); }
-  r.cuevas = r2(r.cuevas); r.total = r2(r.clientes + r.comercial + r.cuevas + r.online); return r;
+  r.cuevas = r2(r.cuevas); r.comercial = r2(r.comercial); r.total = r2(r.clientes + r.comercial + r.cuevas + r.online); return r;
 }
 /* Stock por semanas, como la hoja: lo fabricado sale a la venta N semanas después (normalmente 3)
    y lo que se vende cada semana se saca primero de los lotes más antiguos (FIFO). */
@@ -3241,7 +3243,7 @@ function simPlan(vid, hasta) {
   const tienda = {}; for (const t of D.pedtienda.values()) if (t.estado === 'preparado') for (const l of t.lineas || []) if (l.vid === vid) for (const q of l.partes || []) tienda[q.loteId] = (tienda[q.loteId] || 0) + (q.salidas ? sum(q.salidas, z => z.piezas) : num(q.n) * num(l.fr));
   const N = semVenta(vid);
   const lotes = [...D.lotes.values()].filter(l => l.variedadId === vid && !l.anulado && num(l.piezas) > 0).sort(by(l => l.fecha + l.id))
-    .map(l => ({ id: l.id, fecha: l.fecha, fab: lunesDe(l.fecha), desde: addDays(lunesDe(l.fecha), 7 * N), pz: num(l.piezas), resto: Math.max(0, Math.floor(num(l.piezas) - (tienda[l.id] || 0))), venta: {} }));
+    .map(l => ({ id: l.id, fecha: l.fecha, fab: lunesDe(l.fecha), desde: addDays(lunesDe(l.fecha), 7 * N), pz: num(l.piezas), resto: Math.max(0, r2(num(l.piezas) - (tienda[l.id] || 0))), venta: {} }));
   if (/4\s*PICOS/i.test(D.variedades.get(vid)?.nombre || '') && !/NEVADO|VACA|GIGANTE/i.test(D.variedades.get(vid)?.nombre || '') && typeof xlRows === 'function') {
     const ya = new Set(lotes.map(x => x.id)); const xt = [...xlRows('tiernos').map(r => ({ id: r.lote, fecha: r.f, pz: num(r.u) })), ...xlRows('queso').filter(q => q.pr === 'TIERNO').map(q => ({ id: q.lote, fecha: q.f, pz: num(q.pz) }))];
     for (const x of xt) { if (!x.id || ya.has(x.id) || !(x.pz > 0)) continue; ya.add(x.id); lotes.push({ id: x.id, fecha: x.fecha, fab: lunesDe(x.fecha), desde: addDays(lunesDe(x.fecha), 7 * N), pz: x.pz, resto: x.pz, venta: {}, xl: true }); }
@@ -3252,7 +3254,7 @@ function simPlan(vid, hasta) {
   if (!ini) return { N, lotes, sem };
   for (let s = ini; s <= hasta; s = addDays(s, 7)) {
     const entra = lotes.filter(x => x.desde === s); const disp = lotes.filter(x => x.desde <= s && x.resto > 0);
-    const ped = pedidoSemana(vid, s), hecho = cuevasSemana(vid, s).hecho; // lo preparado para cuevas ya está quitado de su lote: se cuenta en el stock y en el pedido, sin descontarlo dos veces
+    const ped = pedidoSemana(vid, s), hecho = r2(cuevasSemana(vid, s).hecho + cuevasSemana(vid, s, 'comercial').hecho); // lo preparado para cuevas y los trozos del comercial ya está quitado de su lote: se cuenta en el stock y en el pedido, sin descontarlo dos veces
     const stock = r2(sum(disp, x => x.resto) + hecho); let falta = r2(ped - hecho); const de = [];
     for (const x of disp) { if (falta <= 0) break; const n = Math.min(x.resto, falta); x.resto = r2(x.resto - n); falta = r2(falta - n); x.venta[s] = n; de.push([x.id, n]); }
     sem[s] = { entra: sum(entra, x => x.pz), entraLotes: entra.map(x => x.id), fabSem: addDays(s, -7 * N), stock, ped, quedan: r2(stock - ped), faltan: Math.max(0, r2(falta)), de };
@@ -3284,7 +3286,7 @@ function comFilas(cid, con = []) {
   return [...new Set([...fijos, ...resto])].filter(id => hay.has(id) || (!oc.has(id) && !D.variedades.get(id)?.inactivo));
 }
 const comOcultos = (cid, vids) => (D.plansem.get('comercial_' + cid)?.ocultos || []).filter(id => !vids.includes(id) && !D.variedades.get(id)?.inactivo);
-const comPie = (cid, vids) => { const oc = comOcultos(cid, vids); return `<div class="filt">${btn('comNuevo', '+ Añadir producto nuevo', 'primary')}${oc.length ? `<select data-comadd><option value="">Volver a poner un producto quitado…</option>${oc.map(id => `<option value="${esc(id)}">${esc(comNom(id))}</option>`).join('')}</select>` : ''}${btn('crearComercial', '+ Otro comercial', 'ghost')}</div>`; };
+const comPie = (cid, vids) => { const oc = comOcultos(cid, vids); return `<div class="filt">${btn('comNuevo', '+ Añadir producto nuevo', 'primary')}${btn('comTrozo', '½ Medios y cuartos')}${oc.length ? `<select data-comadd><option value="">Volver a poner un producto quitado…</option>${oc.map(id => `<option value="${esc(id)}">${esc(comNom(id))}</option>`).join('')}</select>` : ''}${btn('crearComercial', '+ Otro comercial', 'ghost')}</div>`; };
 const comSelHtml = cid => { const cs = comerciales(); return cs.length > 1 ? `<select data-comsel aria-label="Comercial">${cs.map(c => `<option value="${esc(c.id)}" ${c.id === cid ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>` : `<b>${esc(D.clientes.get(cid)?.nombre || '')}</b>`; };
 async function comMostrar(cid, vid) { const { id: _i, ...d } = D.plansem.get('comercial_' + cid) || {}; await put('plansem', 'comercial_' + cid, { ...d, lista: [...new Set([...(d.lista || []), vid])], ocultos: (d.ocultos || []).filter(x => x !== vid) }, 'hoja comercial', 'añadir producto'); }
 ACT.comNuevo = () => { const cid = comCid(); formModal({ title: 'Añadir producto a la hoja', values: { categoria: 'madurado' }, submit: 'Añadir', fields: [{ k: 'nombre', l: 'Nombre del producto', req: 1 }, { k: 'categoria', l: 'Tipo', t: 'select', opts: CAT_PROD, req: 1 }],
@@ -3296,12 +3298,13 @@ ACT.comNuevo = () => { const cid = comCid(); formModal({ title: 'Añadir product
 /* Vaciar una semana de la hoja del comercial (pruebas o errores). Lo que esté pesado se anula antes: vuelve al stock */
 ACT.comVaciar = async sem => {
   const cid = comCid(); const de = () => [...D.plansem.values()].filter(d => d.semana === sem && d.variedadId && d.c?.[cid]);
-  const ds = de(); if (!ds.length) return toast('Esta semana ya está vacía');
-  const lin = ds.map(d => { const x = d.c[cid]; return `<li><b>${esc(comNom(d.variedadId))}</b>: ${F.n(num(x.u))}${x.prep ? ` · <b>${F.n(x.prep.piezas)} ya pesados</b>, vuelven al stock` : ''}</li>`; }).join('');
+  const ds = de(), tr = ctDocs(cid, sem, addDays(sem, 6)); if (!ds.length && !tr.length) return toast('Esta semana ya está vacía');
+  const lin = ds.map(d => { const x = d.c[cid]; return `<li><b>${esc(comNom(d.variedadId))}</b>: ${F.n(num(x.u))}${x.prep ? ` · <b>${F.n(x.prep.piezas)} ya pesados</b>, vuelven al stock` : ''}</li>`; }).join('') + tr.map(t => t.lineas.map(l => `<li><b>${esc(tdNom(l))}</b>: ${F.n(l.n)}${cuHecho(t) ? ' · <b>ya pesados</b>, vuelven al stock' : ''}</li>`).join('')).join('');
   if (!(await confirmar(`¿Borrar todo lo de <b>${esc(D.clientes.get(cid)?.nombre || '')}</b> de la semana ${esc(semTxt(sem))}?<ul>${lin}</ul>No se puede deshacer. Los pedidos de los demás clientes no se tocan.`, 'Borrar la semana', true))) return;
   await comEnCola(async () => {
     for (const d of ds) if (d.c[cid].prep) await anularPrep(d.variedadId, sem, cid);
     for (const d of de()) { const c = { ...d.c }; delete c[cid]; await put('plansem', d.id, { ...d, c }, 'hoja comercial', `vaciar semana ${sem}: ${comNom(d.variedadId)}`); }
+    for (const t of tr) { if (cuHecho(t)) await anulaPrepTienda(t); const { id, ...x } = D.pedtienda.get(t.id); await put('pedtienda', id, { ...x, anulado: true }, 'hoja comercial', 'vaciar semana ' + sem); }
   });
   render(); toast('Semana vaciada');
 };
@@ -3315,13 +3318,13 @@ function comSemanasHtml(semanas, cur) {
   const cid = comCid();
   const vids = comFilas(cid, [...D.variedades.values()].filter(v => semanas.some(s => celda(v.id, s, cid).u || celda(v.id, s, cid).prep)).map(v => v.id));
   const th = semanas.map(s => `<th class="num ${s === cur ? 'hoy' : ''}">${s === cur ? 'Esta semana<br>' : ''}<span>${esc(semTxt(s))}</span></th>`).join('');
-  const filas = vids.map(vid => `<tr><td><b>${esc(comNom(vid))}</b></td>${semanas.map(s => { const x = celda(vid, s, cid); const key = vid + '|' + s + '|' + cid;
+  const filas = ctIntercala(vids, ctFilas(cid, semanas[0], addDays(semanas[semanas.length - 1], 6))).map(({ vid, k }) => k ? ctFilaSemanas(k, cid, semanas, cur) : `<tr><td><b>${esc(comNom(vid))}</b></td>${semanas.map(s => { const x = celda(vid, s, cid); const key = vid + '|' + s + '|' + cid;
     return `<td class="num pc ${x.est || ''} ${s === cur ? 'hoy' : ''}"><input class="comin" type="number" min="0" step="1" inputmode="numeric" data-com="${esc(key)}" data-tq="com|${esc(key)}" value="${x.u ? esc(x.u) : ''}" aria-label="${esc(comNom(vid))} ${esc(semTxt(s))}" ${prepCompleto(x) ? 'readonly title="Ya pesado: anula la preparación para cambiarlo"' : x.dias ? 'readonly title="Repartido por días: cámbialo en la vista Días"' : ''}>${botonPeso(x, key, s <= addDays(cur, 7))}${x.nota ? `<em title="${esc(x.nota)}">•</em>` : ''}</td>`; }).join('')}
-    <td><button type="button" class="btn sm ghost" data-act="comNota" data-id="${esc(vid + '|' + cur + '|' + cid)}" title="Nota / estado de esta semana">✎</button><button type="button" class="btn sm ghost" data-comquitar="${esc(vid)}" title="Quitar de la hoja">✕</button></td></tr>`).join('');
+    <td>${ctBoton(vid)}<button type="button" class="btn sm ghost" data-act="comNota" data-id="${esc(vid + '|' + cur + '|' + cid)}" title="Nota / estado de esta semana">✎</button><button type="button" class="btn sm ghost" data-comquitar="${esc(vid)}" title="Quitar de la hoja">✕</button></td></tr>`).join('');
   return `<div class="filt">Hoja de pedido: ${comSelHtml(cid)}</div>
     <div class="tblwrap"><div class="tscroll"><table class="tbl plan comhoja"><thead><tr><th>Productos</th>${th}<th></th></tr></thead><tbody>${filas}</tbody></table></div></div>
     ${comPie(cid, vids)}
-    <p class="sub">Escribe los quesos en cada casilla (se guarda solo). Si están repartidos por días, se cambian en «Por días».</p>`;
+    <p class="sub">Escribe los quesos en cada casilla (se guarda solo). Si están repartidos por días, se cambian en «Por días». Los medios y cuartos (<b>½</b>) también se apuntan ahí.</p>`;
 }
 /* Vistas de la hoja del comercial: por días (de una semana), por semanas y por meses */
 const DIAS6 = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -3345,14 +3348,18 @@ ACT.comExcel = () => {
       const quesosDia = (x, i) => x.dias ? num(x.dias[i]) : 0;
       const lotesRows = filt => { const r = []; for (const vid of vids) for (const q of partesPrep(celda(vid, sem, cid))) if (filt(q)) r.push([q.dia != null ? DIAS6[q.dia] + ' ' + fd(q.dia) : F.d(q.fecha), nom(vid), q.loteId, D.lotes.get(q.loteId) ? F.d(D.lotes.get(q.loteId).fecha) : '', num(q.piezas), num(q.kg), q.piezas ? r3(q.kg / q.piezas) : '']); return r; };
       const hL = ['Día', 'Producto', 'Lote', 'Fabricado', 'Quesos', 'Kg', 'Kg/queso'];
+      const trz = ctFilas(cid, sem, addDays(sem, 5)).map(k => { const ds = ctDe(ctDocs(cid, sem, addDays(sem, 5)), k), en = i => ds.filter(t => t.fecha === addDays(sem, i)); return { k, en, ds }; }).filter(o => o.ds.length);
+      const trzLotes = filt => trz.flatMap(o => DIAS6.flatMap((d, i) => !filt(i) ? [] : o.en(i).filter(cuHecho).flatMap(t => t.lineas.flatMap(l => (l.partes || []).map(p => [d + ' ' + fd(i), cuNom(o.k), p.loteId || p.loteTxt || '', D.lotes.get(p.loteId) ? F.d(D.lotes.get(p.loteId).fecha) : '', num(p.n), num(p.kg), num(p.kg) ? r3(p.kg / p.n) : ''])))));
       let hojas, fich;
       if (v.que === 'dia') { const i = +v.dia;
         const body = vids.map(vid => { const x = celda(vid, sem, cid); const p = pesadoDia(x, i); return [nom(vid), quesosDia(x, i), p.q, p.kg, [...new Set(partesPrep(x).filter(q => q.dia === i).map(q => q.loteId))].join(', ')]; }).filter(r => r[1] || r[2]);
-        hojas = [{ name: DIAS6[i] + ' ' + fd(i).slice(0, 5).replace('/', '-'), head: ['Producto', 'Quesos que lleva', 'Quesos pesados', 'Kg pesados', 'Lotes'], body }, { name: 'Lotes', head: hL, body: lotesRows(q => q.dia === i) }];
+        for (const o of trz) { const ds = o.en(i), h = ds.filter(cuHecho); if (ds.length) body.push([cuNom(o.k), cuSuma(ds, o.k), cuSuma(h, o.k), ctKg(h), [...new Set(h.flatMap(t => t.lineas).flatMap(l => l.partes || []).map(p => p.loteId || p.loteTxt).filter(Boolean))].join(', ')]); }
+        hojas = [{ name: DIAS6[i] + ' ' + fd(i).slice(0, 5).replace('/', '-'), head: ['Producto', 'Quesos que lleva', 'Quesos pesados', 'Kg pesados', 'Lotes'], body }, { name: 'Lotes', head: hL, body: [...lotesRows(q => q.dia === i), ...trzLotes(j => j === i)] }];
         fich = `comercial_${safeSeg(com.nombre)}_${addDays(sem, i)}.xlsx`; }
       else {
         const body = vids.map(vid => { const x = celda(vid, sem, cid); return [nom(vid), ...DIAS6.flatMap((_, i) => [quesosDia(x, i) || '', pesadoDia(x, i).kg || '']), x.dias ? num(x.sinDia) || '' : num(x.u) || '', num(x.u), num(x.prep?.kg)]; });
-        hojas = [{ name: 'Semana ' + sem, head: ['Producto', ...DIAS6.flatMap((d, i) => [`${d} ${fd(i).slice(0, 5)} quesos`, `${d} kg`]), 'Sin día', 'Semana quesos', 'Semana kg'], body }, { name: 'Lotes', head: hL, body: lotesRows(() => true) }];
+        for (const o of trz) body.push([cuNom(o.k), ...DIAS6.flatMap((_, i) => [cuSuma(o.en(i), o.k) || '', ctKg(o.en(i)) || '']), '', cuSuma(o.ds, o.k), ctKg(o.ds)]);
+        hojas = [{ name: 'Semana ' + sem, head: ['Producto', ...DIAS6.flatMap((d, i) => [`${d} ${fd(i).slice(0, 5)} quesos`, `${d} kg`]), 'Sin día', 'Semana quesos', 'Semana kg'], body }, { name: 'Lotes', head: hL, body: [...lotesRows(() => true), ...trzLotes(() => true)] }];
         fich = `comercial_${safeSeg(com.nombre)}_semana_${sem}.xlsx`; }
       const b = xlsxBlob(hojas); if (b) guardarArchivo(fich, b);
     } });
@@ -3367,15 +3374,15 @@ function comDiasHtml(cur) {
   const cid = comCid(); const sem = TAB.comSem || cur;
   const vids = comFilas(cid, [...D.variedades.values()].filter(v => { const x = celda(v.id, sem, cid); return x.u || x.prep || x.nota; }).map(v => v.id));
   const cel = vid => celda(vid, sem, cid);
-  const haySab = vids.some(vid => num((cel(vid).dias || [])[5]) || pesadoDia(cel(vid), 5).q); const dias = DIAS6.slice(0, haySab || TAB.comSab ? 6 : 5);
+  const ks = ctFilas(cid, sem, addDays(sem, 6)), haySab = ctDocs(cid, addDays(sem, 5), addDays(sem, 5)).length > 0 || vids.some(vid => num((cel(vid).dias || [])[5]) || pesadoDia(cel(vid), 5).q); const dias = DIAS6.slice(0, haySab || TAB.comSab ? 6 : 5);
   const hayResto = vids.some(vid => { const x = cel(vid); return x.dias ? num(x.sinDia) > 0 : num(x.u) > 0; });
-  const filas = vids.map(vid => { const x = cel(vid); const key = vid + '|' + sem + '|' + cid; const d = x.dias || []; const resto = x.dias ? num(x.sinDia) : num(x.u); const nom = esc(comNom(vid));
-    return `<tr><td><b>${nom}</b>${x.nota ? `<span class="comnota">${esc(x.nota)}</span>` : ''}</td>${dias.map((dn, i) => { const p = pesadoDia(x, i).q; return `<td class="num"><input class="comin" type="number" min="0" step="1" inputmode="numeric" data-comdia="${esc(key)}|${i}" data-tq="cd|${esc(key)}|${i}" value="${num(d[i]) ? d[i] : ''}" ${p && p >= num(d[i]) ? 'readonly title="Ya pesado: anula esa entrega para cambiarlo"' : ''} aria-label="${nom} ${dn}">${botonDia(x, key, i)}</td>`; }).join('')}${hayResto ? `<td class="num">${resto ? F.n(resto) + botonPeso(x, key) : ''}</td>` : ''}<td class="num comtot"><b>${F.n(num(x.u))}</b>${x.prep ? `<span class="kgsem">${F.n(x.prep.kg, 1)} kg</span>` : ''}</td><td class="comacc"><button type="button" class="btn sm ghost" data-act="comNota" data-id="${esc(key)}" title="Nota de ${nom}" aria-label="Nota de ${nom}">✎</button><button type="button" class="btn sm ghost" data-comquitar="${esc(vid)}" title="Quitar ${nom} de la hoja" aria-label="Quitar ${nom} de la hoja">✕</button></td></tr>`; }).join('');
+  const filas = ctIntercala(vids, ks).map(({ vid, k }) => { if (k) return ctFilaDias(k, cid, sem, dias, hayResto); const x = cel(vid); const key = vid + '|' + sem + '|' + cid; const d = x.dias || []; const resto = x.dias ? num(x.sinDia) : num(x.u); const nom = esc(comNom(vid));
+    return `<tr><td><b>${nom}</b>${x.nota ? `<span class="comnota">${esc(x.nota)}</span>` : ''}</td>${dias.map((dn, i) => { const p = pesadoDia(x, i).q; return `<td class="num ${addDays(sem, i) === hoy() ? 'hoy' : ''}"><input class="comin" type="number" min="0" step="1" inputmode="numeric" data-comdia="${esc(key)}|${i}" data-tq="cd|${esc(key)}|${i}" value="${num(d[i]) ? d[i] : ''}" ${p && p >= num(d[i]) ? 'readonly title="Ya pesado: anula esa entrega para cambiarlo"' : ''} aria-label="${nom} ${dn}">${botonDia(x, key, i)}</td>`; }).join('')}${hayResto ? `<td class="num">${resto ? F.n(resto) + botonPeso(x, key) : ''}</td>` : ''}<td class="num comtot"><b>${F.n(num(x.u))}</b>${x.prep ? `<span class="kgsem">${F.n(x.prep.kg, 1)} kg</span>` : ''}</td><td class="comacc">${ctBoton(vid)}<button type="button" class="btn sm ghost" data-act="comNota" data-id="${esc(key)}" title="Nota de ${nom}" aria-label="Nota de ${nom}">✎</button><button type="button" class="btn sm ghost" data-comquitar="${esc(vid)}" title="Quitar ${nom} de la hoja" aria-label="Quitar ${nom} de la hoja">✕</button></td></tr>`; }).join('');
   return `<div class="filt"><button class="btn" data-comsem="${addDays(sem, -7)}" aria-label="Semana anterior">‹</button><button class="btn" data-comsem="${cur}">Esta semana</button><button class="btn" data-comsem="${addDays(sem, 7)}" aria-label="Semana siguiente">›</button><span style="flex:1"></span>${btn('comVaciar', '🗑 Vaciar esta hoja', 'ghost', sem)}</div>
     <div class="filt comcab"><span>Hoja de pedido: ${comSelHtml(cid)}</span><span>Fecha: <b>${F.d(sem)} al ${F.d(addDays(sem, dias.length - 1))}</b></span></div>
     <div class="tblwrap"><div class="tscroll"><table class="tbl plan comhoja comdias"><thead><tr><th>Productos</th>${dias.map((d, i) => `<th class="num ${addDays(sem, i) === hoy() ? 'hoy' : ''}">${d}<br><span>${F.d(addDays(sem, i)).slice(0, 5)}</span></th>`).join('')}${hayResto ? '<th class="num">Sin día</th>' : ''}<th class="num">Total</th><th></th></tr></thead><tbody>${filas}</tbody></table></div></div>
     ${comPie(cid, vids)}
-    <p class="sub">Escribe los quesos de cada día: se guarda solo. Con ✎ pones una nota y con ✕ quitas el producto de la hoja.${dias.length < 6 ? ' <button type="button" class="btn sm ghost" data-comsab>+ Sábado</button>' : ''}</p>`;
+    <p class="sub">Escribe los quesos de cada día: se guarda solo. Con <b>½</b> pones medios o cuartos de ese queso, con ✎ una nota y con ✕ quitas el producto de la hoja.${dias.length < 6 ? ' <button type="button" class="btn sm ghost" data-comsab>+ Sábado</button>' : ''}</p>`;
 }
 function comMesesHtml() {
   const cid = comCid(); const com = D.clientes.get(cid); const anio = TAB.comAnio || hoy().slice(0, 4);
@@ -3383,12 +3390,14 @@ function comMesesHtml() {
   for (const d of D.plansem.values()) { const x = d.c?.[cid]; if (!x || !d.semana || !d.variedadId) continue;
     if (x.dias) { x.dias.forEach((n, i) => add(d.variedadId, addDays(d.semana, i), num(n))); add(d.variedadId, d.semana, num(x.sinDia)); } else add(d.variedadId, d.semana, num(x.u));
     for (const q of partesPrep(x)) add(d.variedadId, q.fecha || d.semana, num(q.kg), kgm); }
-  const vids = Object.keys(q).filter(id => D.variedades.has(id)).sort(by(id => D.variedades.get(id).nombre));
+  for (const t of ctDocs(cid, anio + '-01-01', anio + '-12-31')) for (const l of t.lineas || []) { const k = cuClave(l); add(k, t.fecha, num(l.n)); add(k, t.fecha, sum(l.partes || [], z => num(z.kg)), kgm); }
+  const nomF = id => id.startsWith('q~') ? cuNom(id) : D.variedades.get(id).nombre, base = id => id.startsWith('q~') ? comNom(cuLinea(id).vid) : nomF(id);
+  const vids = Object.keys(q).filter(id => id.startsWith('q~') || D.variedades.has(id)).sort((a, b) => cuOrden(base(a), base(b)) || a.startsWith('q~') - b.startsWith('q~') || cuOrden(nomF(b), nomF(a)));
   const anios = [...new Set([hoy().slice(0, 4), String(+hoy().slice(0, 4) - 1), ...[...D.plansem.values()].map(d => String(d.semana || '').slice(0, 4)).filter(Boolean)])].sort().reverse();
  
   return `<div class="filt">Año: <select data-comanio>${anios.map(a => `<option ${a === anio ? 'selected' : ''}>${a}</option>`).join('')}</select><span style="flex:1"></span><span class="sub">${esc(com.nombre)}</span></div>
     <div class="tblwrap"><div class="tscroll"><table class="tbl plan"><thead><tr><th>Producto</th>${MESES.map(m => `<th class="num">${m}</th>`).join('')}<th class="num">Año</th></tr></thead><tbody>
-    ${vids.map(vid => `<tr><td><b>${esc(D.variedades.get(vid).nombre)}</b></td>${MESES.map((_, m) => `<td class="num">${q[vid][m] ? F.n(q[vid][m]) : ''}${kgm[vid]?.[m] ? `<span class="kgsem">${F.n(kgm[vid][m], 1)} kg</span>` : ''}</td>`).join('')}<td class="num"><b>${F.n(sum(q[vid], x => x))}</b>${kgm[vid] ? `<span class="kgsem">${F.n(sum(kgm[vid], x => x), 1)} kg</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="empty">Sin pedidos del comercial en ${anio}</td></tr>`}
+    ${vids.map(vid => `<tr><td><b>${esc(nomF(vid))}</b></td>${MESES.map((_, m) => `<td class="num">${q[vid][m] ? F.n(q[vid][m]) : ''}${kgm[vid]?.[m] ? `<span class="kgsem">${F.n(kgm[vid][m], 1)} kg</span>` : ''}</td>`).join('')}<td class="num"><b>${F.n(sum(q[vid], x => x))}</b>${kgm[vid] ? `<span class="kgsem">${F.n(sum(kgm[vid], x => x), 1)} kg</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="14" class="empty">Sin pedidos del comercial en ${anio}</td></tr>`}
     </tbody></table></div></div>
     <p class="sub">Cada producto por separado: quesos y, debajo, los kilos pesados de ese producto. Resumen: quesos de cada mes según el día en que se llevan (o la semana, si no se repartieron por días). Se edita en las vistas por días o por semanas.</p>`;
 }
@@ -3448,7 +3457,7 @@ VIEWS.plan = {
     const filas = cls.map(cid => { const c = D.clientes.get(cid); const conf = semanas.some(s => productosCliente(s, cid).some(z => z.x.conf));
       return `<tr data-clinom="${esc(clave(c))}" data-ped="${conPed.has(cid) ? 1 : 0}"${planOculto(clave(c), conPed.has(cid)) ? ' hidden' : ''}><td class="sub">${esc(c.numero || '')}</td><td><b>${esc(c.nombre)}</b></td>${semanas.map(s => { const pr = productosCliente(s, cid);
         return `<td class="num pc ${s === cur ? 'hoy' : ''}">${pr.map(({ vid: k, x }) => `<div class="pitem ${x.est || 'pend'}"><button type="button" class="pnom" data-act="celdaPlan" data-id="${esc(k + '|' + s + '|' + cid)}" title="${esc((EST_PLAN.find(e => e[0] === (x.est || ''))?.[1] || '') + (x.conf ? ' · confirmado por el cliente' : '') + (x.nota ? ' · ' + x.nota : ''))}">${esc(comNom(k))} <b>${F.n(num(x.u))}</b>${x.conf ? '<i>✓</i>' : ''}${x.nota ? '<em>•</em>' : ''}${x.dias ? `<small class="dias">${esc(diasTxt(x))}</small>` : ''}</button>${botonPeso(x, k + '|' + s + '|' + cid, s <= addDays(cur, 7))}</div>`).join('') || `<button type="button" data-act="celdaPlan" data-id="${esc(vid + '|' + s + '|' + cid)}" aria-label="Apuntar pedido de ${esc(c.nombre)}"></button>`}</td>`; }).join('')}<td class="num">${conf ? '<span class="badge ok">✓</span>' : ''}</td></tr>`; }).join('');
-    const prepSem = s => { const cu = cuevasSemana(vid, s), a = { q: cu.hecho, kg: cu.kg }; for (const x of Object.values(D.plansem.get(planId(vid, s))?.c || {})) if (x.prep) { a.q += num(x.prep.piezas); a.kg += num(x.prep.kg); } return { q: r2(a.q), kg: r3(a.kg) }; };
+    const prepSem = s => { const cu = cuevasSemana(vid, s), tr = cuevasSemana(vid, s, 'comercial'), a = { q: cu.hecho + tr.hecho, kg: cu.kg + tr.kg }; for (const x of Object.values(D.plansem.get(planId(vid, s))?.c || {})) if (x.prep) { a.q += num(x.prep.piezas); a.kg += num(x.prep.kg); } return { q: r2(a.q), kg: r3(a.kg) }; };
     const filaDe = (lab, k) => semanas.some(s => partesSemana(vid, s)[k]) ? `<tr class="st"><td></td><td>${lab}</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}">${F.n(partesSemana(vid, s)[k])}</td>`).join('')}<td></td></tr>` : '';
     const tot = `${filaDe('🚐 Comercial', 'comercial')}${filaDe('🍷 Cuevas', 'cuevas')}${filaDe('📦 Online', 'online')}<tr class="totp"><td></td><td>Total pedido</td>${semanas.map(s => `<td class="num ${s === cur ? 'hoy' : ''}"><b>${F.n(pedidoSemana(vid, s))}</b></td>`).join('')}<td class="num"><b>${F.n(sum(semanas, s => pedidoSemana(vid, s)))}</b></td></tr>
       <tr class="totp kgp"><td></td><td>Pesado y preparado</td>${semanas.map(s => { const p = prepSem(s); return `<td class="num ${s === cur ? 'hoy' : ''}">${p.q ? `${F.n(p.q)} q · <b>${F.n(p.kg, 1)} kg</b>` : ''}</td>`; }).join('')}<td></td></tr>`;
@@ -3614,11 +3623,13 @@ ACT.celdaPlan = key => {
 function entregasPesadas(vidF) {
   const out = []; for (const d of D.plansem.values()) { if (!d.semana || !d.variedadId || (vidF && d.variedadId !== vidF)) continue;
     for (const [cid, x] of Object.entries(d.c || {})) for (const q of partesPrep(x)) out.push({ vid: d.variedadId, sem: d.semana, cid, fecha: q.dia != null ? addDays(d.semana, q.dia) : (q.fecha || d.semana), loteId: q.loteId, piezas: num(q.piezas), kg: num(q.kg) }); }
+  for (const t of D.pedtienda.values()) if (t.canal === 'comercial' && !t.anulado && cuHecho(t)) for (const l of t.lineas || []) if (!vidF || l.vid === vidF) for (const q of l.partes || []) out.push({ vid: l.vid, sem: lunesDe(t.fecha), cid: t.clienteId, fecha: t.fecha, loteId: q.loteId || q.loteTxt || '', piezas: q.salidas ? r2(sum(q.salidas, z => z.piezas)) : r2(num(q.n) * num(l.fr)), kg: num(q.kg) }); // medio = 0,5 quesos
   return out;
 }
 function pedidosFechados(vidF) {
   const out = []; for (const d of D.plansem.values()) { if (!d.semana || !d.variedadId || (vidF && d.variedadId !== vidF)) continue;
     for (const [cid, x] of Object.entries(d.c || {})) { if (x.dias) { x.dias.forEach((n, i) => num(n) && out.push({ vid: d.variedadId, cid, fecha: addDays(d.semana, i), u: num(n) })); if (num(x.sinDia)) out.push({ vid: d.variedadId, cid, fecha: d.semana, u: num(x.sinDia) }); } else if (num(x.u)) out.push({ vid: d.variedadId, cid, fecha: d.semana, u: num(x.u) }); } }
+  for (const t of D.pedtienda.values()) if (t.canal === 'comercial' && !t.anulado) for (const l of t.lineas || []) if (!vidF || l.vid === vidF) out.push({ vid: l.vid, cid: t.clienteId, fecha: t.fecha, u: tdQs({ variedadId: l.vid }, l, { n: num(l.n) }) });
   return out;
 }
 function resumenDatos(cur) {
@@ -3724,7 +3735,7 @@ ACT.verAlbaranes = sem0 => {
   let sem = typeof sem0 === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sem0) ? sem0 : lunesDe(hoy());
   const m = modal(`<div id="valb"></div>`, { wide: true });
   const fmt = f => f.split('-').reverse().join('/'); const vnom = vid => D.variedades.get(vid)?.nombre || vid;
-  const datos = () => { const r0 = datosAlbaranes(sem, addDays(sem, 6), false), de = l => { if (l.tienda) return l.cid === '_cuevas' ? 'cuevas' : 'online'; const h = hojaDe(D.clientes.get(l.cid)); return h === 'comercial' ? 'clientes' : h; };
+  const datos = () => { const r0 = datosAlbaranes(sem, addDays(sem, 6), false), de = l => { if (l.tienda) return l.canal === 'comercial' ? 'clientes' : l.canal; const h = hojaDe(D.clientes.get(l.cid)); return h === 'comercial' ? 'clientes' : h; };
     const lin = r0.lin.filter(l => de(l) === hoja), refs = new Set(lin.map(l => l.ref)), r = { ...r0, lin, alb: r0.alb.filter(a => refs.has(a.ref)), sinPesar: hoja === 'clientes' ? r0.sinPesar : 0 };
     const lotes = {}; for (const l of r.lin) { if (!l.vid) continue; const k = l.vid + '|' + l.lote; const x = lotes[k] || (lotes[k] = { lote: l.lote || 'sin lote', vid: l.vid, q: 0, kg: 0, cli: {} }); x.q += l.quesos; x.kg = r3(x.kg + l.kg); x.cli[l.cliente] = (x.cli[l.cliente] || 0) + l.quesos; }
     return { ...r, lotes: Object.values(lotes).sort(by(x => vnom(x.vid) + (D.lotes.get(x.lote)?.fecha || '') + x.lote)) }; };
@@ -3766,6 +3777,7 @@ function datosAlbaranes(desde, hasta, solo) {
         for (const f of q.formatos?.length ? q.formatos : [null]) { const fv = f && fvs.find(z => z.nombre === f.nombre); const u = f ? num(f.uds) : num(q.piezas), kgs = r3(num(f ? f.kg : q.kg)), porU = !porKg || (!(kgs > 0) && esAfinado(D.lotes.get(q.loteId))), cantidad = porU ? u : kgs;
           lin.push({ envasado: q.fecha, cad: cadParte(q), docId: d.id || planId(d.variedadId, d.semana), parteI: i, cid, vid: d.variedadId, volcado: q.factusol || q.contasol || null, fecha, codCli: cli.numero || '', cliente: cli.nombre, nif: cli.nif || '', codArt: fv?.codigo || (!f && fvs.find(z => z.nombre === 'Normal')?.codigo) || v?.codigo || '', desc: `${nomFmt(d.variedadId, f?.nombre)} · Lote ${q.loteId}`, lote: q.loteId, quesos: u, kg: kgs, unidad: porU ? 'ud' : 'kg', cantidad, precio, iva: v?.iva ?? null, importe: precio && porU === !porKg ? r2(precio * cantidad) : null }); }
       }); } }
+  for (const t of D.pedtienda.values()) if (t.canal === 'comercial' && !t.anulado && !cuHecho(t) && t.fecha >= desde && t.fecha <= hasta) sinPesar++;
   lin.push(...lineasTienda(desde, hasta, solo, sinCod));
   lin.sort(by(l => l.fecha + l.cliente + l.desc));
   const alb = []; const idx = {}; let n = 0;
@@ -4570,7 +4582,7 @@ En **4 PICOS** también: normales 040, pequeños 041 y grandes 042. Si el lote t
 4. **Guardar y seguir**, y el siguiente cliente. Siempre ves lo que queda del lote.
 En la ficha del lote, **📦 Reparto** dice cuánto se ha llevado cada uno y lo que queda. Cada entrega sale también en los albaranes para FactuSol. Para deshacer una: Pedidos de la semana, en la casilla del cliente.` },
   { id: 'cuevas', t: 'Hoja de las cuevas', p: ['cuevas', 'bajar', 'hoja', 'sábado', 'domingo', 'vino'], x: `
-En **Pedidos de la semana → 🍷 Cuevas** está la hoja de lo que baja a las cuevas, como la del comercial: todos los productos y los días de **lunes a domingo**. Los quesos van por nombre: primero los que empiezan por número y luego de la A a la Z.
+En **Pedidos de la semana → 🍷 Cuevas** está la hoja de lo que baja a las cuevas, como la del comercial: todos los productos y los días de **lunes a domingo**. La fila de los días se queda siempre a la vista al bajar, y el día de **hoy** sale sombreado de arriba abajo. Los quesos van por nombre: primero los que empiezan por número y luego de la A a la Z.
 1. Escribe en cada casilla lo que baja ese día. Se guarda solo.
 2. Con **+ Añadir producto** pones otro queso, un medio, un cuarto, cajas, vino o lo que haga falta. Con **✎** cambias el tamaño de una fila y con **✕** la quitas; se puede volver a poner.
 3. Debajo de cada día está **✓ Preparar**: marca cada cosa al meterla o pasa el lector. Descuenta del lote y sale en FactuSol con el número de cuevas, un albarán por día.
@@ -4593,6 +4605,7 @@ En **Pedidos de la semana → 🚐 Comercial** está la hoja del comercial con t
 - **Por semanas**: un número por semana, editable directamente.
 - **Por meses**: quesos y kilos de cada producto mes a mes.
 **Con la pistola**: en la hoja del comercial, dispara a la etiqueta de la báscula sin tocar nada. Se abre la ventana con el día de hoy (se puede cambiar) y sigues disparando a las demás. También hay botones de **Código de barras** y **📷 Foto de la etiqueta**. Si los kilos están mal, cámbialos en su línea antes de guardar; si ya está guardado, toca los kilos en la hoja y pulsa **✎ Cambiar kilos**. La app saca el producto, el lote y los kilos, lo apunta aunque no estuviera pedido y lo descuenta del lote. Los quesos los coge solos si la báscula los pone en el código, en el campo (30) de cantidad; si no, se escriben en la línea o se hace una foto, que lee el número de arriba a la derecha.
+**Medios y cuartos**: toca **½** en la fila del queso (por ejemplo, Amanecer) y elige medios, cuartos o los dos. Salen debajo de su queso, sin dar de alta ningún producto. Apunta cuántos van cada día y pulsa **⚖ pesar**: eliges el lote y pones los kilos. Un medio descuenta 0,5 quesos del lote y un cuarto 0,25, y salen en el albarán del comercial. Si se cobran a precio fijo, se pone en **Cuevas → ⚙ Cobro y códigos**; si no, van por kilos.
 **🗑 Vaciar esta hoja** borra todo lo del comercial de la semana que estás viendo; lo que estuviera pesado vuelve al stock.
 Con **+ Añadir producto nuevo** pones uno que no esté; con **✕** lo quitas y con **✎** le pones una nota. El botón **Excel del día o de la semana** saca la hoja con los lotes.
 Los productos nunca se suman entre sí: cada uno va por separado.` },
@@ -5865,11 +5878,11 @@ const tdArt = l => tdArts().find(o => comNorm(o.nombre) === comNorm(l.otro));
 const tdTrozo = l => l.vid && num(l.fr) < 1 && (!l.fmt || l.fmt === 'Normal') ? (tdCfg().trozos || {})[l.vid] : null; // medios y cuartos a precio fijo
 const tdPorKg = l => !l.otro && !tdTrozo(l) && (num(l.fr) < 1 || (D.variedades.get(l.vid)?.unidadPrecio || 'kg') === 'kg');
 const tdCod = l => { if (l.otro) return tdArt(l)?.cod || ''; const z = tdTrozo(l); return z ? (num(l.fr) === 0.5 ? z.medio : z.cuarto) || '' : tdFmt(l)?.codigo || D.variedades.get(l.vid)?.codigo || ''; };
-const tdCli = t => t.canal === 'online' ? { cid: t.clienteId || 'online:' + t.id, cod: D.clientes.get(t.clienteId)?.numero || '', nombre: D.clientes.get(t.clienteId)?.nombre || t.nombre || 'Online', nif: D.clientes.get(t.clienteId)?.nif || '' } : { cid: '_cuevas', cod: tdCfg().cuevas || '', nombre: 'CUEVAS', nif: '' };
+const tdCli = t => t.canal === 'online' || t.canal === 'comercial' ? { cid: t.clienteId || 'online:' + t.id, cod: D.clientes.get(t.clienteId)?.numero || '', nombre: D.clientes.get(t.clienteId)?.nombre || t.nombre || 'Online', nif: D.clientes.get(t.clienteId)?.nif || '' } : { cid: '_cuevas', cod: tdCfg().cuevas || '', nombre: 'CUEVAS', nif: '' };
 /* Líneas de cuevas y online para los albaranes: cuevas, un albarán por día; online, uno por cliente y día */
 function lineasTienda(desde, hasta, solo, sinCod) {
-  const lin = []; for (const t of D.pedtienda.values()) { if (t.anulado || t.estado !== 'preparado' || t.preparado < desde || t.preparado > hasta || (solo && t.factusol)) continue; const c = tdCli(t);
-    const base = { docId: t.id, tienda: true, cid: c.cid, volcado: t.factusol || null, fecha: t.preparado, codCli: c.cod, cliente: c.nombre, nif: c.nif };
+  const lin = []; for (const t of D.pedtienda.values()) { const dia = t.canal === 'comercial' ? t.fecha : t.preparado; if (t.anulado || t.estado !== 'preparado' || dia < desde || dia > hasta || (solo && t.factusol)) continue; const c = tdCli(t);
+    const base = { docId: t.id, tienda: true, canal: t.canal, cid: c.cid, volcado: t.factusol || null, fecha: dia, envasado: t.preparado, codCli: c.cod, cliente: c.nombre, nif: c.nif };
     for (const l of t.lineas || []) { if (l.otro && tdArt(l)?.vende === 'no') continue; const nom = tdNom(l), codArt = tdCod(l); if (!codArt) sinCod.add(nom);
       if (l.otro) { const o = tdArt(l); lin.push({ ...base, vid: '', prod: nom, codArt, desc: nom, descFs: nom, lote: l.lote || '', quesos: 0, uds: l.n, kg: 0, unidad: 'ud', cantidad: l.n, precio: null, iva: o?.iva === '' || o?.iva == null ? null : o.iva, importe: null }); continue; }
       const v = D.variedades.get(l.vid); for (const q of l.partes || []) { const kgs = tdPorKg(l) && !(!(num(q.kg) > 0) && esAfinado(D.lotes.get(q.loteId))); const lote = q.loteId || q.loteTxt || ''; const cantidad = kgs ? r3(num(q.kg)) : l.caja ? q.n * l.caja : q.n; const precio = kgs && S.verPrecios ? precioDe(t.clienteId, l.vid) || null : null;
@@ -5884,14 +5897,15 @@ ACT.tiendaCfg = () => { const c = tdCfg();
     async onSubmit(v) { const trozos = {}; for (const z of v.trozos) if (z.vid) { if (trozos[z.vid]) throw new Error(`${comNom(z.vid)} está repetido`); trozos[z.vid] = { medio: String(z.medio || '').trim(), cuarto: String(z.cuarto || '').trim() }; }
       const otros = v.otros.filter(o => String(o.nombre || '').trim()).map(o => ({ nombre: o.nombre.trim(), vende: o.vende === 'no' ? 'no' : 'si', cod: String(o.cod || '').trim(), iva: o.iva ?? '' }));
       await put('config', 'tienda', { cuevas: String(v.cuevas || '').trim(), trozos, otros }, 'cuevas y online', 'cobro y códigos'); render(); toast('Guardado'); } }); };
-const tdCanal = c => c === 'online' ? '📦 Online' : '🍷 Cuevas';
+const tdCanal = c => c === 'online' ? '📦 Online' : c === 'comercial' ? '🚐 Comercial' : '🍷 Cuevas';
+const tdCanalNom = c => c === 'online' ? 'Online' : c === 'comercial' ? 'Comercial' : 'Cuevas';
 const tdOtros = () => [...new Set([...tdArts().map(o => o.nombre), ...[...D.pedtienda.values()].flatMap(t => (t.lineas || []).filter(l => l.otro).map(l => l.otro))])].sort();
 /* Es una pestaña de Pedidos de la semana; el enlace #tienda lleva a ella */
 const tdPend = canal => [...D.pedtienda.values()].filter(t => !t.anulado && (!canal || t.canal === canal) && t.estado !== 'preparado').length;
 VIEWS.tienda = { mod: 'plan', render() { TAB.plan = 'tienda'; history.replaceState(null, '', '#plan'); return VIEWS.plan.render(); } };
 const tdCabecera = () => head('Pedidos de la semana', btn('pedidoTienda', '+ Pedido online', 'primary', 'online') + btn('albaranesFactusol', '📄 Albaranes para FactuSol') + btn('verAlbaranes', '📄 Lo preparado y sus lotes', '', 'online') + (puede('ajustes') ? btn('tiendaCfg', '⚙ Cobro y códigos') : ''), 'Pedidos de la web: quesos enteros, medios o cuartos, vino y lo que haga falta. Lo de las cuevas se apunta en su hoja.');
 function tdCuerpo() {
-    const c = TAB.tdCanal || 'online', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado); const enC = base.filter(t => c === 'todos' || t.canal === c);
+    const c = TAB.tdCanal || 'online', e = TAB.tdEst || 'pendiente'; const base = [...D.pedtienda.values()].filter(t => !t.anulado && t.canal !== 'comercial'); const enC = base.filter(t => c === 'todos' || t.canal === c);
     const pend = enC.filter(t => t.estado !== 'preparado').sort(by(t => (t.fecha || '') + t._crea)), hechos = enC.filter(t => t.estado === 'preparado').sort(by(t => (t.preparado || '') + t._mod, -1));
     const ver = e === 'pendiente' ? pend : hechos.slice(0, 60);
     const n = k => base.filter(t => t.estado !== 'preparado' && (k === 'todos' || t.canal === k)).length;
@@ -5979,8 +5993,8 @@ ACT.prepararTienda = id => {
           let falta = pz; r.salidas = []; const ubs = Object.entries(st.ubic).filter(([, z]) => z.piezas > 0).sort((a, b) => b[1].piezas - a[1].piezas);
           for (const [u, z] of ubs) { if (falta <= 0) break; const p = Math.min(falta, z.piezas), kg = r3(r.kg * p / pz), ref = { col: 'pedtienda', id }; falta = r2(falta - p);
             // lote sin pesar: sus kilos aún no están en el stock, así que entran y salen a la vez
-            const aj = !pesado ? kg : p === z.piezas ? r3(kg - z.kg) : 0; if (Math.abs(aj) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: u, piezas: 0, kg: aj, ref, nota: 'Peso al preparar ' + (t.canal === 'online' ? 'online' : 'cuevas') });
-            await addMov({ ambito: 'queso', tipo: 'venta', loteId: q.loteId, ubicId: u, piezas: -p, kg: -kg, ref, nota: `${t.canal === 'online' ? 'Online' : 'Cuevas'}${t.nombre ? ' · ' + t.nombre : ''}` }); r.salidas.push({ ubicId: u, piezas: p, kg, aj }); }
+            const aj = !pesado ? kg : p === z.piezas ? r3(kg - z.kg) : 0; if (Math.abs(aj) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: u, piezas: 0, kg: aj, ref, nota: 'Peso al preparar ' + tdCanalNom(t.canal).toLowerCase() });
+            await addMov({ ambito: 'queso', tipo: 'venta', loteId: q.loteId, ubicId: u, piezas: -p, kg: -kg, ref, nota: `${tdCanalNom(t.canal)}${t.nombre ? ' · ' + t.nombre : ''}` }); r.salidas.push({ ubicId: u, piezas: p, kg, aj }); }
           ln.partes.push(r); }
         lineas.push(ln); }
       const { id: _i, ...x0 } = act; await put('pedtienda', id, { ...x0, lineas, estado: 'preparado', preparado: hoy() }, 'preparado ' + t.canal, t.nombre); m.close(); render(); toast('Pedido preparado');
@@ -5989,9 +6003,12 @@ ACT.prepararTienda = id => {
 };
 ACT.anularTienda = async id => {
   const t = D.pedtienda.get(id); if (t?.estado !== 'preparado' || !(await confirmar((t.factusol ? `Este pedido ya se sacó para FactuSol (${esc(t.factusol.serie)}/${esc(t.factusol.numero)}): corrige también allí el albarán. ` : '') + '¿Anular la preparación? Los quesos vuelven al stock de su lote.', 'Anular'))) return;
-  for (const l of t.lineas) for (const q of l.partes || []) for (const s of q.salidas || []) { await addMov({ ambito: 'queso', tipo: 'anulacion', orig: 'venta', loteId: q.loteId, ubicId: s.ubicId, piezas: s.piezas, kg: s.kg, nota: 'Preparación anulada' }); if (Math.abs(num(s.aj)) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: s.ubicId, piezas: 0, kg: -s.aj, nota: 'Preparación anulada' }); }
-  const { id: _i, preparado: _p, factusol: _f, ...x } = t; await put('pedtienda', id, { ...x, estado: 'pendiente', lineas: t.lineas.map(({ partes: _q, ...l }) => l) }, 'preparación anulada', t.nombre); render(); toast('Vuelve a estar por preparar');
+  await anulaPrepTienda(t); render(); toast('Vuelve a estar por preparar');
 };
+async function anulaPrepTienda(t) {
+  for (const l of t.lineas) for (const q of l.partes || []) for (const s of q.salidas || []) { await addMov({ ambito: 'queso', tipo: 'anulacion', orig: 'venta', loteId: q.loteId, ubicId: s.ubicId, piezas: s.piezas, kg: s.kg, nota: 'Preparación anulada' }); if (Math.abs(num(s.aj)) >= 0.001) await addMov({ ambito: 'queso', tipo: 'ajuste', loteId: q.loteId, ubicId: s.ubicId, piezas: 0, kg: -s.aj, nota: 'Preparación anulada' }); }
+  const { id, preparado: _p, factusol: _f, ...x } = t; await put('pedtienda', id, { ...x, estado: 'pendiente', lineas: t.lineas.map(({ partes: _q, ...l }) => l) }, 'preparación anulada', t.nombre);
+}
 
 /* ===================== UNIR DOS CLIENTES QUE SON EL MISMO =====================
    Los pedidos, lo ya pesado, los albaranes y los datos del repetido pasan al que se queda. El repetido queda inactivo y apuntando al bueno
@@ -6060,6 +6077,17 @@ function cuTodas(con = []) {
 }
 const cuFilas = con => { const oc = new Set(cuHoja().ocultos || []), hay = new Set(con); return cuTodas(con).filter(k => hay.has(k) || !oc.has(k)); };
 const cuPend = () => [...D.pedtienda.values()].filter(t => t.canal === 'cuevas' && !t.anulado && !cuHecho(t)).length;
+/* La cabecera con los días se queda fija debajo de la barra de la app; en pantallas estrechas la hoja se mueve por dentro y al guardar no pierde el sitio */
+const HOJA_SC = { t: 0, l: 0, k: '' };
+const hojaClave = () => [TAB.plan, TAB.comSem, TAB.cuSem, TAB.comercial].join('|');
+document.addEventListener('scroll', e => { const s = e.target; if (s.nodeType === 1 && s.classList.contains('tscroll') && s.querySelector('.comdias')) Object.assign(HOJA_SC, { t: s.scrollTop, l: s.scrollLeft, k: hojaClave() }); }, true);
+function hojaFija() {
+  document.documentElement.style.setProperty('--hh', (document.querySelector('header')?.offsetHeight || 58) + 'px');
+  const s = document.querySelector('.comdias')?.closest('.tscroll'); if (s && HOJA_SC.k === hojaClave()) { const { t, l } = HOJA_SC; s.scrollTop = t; s.scrollLeft = l; }
+}
+window.addEventListener('resize', hojaFija);
+/* Al cambiar de día (la app se queda abierta por la noche) el sombreado de «hoy» pasa solo al día nuevo */
+let hojaDia = hoy(); setInterval(() => { if (hoy() !== hojaDia && !document.activeElement?.closest?.('.comdias')) { hojaDia = hoy(); if (document.querySelector('.comdias') && !MODALS.length) render(); } }, 60000);
 function cuevasHtml() {
   const cur = lunesDe(hoy()), sem = TAB.cuSem || cur, fechas = DIAS7.map((_, i) => addDays(sem, i)), docs = cuDocs(sem, fechas[6]), de = fechas.map(f => docs.filter(t => t.fecha === f));
   const con = [...new Set(docs.flatMap(t => (t.lineas || []).map(cuClave)))], filas = cuFilas(con), oc = cuTodas(con).filter(k => !filas.includes(k));
@@ -6133,6 +6161,62 @@ document.addEventListener('click', async e => {
   if (ds.some(cuHecho)) return toast('Ese producto ya está preparado algún día: anula antes la preparación', 'err');
   if (!(await confirmar(`¿Quitar ${esc(cuNom(k))} de la hoja de las cuevas?${ds.length ? ' Se borra lo que tiene apuntado desde esta semana.' : ''} Podrás volver a ponerlo cuando quieras.`, 'Quitar'))) return;
   await comEnCola(async () => { for (const f of new Set(ds.map(t => t.fecha))) await cuPon(f, k, 0); await cuGuardaHoja(h => ({ ocultos: [...new Set([...(h.ocultos || []), k])] }), 'quitar ' + cuNom(k)); }); render();
+});
+
+/* ===================== MEDIOS Y CUARTOS DEL COMERCIAL =====================
+   Un trozo no es un producto: es una fila «q~producto~formato~0.5» (cuClave) debajo de su queso, sin dar nada de alta.
+   Lo de cada día es un pedido de pedtienda con canal «comercial» y una sola línea: se prepara como los trozos de cuevas,
+   descuenta 0,5 o 0,25 quesos del lote y sale en el mismo albarán del comercial. Las filas puestas se guardan en plansem/comercial_<cliente>.trozos */
+const ctDocs = (cid, desde, hasta) => [...D.pedtienda.values()].filter(t => t.canal === 'comercial' && t.clienteId === cid && !t.anulado && t.fecha >= desde && t.fecha <= hasta);
+const ctDe = (docs, k) => docs.filter(t => (t.lineas || []).some(l => cuClave(l) === k));
+const ctKg = docs => r3(sum(docs.filter(cuHecho).flatMap(t => t.lineas || []).flatMap(l => l.partes || []), q => num(q.kg)));
+/* Filas de trozos de un comercial en esas fechas: las que ha puesto y las que tienen cantidades */
+function ctFilas(cid, desde, hasta) {
+  const ks = new Set([...(D.plansem.get('comercial_' + cid)?.trozos || []), ...ctDocs(cid, desde, hasta).flatMap(t => (t.lineas || []).map(cuClave))]);
+  return [...ks].sort((a, b) => cuOrden(comNom(cuLinea(a).vid), comNom(cuLinea(b).vid)) || cuOrden(cuLinea(a).fmt || '', cuLinea(b).fmt || '') || cuLinea(b).fr - cuLinea(a).fr);
+}
+/* Mete cada trozo debajo de su queso: lista de { vid } y { k } en el orden de la hoja */
+function ctIntercala(vids, ks) {
+  const out = [], quedan = new Set(ks);
+  for (const vid of vids) { out.push({ vid }); for (const k of ks) if (cuLinea(k).vid === vid) { out.push({ k }); quedan.delete(k); } }
+  return [...out, ...[...quedan].map(k => ({ k }))];
+}
+const ctBoton = vid => esFresco(vid) || /^MANTEQUILLA|^OTROS$/.test(comNorm(comNom(vid))) ? '' : `<button type="button" class="btn sm ghost" data-act="comTrozo" data-id="${esc(vid)}" title="Poner medios o cuartos de ${esc(comNom(vid))}" aria-label="Poner medios o cuartos de ${esc(comNom(vid))}">½</button>`;
+const ctQuitarBtn = k => `<button type="button" class="btn sm ghost" data-ctquitar="${esc(k)}" title="Quitar ${esc(cuNom(k))} de la hoja" aria-label="Quitar ${esc(cuNom(k))} de la hoja">✕</button>`;
+const ctBotonPeso = docs => docs.map(t => { const n = sum(t.lineas, l => num(l.n)), kg = ctKg([t]); return cuHecho(t) ? `<button type="button" class="pkg" data-act="anularTienda" data-id="${esc(t.id)}" title="Preparado (${F.n(n)}). Tocar para anular">${kg ? F.n(kg, 1) + ' kg' : '✓ ' + F.n(n)}</button>` : `<button type="button" class="pkg pesar" data-act="prepararTienda" data-id="${esc(t.id)}">⚖ ${docs.length > 1 ? 'faltan ' + F.n(n) : 'pesar'}</button>`; }).join('');
+function ctFilaDias(k, cid, sem, dias, hayResto) {
+  const nom = esc(cuNom(k)), docs = ctDe(ctDocs(cid, sem, addDays(sem, 6)), k), tot = cuSuma(docs, k), kg = ctKg(docs);
+  return `<tr class="trozo"><td><b>${nom}</b></td>${dias.map((dn, i) => { const f = addDays(sem, i), ds = docs.filter(t => t.fecha === f); return `<td class="num ${f === hoy() ? 'hoy' : ''}"><input class="comin" type="number" min="0" step="1" inputmode="numeric" data-ct="${esc(f + '|' + k)}" data-tq="ct|${esc(f + '|' + k)}" value="${cuSuma(ds, k) || ''}" aria-label="${nom} ${dn}">${ctBotonPeso(ds)}</td>`; }).join('')}${hayResto ? '<td></td>' : ''}<td class="num comtot"><b>${F.n(tot)}</b>${kg ? `<span class="kgsem">${F.n(kg, 1)} kg</span>` : ''}</td><td class="comacc">${ctQuitarBtn(k)}</td></tr>`;
+}
+const ctFilaSemanas = (k, cid, semanas, cur) => `<tr class="trozo"><td><b>${esc(cuNom(k))}</b></td>${semanas.map(s => { const ds = ctDe(ctDocs(cid, s, addDays(s, 6)), k), kg = ctKg(ds); return `<td class="num ${s === cur ? 'hoy' : ''}">${F.n(cuSuma(ds, k))}${kg ? `<span class="kgsem">${F.n(kg, 1)} kg</span>` : ''}</td>`; }).join('')}<td>${ctQuitarBtn(k)}</td></tr>`;
+/* Pone la cantidad de un día. Lo ya preparado no se toca: la diferencia queda como otro pendiente */
+async function ctPon(cid, fecha, k, valor) {
+  const v = Math.max(0, Math.round(num(valor))); if (v > 9999) throw new Error('Esa cantidad no puede ser: parece un código de barras');
+  const ds = ctDe(ctDocs(cid, fecha, fecha), k), hecho = cuSuma(ds.filter(cuHecho), k), pend = ds.filter(t => !cuHecho(t)), falta = v - hecho, quien = D.clientes.get(cid)?.nombre || '';
+  if (falta < 0) throw new Error(`Ya hay ${F.n(hecho)} de ${cuNom(k)} pesados ese día: anula antes la preparación`);
+  const l0 = cuLinea(k), txt = `${quien} · ${F.d(fecha)}: ${v} ${cuNom(k)}`; if (falta) await comAsegura(l0.vid);
+  for (const t of pend.slice(falta ? 1 : 0)) { const { id, ...x } = t; await put('pedtienda', id, { ...x, anulado: true }, 'hoja comercial', txt); }
+  if (!falta) return; const { id, ...x } = pend[0] || { id: newId('T'), canal: 'comercial', clienteId: cid, nombre: quien, fecha, nota: '', estado: 'pendiente' };
+  await put('pedtienda', id, { ...x, lineas: [{ ...l0, n: falta }] }, 'hoja comercial', txt);
+}
+async function ctGuarda(cid, f, nota) { const { id: _i, ...h } = D.plansem.get('comercial_' + cid) || {}; await put('plansem', 'comercial_' + cid, { ...h, trozos: f(h.trozos || []) }, 'hoja comercial', nota); }
+/* Botón ½: poner medios, cuartos o los dos de un queso */
+ACT.comTrozo = async vid => {
+  const cid = comCid(); if (!cid) return; if (vid) await comAsegura(vid);
+  const op = tdQuesos().filter(([v]) => { const [id, fmt] = v.split('|'); return !esFresco(id) && !(fmt && CUBO[fmtFam(fmt)]); });
+  formModal({ title: vid ? 'Medios y cuartos · ' + comNom(vid) : 'Medios y cuartos', submit: 'Poner en la hoja', intro: '<p class="sub">Salen debajo de su queso, sin crear ningún producto nuevo.</p>',
+    values: { vid: vid ? (op.find(o => o[0] === vid || o[0] === vid + '|Normal') || op.find(o => o[0].split('|')[0] === vid) || [''])[0] : '', fr: 'los2' },
+    fields: [{ k: 'vid', l: 'Queso', t: 'select', opts: op, req: 1 }, { k: 'fr', l: 'Tamaño', t: 'select', req: 1, opts: [['los2', 'Medios y cuartos'], ['0.5', 'Medios (½)'], ['0.25', 'Cuartos (¼)']] }],
+    async onSubmit(v) { const [id, fmt] = v.vid.split('|'), ks = (v.fr === 'los2' ? [0.5, 0.25] : [num(v.fr)]).map(fr => cuClave({ vid: id, fmt, fr }));
+      await comEnCola(() => ctGuarda(cid, l => [...new Set([...l, ...ks])], 'poner ' + ks.map(cuNom).join(' y '))); render(); toast(ks.map(cuNom).join(' y ') + (ks.length > 1 ? ' están' : ' está') + ' en la hoja'); } });
+};
+document.addEventListener('change', async e => { const i = e.target.closest('[data-ct]'); if (!i) return; const p = i.dataset.ct.indexOf('|'), f = i.dataset.ct.slice(0, p), k = i.dataset.ct.slice(p + 1), v = i.value, cid = comCid(); try { await comEnCola(() => ctPon(cid, f, k, v)); scheduleRender(); } catch (err) { toast(err.message || String(err), 'err'); render(); } });
+document.addEventListener('keydown', e => { const i = e.target.closest?.('[data-ct]'); if (!i || e.key !== 'Enter') return; e.preventDefault(); const td = i.closest('td'); let tr = td.parentElement.nextElementSibling, s; while (tr && !(s = tr.children[td.cellIndex]?.querySelector('input.comin:not([readonly])'))) tr = tr.nextElementSibling; if (s) { s.focus(); s.select(); } else i.blur(); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ctquitar]'); if (!b) return; const k = b.dataset.ctquitar, cid = comCid(), sem = TAB.comVista === 'semanas' ? lunesDe(hoy()) : TAB.comSem || lunesDe(hoy()), ds = ctDe(ctDocs(cid, sem, '9999'), k);
+  if (ds.some(cuHecho)) return toast('Ya hay de eso pesado: anula antes la preparación', 'err');
+  if (!(await confirmar(`¿Quitar ${esc(cuNom(k))} de la hoja del comercial?${ds.length ? ' Se borra lo que tiene apuntado desde esa semana.' : ''}`, 'Quitar'))) return;
+  await comEnCola(async () => { for (const t of ds) await ctPon(cid, t.fecha, k, 0); await ctGuarda(cid, l => l.filter(x => x !== k), 'quitar ' + cuNom(k)); }); render();
 });
 
 </script>
